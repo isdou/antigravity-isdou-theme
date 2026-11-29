@@ -1,6 +1,6 @@
 # antigravity-isdou-theme
 
-面向 **Google Antigravity** 的 **Linear 极简克制风格** 界面重构主题、中文界面本地化、**内置 SkillDex 技能图鉴与省额度体检工作台**、**内置 Worktree Cleaner 可视化清理工作台**、**内置对话开分支与家族导航**，以及支持轻量级扩展插件的原生工作流效率增强套件。
+面向 **Google Antigravity** 的 **极简克制风格** 界面重构主题、中文界面本地化、**内置 SkillDex 技能图鉴与省额度体检工作台**、**内置 Worktree Cleaner 可视化清理工作台**、**内置对话开分支与家族导航**，以及支持轻量级扩展插件的原生工作流效率增强套件。
 
 基于本地 Chrome DevTools Protocol（CDP）守护进程实时注入样式与运行时脚本，**不修改已签名的 `.app` 主程序二进制与服务端文件**，可随时完整停用或卸载还原。
 
@@ -10,7 +10,7 @@
 
 ## 效果预览
 
-> **深色工作区（`linear-dark`）与配额恢复自动续跑条**：卡片侧边栏、每轮回复统计，以及配额可用时自动亮起的续跑提示条
+> **深色工作区与配额恢复自动续跑条**：卡片侧边栏、每轮回复统计，以及配额可用时自动亮起的续跑提示条
 ![深色工作区与配额恢复自动续跑条](docs/images/02-workspace-dark.png)
 
 > **高频工作流增强套件**：侧栏隐藏项目与一键恢复、每轮耗时与缓存拆解、Finder 拖拽文件夹直开项目、OAuth 验证横幅救援
@@ -19,7 +19,7 @@
 > **额度 / 会话 / 多账号三合一浮窗**：同池模型自动合并折叠、实时会话遥测，以及切号前的上次剩余额度预览
 ![额度与多账号切换三视图](docs/images/03-usage-and-accounts.png)
 
-> **浅色工作区（`linear-light`）**：极简发丝边线、项目 Monogram 徽标、内联思考强度切换与 `Tab` 预测输入
+> **浅色工作区**：极简发丝边线、项目 Monogram 徽标、内联思考强度切换与 `Tab` 预测输入
 ![浅色工作区全景](docs/images/01-workspace-light.png)
 
 ---
@@ -27,7 +27,7 @@
 ## 核心功能
 
 ### 1. 内置 SkillDex 技能图鉴与省额度体检工作台（`⌘⇧K`）
-- **侧栏底栏双星芒图标**或全局快捷键 **`⌘ + Shift + K`**（Windows/Linux 为 `Ctrl + Shift + K`）一键呼出 Linear 风格宽屏模态工作台。
+- **侧栏底栏双星芒图标**或全局快捷键 **`⌘ + Shift + K`**（Windows/Linux 为 `Ctrl + Shift + K`）一键呼出极简宽屏模态工作台。
 - **图鉴画廊 & 一键填入输入框**：默认聚焦当前 Antigravity 生效技能（可按需切换查看 Codex / Claude / Cursor 全端），卡片化展示一句话用途、触发口令、Demo 效果与附带截图/脚本，以及基于本地历史日志统计的真实调用频次；点击 **「填入」** 可直接把推荐口令注入当前对话框，免去复制粘贴。
 - **省额度体检雷达**：实时测算常驻 `always_on` Rules 的每轮 Token 消耗与 Antigravity 技能挂载水位，一眼揪出重型插件规则、跨目录重复副本与 `0 次吃灰` 技能；支持**一键安全去重**、**一键收入收纳箱**与 **Antigravity 插件实时开关**（直接读写 `~/.gemini/config/config.json`，不删文件）。
 - **无痛收纳箱**：归档技能统一安全移入 `skills-archive/`，不删原文件、不破坏跨工具软链，随时一键恢复。
@@ -50,7 +50,7 @@
   - 自动在客户端缩放压缩为高清 `96×96` WebP 持久化于 `localStorage`（跨窗口自动同步），自动识别满幅 App Icon 与透明底图标以匹配自适应微描边，并同步联动**项目折叠头**与**会话卡片顶行所属项目徽标**。
 - **在列表中隐藏**：在项目行 `···` 菜单「删除项目」前新增 **「在列表中隐藏」**，仅作本地视图过滤（记录于 `localStorage`），**不删除项目文件、不修改服务端状态**，无空白占位间隙；标题右侧出现紧凑 **「隐藏 N」** 浮窗支持单个或全部恢复，拖入已隐藏文件夹也会自动恢复显示。
 
-### 6. Linear 极简视觉与输入栏重构
+### 6. 极简视觉与输入栏重构
 - 提供 `linear-light`（默认）与 `linear-dark` 双预设色阶，统一 6px 几何圆角、1px 发丝边线、紧凑卡片式侧边栏、对话气泡与设置/命令面板（`⌘K`）样式。
 - **输入栏响应式改造**：支持主对话区与右侧 `Side Question` 双窗格；自动去掉模型名称中重复的 `Gemini ` 前缀，并在输入栏中内嵌思考强度调节器（`低` / `中` / `高` / `极高`，窄屏下自动折叠为紧凑切换胶囊）及 **5 小时滚动额度 + 本周总额度** 双窗口配额胶囊与详情进度显示。
 
@@ -76,9 +76,9 @@
 ## 模块与目录结构
 
 ### 样式分层（`core/styles/`）
-- [00-tokens.css](core/styles/00-tokens.css) — Linear 昼夜色阶（Daylight / Obsidian）、6px 精密几何圆角、字重与边线变量
-- [10-sidebar.css](core/styles/10-sidebar.css) — Linear 极简侧边栏、自定义项目图标与 Monogram 徽标、项目树引导线、隐形滚动条与隐藏项目浮窗样式
-- [15-topbar.css](core/styles/15-topbar.css) — Linear 正交顶栏、面包屑与面板切换图标
+- [00-tokens.css](core/styles/00-tokens.css) — 昼夜双模色阶（Daylight / Obsidian）、6px 精密几何圆角、字重与边线变量
+- [10-sidebar.css](core/styles/10-sidebar.css) — 极简紧凑侧边栏、自定义项目图标与 Monogram 徽标、项目树引导线、隐形滚动条与隐藏项目浮窗样式
+- [15-topbar.css](core/styles/15-topbar.css) — 正交发丝顶栏、面包屑与面板切换图标
 - [20-chat.css](core/styles/20-chat.css) — 主对话气泡、Markdown 排版、代码块与工具调用活动时间轴
 - [30-composer.css](core/styles/30-composer.css) — 底部输入框、属性芯片、思考强度切换、配额徽章、实时遥测胶囊与幽灵补全样式
 - [40-modals-home.css](core/styles/40-modals-home.css) — 系统设置弹窗、账号验证操作栏、命令面板（`⌘K`）与首页欢迎页
