@@ -4,7 +4,7 @@
 
 基于本地 Chrome DevTools Protocol（CDP）守护进程实时注入样式与运行时脚本，**不修改已签名的 `.app` 主程序二进制与服务端文件**，可随时完整停用或卸载还原。
 
-> 环境要求：Node.js `>= 22.13.0` · 最新正式版：[v0.4.0](https://github.com/isdou/antigravity-isdou-theme/releases/latest)（内置 **Worktree Cleaner**、**对话开分支（Fork）** 与 **`user/extensions/` 轻量级扩展插件机制**）
+> 环境要求：Node.js `>= 22.13.0` · 最新正式版：[v0.4.1](https://github.com/isdou/antigravity-isdou-theme/releases/latest)（内置 **Worktree Cleaner**、**对话开分支（Fork）**、**5 小时与周总额度双窗显示** 与 **`user/extensions/` 轻量级扩展插件机制**）
 
 ---
 
@@ -52,7 +52,7 @@
 
 ### 6. Linear 极简视觉与输入栏重构
 - 提供 `linear-light`（默认）与 `linear-dark` 双预设色阶，统一 6px 几何圆角、1px 发丝边线、紧凑卡片式侧边栏、对话气泡与设置/命令面板（`⌘K`）样式。
-- **输入栏响应式改造**：支持主对话区与右侧 `Side Question` 双窗格；自动去掉模型名称中重复的 `Gemini ` 前缀，并在输入栏中内嵌思考强度调节器（`低` / `中` / `高` / `极高`，窄屏下自动折叠为紧凑切换胶囊）及模型配额进度显示。
+- **输入栏响应式改造**：支持主对话区与右侧 `Side Question` 双窗格；自动去掉模型名称中重复的 `Gemini ` 前缀，并在输入栏中内嵌思考强度调节器（`低` / `中` / `高` / `极高`，窄屏下自动折叠为紧凑切换胶囊）及 **5 小时滚动额度 + 本周总额度** 双窗口配额胶囊与详情进度显示。
 
 ### 7. 桌面 / Finder 拖拽文件夹直接打开
 - 从 Finder 或桌面将本地文件夹拖入 Antigravity 窗口任意位置即可直接打开或切换聚焦对应项目，省去手动点选层级目录的弹窗步骤。

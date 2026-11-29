@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.4.0",
-  "programHash": "c11c6929d88690d46a61da30b04f2bde72e7ba67ed22d5b995e66a81093dd118",
+  "version": "0.4.1",
+  "programHash": "5cdbfc758e01255dade200c4e1bf4f101c3a4ce4905ef7b058feec54503bfebe",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -130,8 +130,8 @@
       "bytes": 23895
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "03264ebf8704fb1104075b41cf02f629e52a87032d8b71432ab1d7cff6a00f71",
-      "bytes": 42758
+      "sha256": "b615391f51eb848fe5f19f695ce6d50f365ec79443bcabc7446c80b12777217d",
+      "bytes": 57654
     },
     "runtime/68-conversation-fork.js": {
       "sha256": "106bf9b73f6dd1f4ea5651305a6659ff12e8b9aacdc8a3e58bbee4b2c069835c",
@@ -174,8 +174,8 @@
       "bytes": 16450
     },
     "styles/30-composer.css": {
-      "sha256": "236fb39dbaa8d952a6c930c743cae115c3a39ac339b4ab5ca197ef4de469bcae",
-      "bytes": 25739
+      "sha256": "455e66629cd32a913738464f16197e3b83c98c6f3203fea6b6cefb34f7ae36c5",
+      "bytes": 27613
     },
     "styles/40-modals-home.css": {
       "sha256": "eca2f9e61cae30ed1431da596b323b55a2f2d7303119c0b6a94ebd091dd72301",

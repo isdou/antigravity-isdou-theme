@@ -3,8 +3,174 @@
  *
  * - Supports every visible `.agy-composer-footer` (Main pane + Side Question pane)
  * - Adapts independent quota and session controls to the measured footer width.
- * - Shares one anchored, non-modal usage dialog between main and side composers.
+ * - Displays both 5-hour rolling quota and weekly quota via `retrieveUserQuotaSummary` + `modelQuotaApi`.
  */
+  function parseQuotaResetSeconds(resetTime) {
+    if (!resetTime) return { resetSec: 0, nanos: 0 };
+    if (typeof resetTime === 'string') {
+      const ms = Date.parse(resetTime);
+      if (Number.isFinite(ms) && ms > 0) {
+        return { resetSec: Math.floor(ms / 1000), nanos: 0 };
+      }
+      return { resetSec: 0, nanos: 0 };
+    }
+    const seconds = Number(resetTime.seconds);
+    const nanos = Number(resetTime.nanos ?? 0);
+    return {
+      resetSec: Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 0,
+      nanos: Number.isInteger(nanos) && nanos >= 0 && nanos < 1e9 ? nanos : 0
+    };
+  }
+
+  function normalizeQuotaPctLabel(fraction, pct) {
+    if (!Number.isFinite(fraction)) return '—';
+    if (fraction > 0 && pct === 0) return '<1%';
+    if (fraction < 1 && pct === 100) return '>99%';
+    return pct + '%';
+  }
+
+  function normalizeSummaryBucket(bucket) {
+    if (!bucket || typeof bucket !== 'object') return null;
+    const rawFrac =
+      bucket.remaining && typeof bucket.remaining === 'object'
+        ? bucket.remaining.case === 'remainingFraction'
+          ? bucket.remaining.value
+          : undefined
+        : bucket.remainingFraction !== undefined
+          ? bucket.remainingFraction
+          : bucket.remaining;
+    const fraction = Number.isFinite(rawFrac) && rawFrac >= 0 && rawFrac <= 1 ? rawFrac : null;
+    if (fraction === null) return null;
+
+    const winRaw = String(bucket.window || '').trim().toLowerCase();
+    const idRaw = String(bucket.bucketId || '').trim().toLowerCase();
+    let key = 'other';
+    let label = String(bucket.displayName || '').trim() || '配额';
+    if (winRaw === '5h' || /-5h$/.test(idRaw)) {
+      key = '5h';
+      label = '5 小时';
+    } else if (winRaw === 'weekly' || /-weekly$/.test(idRaw)) {
+      key = 'weekly';
+      label = '本周总计';
+    } else if (winRaw === 'daily' || /-daily$/.test(idRaw)) {
+      key = 'daily';
+      label = '今日';
+    }
+
+    const { resetSec, nanos } = parseQuotaResetSeconds(bucket.resetTime);
+    const pct = Math.round(fraction * 100);
+    return {
+      bucketId: String(bucket.bucketId || ''),
+      key,
+      label,
+      fraction,
+      pct,
+      resetSec,
+      nanos,
+      disabled: Boolean(bucket.disabled)
+    };
+  }
+
+  function parseGroupModelNames(description) {
+    const str = String(description || '').trim();
+    if (!str) return [];
+    const idx = str.indexOf(':');
+    const listPart = idx >= 0 ? str.slice(idx + 1) : str;
+    return listPart
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function translatePoolDisplayName(rawName) {
+    const s = String(rawName || '').trim();
+    if (!s) return '模型池';
+    if (/^Gemini\b/i.test(s)) return 'Gemini 模型池';
+    if (/Claude\s*(?:and|\/)\s*GPT/i.test(s)) return 'Claude / GPT 模型池';
+    return s;
+  }
+
+  function parseQuotaSummaryGroups(summaryResp) {
+    const rawGroups = Array.isArray(summaryResp?.response?.groups)
+      ? summaryResp.response.groups
+      : Array.isArray(summaryResp?.groups)
+        ? summaryResp.groups
+        : [];
+    const pools = [];
+    for (const g of rawGroups) {
+      if (!g || typeof g !== 'object') continue;
+      const buckets = Array.isArray(g.buckets) ? g.buckets.map(normalizeSummaryBucket).filter(Boolean) : [];
+      if (buckets.length === 0) continue;
+      const fiveHour = buckets.find((b) => b.key === '5h') || null;
+      const weekly = buckets.find((b) => b.key === 'weekly') || null;
+      const extraBuckets = buckets.filter((b) => b !== fiveHour && b !== weekly);
+      const bottleneck = buckets.reduce((min, cur) => (!min || cur.fraction < min.fraction ? cur : min), null);
+      const rawName = String(g.displayName || '').trim();
+      pools.push({
+        rawName,
+        name: translatePoolDisplayName(rawName),
+        models: parseGroupModelNames(g.description),
+        fiveHour,
+        weekly,
+        extraBuckets,
+        bottleneck,
+        disabled: buckets.every((b) => b.disabled)
+      });
+    }
+    return pools;
+  }
+
+  function normalizeModelIdentity(label) {
+    return String(label || '')
+      .replace(/^Orchestrator\s*\(([^)]+)\)/i, '$1')
+      .replace(/^Orchestrator\s+/i, '')
+      .replace(/\s*\([^)]+\)\s*$/i, '')
+      .replace(/\s+(?:low|medium|high|xhigh|extra\s+high|very\s+high)$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function findPoolForSelectedModel(pools, selectedOption) {
+    if (!Array.isArray(pools) || pools.length === 0) return null;
+    const rawLabel = typeof selectedOption === 'string' ? selectedOption : selectedOption?.label || '';
+    const normSel = normalizeModelIdentity(rawLabel);
+    if (normSel) {
+      for (const pool of pools) {
+        for (const m of pool.models || []) {
+          const nm = normalizeModelIdentity(m);
+          if (nm && (nm === normSel || nm.endsWith(' ' + normSel) || normSel.endsWith(' ' + nm))) {
+            return pool;
+          }
+        }
+      }
+      const isClaudeOrGpt = /\b(?:Claude|GPT|Opus|Sonnet|Haiku)\b/i.test(rawLabel);
+      const byProvider = pools.find((p) =>
+        isClaudeOrGpt ? /Claude|GPT|3p/i.test(p.rawName) : /^Gemini\b/i.test(p.rawName)
+      );
+      if (byProvider) return byProvider;
+    }
+    return pools[0];
+  }
+
+  function resolveDualWindowQuota(pools, selectedOption, fallbackQuota = null) {
+    const pool = findPoolForSelectedModel(pools, selectedOption);
+    if (pool) {
+      return {
+        pool,
+        fiveHour: pool.fiveHour || null,
+        weekly: pool.weekly || null,
+        primary: pool.bottleneck || pool.fiveHour || pool.weekly || fallbackQuota
+      };
+    }
+    return {
+      pool: null,
+      fiveHour: null,
+      weekly: null,
+      primary: fallbackQuota
+    };
+  }
+
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.theme !== false) {
     (function initLinearComposerBar() {
       const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh'];
@@ -26,6 +192,15 @@
       let view = 'quota';
       let frame = 0;
       let lastSnapshot = '';
+      let cachedQuotaClient = null;
+      let cachedReduxStore = null;
+      const quotaSummaryState = {
+        pools: [],
+        fetchedAt: 0,
+        promise: null,
+        accountKey: '',
+        userQuotaSig: ''
+      };
       const observedFooters = new Set();
       let footerRo = null;
 
@@ -127,9 +302,7 @@
 
       function quotaLabel(q) {
         if (!q) return '—';
-        if (q.fraction > 0 && q.pct === 0) return '<1%';
-        if (q.fraction < 1 && q.pct === 100) return '>99%';
-        return q.pct + '%';
+        return normalizeQuotaPctLabel(q.fraction, q.pct);
       }
 
       function modelBase(label) {
@@ -278,8 +451,95 @@
         if (mins <= 0) return '等待额度更新';
         if (mins < 60) return `${mins} 分钟后重置`;
         const hours = Math.floor(mins / 60);
-        if (hours >= 24) return `${Math.floor(hours / 24)} 天 ${hours % 24} 小时后重置`;
+        if (hours >= 24) {
+          const days = Math.floor(hours / 24);
+          const remHours = hours % 24;
+          return `${days} 天${remHours ? ' ' + remHours + ' 小时' : ''}后重置`;
+        }
         return `${hours} 小时${mins % 60 ? ' ' + mins % 60 + ' 分' : ''}后重置`;
+      }
+
+      function resolveQuotaContextHandles() {
+        if (cachedQuotaClient && typeof cachedQuotaClient.retrieveUserQuotaSummary === 'function' && cachedReduxStore) {
+          return { client: cachedQuotaClient, store: cachedReduxStore };
+        }
+        const anchors = [
+          document.querySelector('.surface-composer'),
+          document.querySelector('[data-testid="conversation-view"]'),
+          document.getElementById('root')?.firstElementChild,
+          document.getElementById('root')
+        ];
+        for (const anchorEl of anchors) {
+          if (!anchorEl) continue;
+          const fk = Object.keys(anchorEl).find(
+            (k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')
+          );
+          let cur = fk ? anchorEl[fk] : null;
+          for (let i = 0; i < 240 && cur; i++, cur = cur.return) {
+            let dep = cur.dependencies?.firstContext;
+            while (dep) {
+              const mv = dep.memoizedValue;
+              if (mv && typeof mv === 'object') {
+                if (!cachedQuotaClient && typeof mv.retrieveUserQuotaSummary === 'function') {
+                  cachedQuotaClient = mv;
+                }
+                if (!cachedReduxStore && mv.store && typeof mv.store.getState === 'function') {
+                  cachedReduxStore = mv.store;
+                }
+              }
+              dep = dep.next;
+            }
+            if (cachedQuotaClient && cachedReduxStore) break;
+          }
+          if (cachedQuotaClient && cachedReduxStore) break;
+        }
+        return { client: cachedQuotaClient, store: cachedReduxStore };
+      }
+
+      function readReduxSummaryPools() {
+        const { store } = resolveQuotaContextHandles();
+        const queries = store?.getState?.()?.modelQuotaApi?.queries;
+        if (!queries || typeof queries !== 'object') return [];
+        for (const entry of Object.values(queries)) {
+          if (entry && entry.status === 'fulfilled' && Array.isArray(entry.data?.groups) && entry.data.groups.length > 0) {
+            const parsed = parseQuotaSummaryGroups(entry.data);
+            if (parsed.length > 0) return parsed;
+          }
+        }
+        return [];
+      }
+
+      function ensureQuotaSummaryFresh(force = false) {
+        const now = Date.now();
+        const ttl = force ? 4000 : 25000;
+        if (quotaSummaryState.promise) return quotaSummaryState.promise;
+        if (quotaSummaryState.fetchedAt > 0 && now - quotaSummaryState.fetchedAt < ttl) {
+          return Promise.resolve(quotaSummaryState.pools);
+        }
+        const { client } = resolveQuotaContextHandles();
+        if (!client || typeof client.retrieveUserQuotaSummary !== 'function') {
+          return Promise.resolve(quotaSummaryState.pools);
+        }
+        const p = Promise.resolve()
+          .then(() => client.retrieveUserQuotaSummary({}))
+          .then((resp) => {
+            if (disposed) return quotaSummaryState.pools;
+            const pools = parseQuotaSummaryGroups(resp);
+            if (pools.length > 0) {
+              quotaSummaryState.pools = pools;
+            }
+            quotaSummaryState.fetchedAt = Date.now();
+            scheduleSync(20);
+            return quotaSummaryState.pools;
+          })
+          .catch(() => quotaSummaryState.pools)
+          .finally(() => {
+            if (quotaSummaryState.promise === p) {
+              quotaSummaryState.promise = null;
+            }
+          });
+        quotaSummaryState.promise = p;
+        return p;
       }
 
       function getIdentity(ctrl) {
@@ -292,8 +552,41 @@
 
       function usageState(ctrl, footer) {
         const rows = readUsageModels(ctrl);
-        const q = readQuotaFraction(ctrl?.selectedModel) || rows.find((r) => r.active)?.q || null;
-        return { rows, q, stats: getActiveMetricsStats(footer), ...getIdentity(ctrl) };
+        const identity = getIdentity(ctrl);
+        const userQuotaSig = rows
+          .map((r) => `${r.name}:${r.q ? `${r.q.pct}:${r.q.resetSec}` : ''}`)
+          .join('|');
+        if (identity.email !== quotaSummaryState.accountKey) {
+          quotaSummaryState.accountKey = identity.email;
+          quotaSummaryState.pools = [];
+          quotaSummaryState.fetchedAt = 0;
+        } else if (userQuotaSig && userQuotaSig !== quotaSummaryState.userQuotaSig) {
+          quotaSummaryState.userQuotaSig = userQuotaSig;
+          quotaSummaryState.fetchedAt = 0;
+        }
+
+        let summaryPools = quotaSummaryState.pools;
+        if (summaryPools.length === 0) {
+          const fromRedux = readReduxSummaryPools();
+          if (fromRedux.length > 0) {
+            quotaSummaryState.pools = fromRedux;
+            summaryPools = fromRedux;
+          }
+        }
+        if (identity.email) {
+          void ensureQuotaSummaryFresh(false);
+        }
+
+        const fallbackQ = readQuotaFraction(ctrl?.selectedModel) || rows.find((r) => r.active)?.q || null;
+        const dual = resolveDualWindowQuota(summaryPools, ctrl?.selectedModel, fallbackQ);
+        return {
+          rows,
+          summaryPools,
+          dual,
+          q: dual.primary,
+          stats: getActiveMetricsStats(footer),
+          ...identity
+        };
       }
 
       function recordSnapshot(state) {
@@ -334,10 +627,64 @@
           `<ul class="iu-members" aria-label="同额度型号">${items}</ul></details></li>`;
       }
 
+      function bucketRowHtml(bucket) {
+        if (!bucket) return '';
+        const tone = toneFor(bucket);
+        const reset = bucket.disabled
+          ? '不可用'
+          : bucket.fraction === 0 && !bucket.resetSec
+            ? '已耗尽'
+            : bucket.resetSec
+              ? resetText(bucket.resetSec)
+              : '';
+        return (
+          `<div class="iu-bucket">` +
+          `<div class="iu-bucket-row">` +
+          `<span class="iu-bucket-label">${escapeHtml(bucket.label)}</span>` +
+          (reset ? `<span class="iu-bucket-reset">${escapeHtml(reset)}</span>` : '') +
+          `<strong class="iu-bucket-val" data-tone="${tone}">${escapeHtml(quotaLabel(bucket))}</strong>` +
+          `</div>` +
+          meter(bucket.fraction * 100, tone) +
+          `</div>`
+        );
+      }
+
+      function summaryPoolCard(pool, activePool) {
+        const isActive = Boolean(activePool && activePool === pool);
+        const bucketsHtml = [pool.fiveHour, pool.weekly, ...(pool.extraBuckets || [])]
+          .filter(Boolean)
+          .map(bucketRowHtml)
+          .join('');
+        const modelNames = (pool.models || []).map((m) => formatCompactModelDisplay(m));
+        const head =
+          `<div class="iu-pool-head">` +
+          `<span class="iu-name">${escapeHtml(pool.name)}</span>` +
+          (isActive ? `<span class="iu-pool-tag">当前</span>` : '') +
+          (modelNames.length > 0 ? `<i class="iu-chevron" aria-hidden="true"></i>` : '') +
+          `</div>`;
+        const body = head + `<div class="iu-buckets">${bucketsHtml}</div>`;
+        if (modelNames.length === 0) {
+          return `<li class="iu-pool"><div class="iu-reading">${body}</div></li>`;
+        }
+        const membersHtml = modelNames.map((m) => `<li><span>${escapeHtml(m)}</span></li>`).join('');
+        return (
+          `<li class="iu-pool"><details data-key="${escapeHtml(pool.rawName || pool.name)}">` +
+          `<summary>${body}</summary>` +
+          `<ul class="iu-members" aria-label="包含模型">${membersHtml}</ul>` +
+          `</details></li>`
+        );
+      }
+
       function quotaView(state) {
-        const groups = groupUsageModels(state.rows);
-        const list = groups.length ? `<ul class="iu-pools">${groups.map(quotaRow).join('')}</ul>` :
-          '<p class="iu-empty">暂无模型配额数据</p>';
+        let list = '';
+        if (Array.isArray(state.summaryPools) && state.summaryPools.length > 0) {
+          const activePool = state.dual?.pool || null;
+          list = `<ul class="iu-pools">${state.summaryPools.map((p) => summaryPoolCard(p, activePool)).join('')}</ul>`;
+        } else {
+          const groups = groupUsageModels(state.rows);
+          list = groups.length ? `<ul class="iu-pools">${groups.map(quotaRow).join('')}</ul>` :
+            '<p class="iu-empty">暂无模型配额数据</p>';
+        }
         const { email, tier } = state;
         const identity = `<span class="iu-name" title="${escapeHtml(email)}">${escapeHtml(email || '账号')}</span>` +
           (tier ? `<small>${escapeHtml(formatShortTier(tier))}</small>` : '');
@@ -525,6 +872,9 @@
         const el = ensurePopover();
         el.hidden = false;
         button.setAttribute('aria-expanded', 'true');
+        if (button.dataset.view === 'quota') {
+          void ensureQuotaSummaryFresh(true);
+        }
         renderPopover(button.__usageState, reset || !el.dataset.open);
         el.dataset.open = 'true';
         if (frame) cancelAnimationFrame(frame);
@@ -603,18 +953,48 @@
         if (!footer.closest('[data-testid="side-question-tab-content"]') || footer.contains(document.activeElement)) {
           recordSnapshot(state);
         }
-        const { q, stats } = state;
+        const { q, dual, stats } = state;
         const ctx = contextInfo(stats);
-        const quotaValue = q ? quotaLabel(q) : '';
+        const fiveH = dual?.fiveHour || null;
+        const wk = dual?.weekly || null;
+        const primaryQ = q || fiveH || wk;
+        const quotaValue = primaryQ ? quotaLabel(primaryQ) : '';
         const sessionValue = ctx.label === '—' ? '' : ctx.label;
         const sessionName = ctx.pct !== null ? '上下文已用' : sessionValue ? '上下文' : '会话';
         // A single trigger on narrow footers still provides both pages via the header.
-        const showSession = Boolean(stats && (!compact || !q));
+        const showSession = Boolean(stats && (!compact || !primaryQ));
         const showQuota = !compact || !showSession;
-        const quotaMarkup = q
-          ? buildRingSvg(q.fraction * 100, toneFor(q)) + `<strong>${escapeHtml(quotaValue)}</strong>`
-          : '<span>额度</span>';
-        updateBadge(quotaBtn, state, showQuota, quotaMarkup, ('模型剩余额度 ' + quotaValue).trim(), toneFor(q));
+        const ultraCompact = footer.getAttribute('data-isdou-density') === 'ultra';
+
+        let quotaMarkup = '<span>额度</span>';
+        let quotaAriaLabel = '模型剩余额度';
+        if (fiveH && wk) {
+          const val5 = quotaLabel(fiveH);
+          const valW = quotaLabel(wk);
+          const tone5 = toneFor(fiveH);
+          const toneW = toneFor(wk);
+          if (ultraCompact) {
+            quotaMarkup = buildRingSvg(primaryQ.fraction * 100, toneFor(primaryQ)) + `<strong>${escapeHtml(quotaValue)}</strong>`;
+          } else if (compact) {
+            quotaMarkup =
+              buildRingSvg(primaryQ.fraction * 100, toneFor(primaryQ)) +
+              `<strong data-tone="${tone5}">${escapeHtml(val5)}</strong>` +
+              `<span class="isdou-q-sep">/</span>` +
+              `<strong data-tone="${toneW}">${escapeHtml(valW)}</strong>`;
+          } else {
+            quotaMarkup =
+              buildRingSvg(primaryQ.fraction * 100, toneFor(primaryQ)) +
+              `<span class="isdou-q-tag">5h</span><strong data-tone="${tone5}">${escapeHtml(val5)}</strong>` +
+              `<span class="isdou-q-sep">·</span>` +
+              `<span class="isdou-q-tag">周</span><strong data-tone="${toneW}">${escapeHtml(valW)}</strong>`;
+          }
+          quotaAriaLabel = `5小时剩余 ${val5} · 本周剩余 ${valW}`;
+        } else if (primaryQ) {
+          quotaMarkup = buildRingSvg(primaryQ.fraction * 100, toneFor(primaryQ)) + `<strong>${escapeHtml(quotaValue)}</strong>`;
+          quotaAriaLabel = ('模型剩余额度 ' + quotaValue).trim();
+        }
+        updateBadge(quotaBtn, state, showQuota, quotaMarkup, quotaAriaLabel, toneFor(primaryQ));
+        quotaBtn.title = quotaAriaLabel;
         updateBadge(sessionBtn, state, showSession, usageReading(sessionName, sessionValue),
           ('会话用量，' + sessionName + ' ' + sessionValue).trim(), contextTone(ctx.pct));
         if (anchor && controls.contains(anchor)) {
@@ -896,6 +1276,8 @@
         obs.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
       function onAccountSwitched() {
+        quotaSummaryState.pools = [];
+        quotaSummaryState.fetchedAt = 0;
         scheduleSync(50);
       }
 
