@@ -36,6 +36,7 @@ const sqliteMetricsMod = await loadOptionalModule('daemon/sqlite-metrics.mjs');
 const promptSuggestMod = await loadOptionalModule('daemon/prompt-suggest.mjs');
 const skillDexMod = await loadOptionalModule('daemon/skilldex.mjs');
 const worktreeCleanerMod = await loadOptionalModule('daemon/worktree-cleaner.mjs');
+const forkLineageMod = await loadOptionalModule('daemon/fork-lineage.mjs');
 
 const parseProto = protoMod?.parseProto || null;
 const parseGenMetadataRow = protoMod?.parseGenMetadataRow || null;
@@ -79,6 +80,12 @@ const promptSuggester = promptSuggestMod
 
 const skillDexEngine = skillDexMod ? skillDexMod.createSkillDexEngine() : null;
 const worktreeCleanerEngine = worktreeCleanerMod ? worktreeCleanerMod.createWorktreeCleanerEngine() : null;
+const forkLineageEngine = forkLineageMod
+  ? forkLineageMod.createForkLineageEngine({
+      getDatabaseSync: () => DatabaseSync,
+      getConfig: () => bundleCtrl.getState().activeConfig
+    })
+  : null;
 
 // 自动加载 user/extensions/<ext-id>/daemon.mjs 第三方/个人扩展后端（带禁用列表过滤）
 const extensionEngines = new Map();
@@ -108,6 +115,7 @@ const cdpManager = createCdpManager({
   promptSuggester,
   skillDexEngine,
   worktreeCleanerEngine,
+  forkLineageEngine,
   extensionEngines,
   hasSqlite: () => Boolean(DatabaseSync && sqliteMetricsMod),
   runOnce: cliOpts.runOnce,

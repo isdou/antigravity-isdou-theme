@@ -92,8 +92,8 @@ export const FEATURE_GROUPS = Object.freeze({
   },
   fixes: {
     id: 'fixes',
-    label: '设置死锁修复、侧栏项目隐藏、SkillDex 图鉴、Worktree 清理、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
-    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'skillDex', 'worktreeCleaner', 'accountSwitcher', 'folderDrop', 'quotaResume'],
+    label: '设置死锁修复、侧栏项目隐藏、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
+    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'skillDex', 'worktreeCleaner', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
     sparsePaths: [
       '/core/runtime/10-guards.js',
       '/core/runtime/55-project-hider.js',
@@ -104,6 +104,9 @@ export const FEATURE_GROUPS = Object.freeze({
       '/core/styles/46-worktree-cleaner.css',
       '/core/daemon/worktree-cleaner.mjs',
       '/core/runtime/62-account-switcher.js',
+      '/core/runtime/68-conversation-fork.js',
+      '/core/styles/48-conversation-fork.css',
+      '/core/daemon/fork-lineage.mjs',
       '/core/runtime/80-folder-drop.js',
       '/core/runtime/85-quota-resume.js'
     ],
@@ -117,10 +120,13 @@ export const FEATURE_GROUPS = Object.freeze({
       'styles/46-worktree-cleaner.css',
       'daemon/worktree-cleaner.mjs',
       'runtime/62-account-switcher.js',
+      'runtime/68-conversation-fork.js',
+      'styles/48-conversation-fork.css',
+      'daemon/fork-lineage.mjs',
       'runtime/80-folder-drop.js',
       'runtime/85-quota-resume.js'
     ],
-    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'skilldex', 'worktree', 'worktreecleaner', 'account', 'switch', 'drop', 'resume']
+    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'resume']
   }
 });
 

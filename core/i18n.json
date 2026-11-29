@@ -1901,5 +1901,19 @@
   "Started during the main conversation": "发起于主对话期间",
   "Started during the subagent conversation": "发起于子智能体对话期间",
   "Started from": "发起自",
-  "Started during": "发起于"
+  "Started during": "发起于",
+  "Fork in Current Folder": "在当前目录中分叉",
+  "Fork in Current Workspace": "在当前工作区中分叉",
+  "Fork in New Git Worktree": "在新建 Git Worktree 中分叉",
+  "Keeps working in this folder. Nothing is copied.": "继续在当前目录中工作，不复制任何文件。",
+  "Rewinds the conversation only. Files in this folder stay as they are now.": "仅回溯对话上下文，当前目录中的文件保持现状。",
+  "Creates a git worktree of this repository, with a working copy of its own.": "为该仓库创建一个新的 Git Worktree，拥有独立的工作副本。",
+  "Shares this repository, with a working copy of its own. Uncommitted changes stay behind.": "共享同一仓库但拥有独立工作副本，未提交的改动会保留在原目录。",
+  "Creating the forked conversation...": "正在创建分叉对话...",
+  "Creating git worktree for the forked conversation...": "正在为分叉对话创建 Git Worktree...",
+  "Creating worktree for the forked conversation...": "正在为分叉对话创建 Worktree...",
+  "Creating Fork...": "正在创建分支...",
+  "Forked conversation": "分叉对话",
+  "Open side-by-side view": "打开左右双栏对比视图",
+  "The server returned no conversation to fork into.": "服务端未返回新分叉对话的 ID。"
 }

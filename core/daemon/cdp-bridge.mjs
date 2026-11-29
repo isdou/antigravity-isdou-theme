@@ -13,6 +13,13 @@ import {
 } from '../shared.mjs';
 import { ROOT_DIR } from './paths.mjs';
 import { createCdpRelaunchController } from './cdp-relaunch.mjs';
+import {
+  inspectLatestUpdate,
+  checkPresentation,
+  prepareProgramUpgrade,
+  spawnDetachedUpgrade
+} from '../installer/updates.mjs';
+import { verifyCoreIntegrity } from '../installer/manifest.mjs';
 
 const __bridgeDir = path.dirname(fileURLToPath(import.meta.url));
 let getLsLogSig = () => '';
@@ -107,6 +114,7 @@ export function createCdpManager({
   promptSuggester = null,
   skillDexEngine = null,
   worktreeCleanerEngine = null,
+  forkLineageEngine = null,
   extensionEngines = null,
   hasSqlite,
   runOnce = false,
@@ -424,6 +432,8 @@ export function createCdpManager({
             await send('Runtime.addBinding', { name: '__agRequestPromptSuggestion' });
             await send('Runtime.addBinding', { name: '__agSkillDexRequest' });
             await send('Runtime.addBinding', { name: '__agWorktreeRequest' });
+            await send('Runtime.addBinding', { name: '__agForkRequest' });
+            await send('Runtime.addBinding', { name: '__agUpdateRequest' });
             await send('Runtime.addBinding', { name: '__agExtensionRequest' });
           }
           await updateNewDocScript();
@@ -610,6 +620,47 @@ export function createCdpManager({
               })();
               return;
             }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agForkRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (
+                isSwarmIframe ||
+                !hostConfirmed ||
+                !forkLineageEngine ||
+                !activeConfig.enabled ||
+                activeConfig.modules.conversationFork === false
+              ) {
+                return;
+              }
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              void (async () => {
+                let out;
+                try {
+                  out = forkLineageEngine.queryLineage({
+                    cascadeId: req?.cascadeId || '',
+                    candidateIds: req?.candidateIds || [],
+                    conversationsDir: endpoint.conversationsDir || ''
+                  });
+                } catch (err) {
+                  out = { ok: false, error: err?.message || String(err || 'Fork lineage error') };
+                }
+                if (ws.readyState === WebSocket.OPEN) {
+                  const payloadJson = JSON.stringify(out)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  try {
+                    await send('Runtime.evaluate', {
+                      expression: `if (typeof window.__ag_on_fork_response === 'function') { window.__ag_on_fork_response(${JSON.stringify(reqId)}, ${payloadJson}); }`,
+                      returnByValue: false
+                    });
+                  } catch {}
+                }
+              })();
+              return;
+            }
             if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agExtensionRequest') {
               const { activeConfig } = bundleCtrl.getState();
               if (isSwarmIframe || !hostConfirmed || !extensionEngines || !activeConfig.enabled) {
@@ -643,6 +694,113 @@ export function createCdpManager({
                       returnByValue: false
                     });
                   } catch {}
+                }
+              })();
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agUpdateRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (isSwarmIframe || !hostConfirmed || !activeConfig.enabled) {
+                return;
+              }
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              const action = String(req?.action || 'check').trim();
+              void (async () => {
+                const replyUpdate = async (out) => {
+                  if (ws.readyState !== WebSocket.OPEN) return;
+                  const payloadJson = JSON.stringify(out)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  try {
+                    await send('Runtime.evaluate', {
+                      expression: `if (typeof window.__ag_on_update_response === 'function') { window.__ag_on_update_response(${JSON.stringify(reqId)}, ${payloadJson}); }`,
+                      returnByValue: false
+                    });
+                  } catch {}
+                };
+                try {
+                  if (action === 'check') {
+                    const info = await inspectLatestUpdate(ROOT_DIR, { recordPending: true });
+                    if (info.mode === 'appearance') {
+                      const applied = await checkPresentation(ROOT_DIR, { checkOnly: false });
+                      if (applied.status === 'applied') {
+                        bundleCtrl.rebuildBundleIfNeeded(true);
+                        void sync();
+                      }
+                      await replyUpdate({
+                        ok: true,
+                        status: applied.status,
+                        mode: 'appearance',
+                        currentVersion: info.currentVersion,
+                        version: applied.version || info.version,
+                        isDevTree: info.isDevTree,
+                        release: info.release
+                      });
+                      return;
+                    }
+                    if (info.status === 'requires-install' && !info.isDevTree) {
+                      bundleCtrl.rebuildBundleIfNeeded(true);
+                    }
+                    await replyUpdate(info);
+                    return;
+                  }
+                  if (action === 'upgrade') {
+                    const info = await inspectLatestUpdate(ROOT_DIR, { recordPending: false });
+                    if (info.status === 'current' || info.status === 'no-release') {
+                      await replyUpdate(info);
+                      return;
+                    }
+                    if (info.mode === 'appearance') {
+                      const applied = await checkPresentation(ROOT_DIR, { checkOnly: false });
+                      if (applied.status === 'applied') {
+                        bundleCtrl.rebuildBundleIfNeeded(true);
+                        void sync();
+                      }
+                      await replyUpdate({
+                        ok: true,
+                        status: applied.status,
+                        mode: 'appearance',
+                        version: applied.version || info.version,
+                        release: info.release
+                      });
+                      return;
+                    }
+                    const prep = await prepareProgramUpgrade(ROOT_DIR, { verifyIntegrity: verifyCoreIntegrity });
+                    if (!prep.ok || prep.status !== 'ready') {
+                      await replyUpdate({
+                        ok: Boolean(prep.ok),
+                        status: prep.status,
+                        mode: 'program',
+                        version: prep.version || info.version,
+                        error: prep.error || '',
+                        release: prep.release || info.release
+                      });
+                      return;
+                    }
+                    await replyUpdate({
+                      ok: true,
+                      status: 'upgrading',
+                      mode: 'program',
+                      version: prep.version,
+                      currentVersion: prep.currentVersion,
+                      release: prep.release
+                    });
+                    spawnDetachedUpgrade({
+                      root: ROOT_DIR,
+                      pkgDir: prep.pkgDir,
+                      tmpDir: prep.tmpDir,
+                      installerPath: prep.installerPath,
+                      delayMs: 250
+                    });
+                    return;
+                  }
+                  await replyUpdate({ ok: false, error: `Unsupported update action: ${action}` });
+                } catch (err) {
+                  await replyUpdate({ ok: false, error: err?.message || String(err || 'Update check error') });
                 }
               })();
               return;

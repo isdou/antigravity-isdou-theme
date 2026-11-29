@@ -173,6 +173,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       skillDex: true,
       worktreeCleaner: true,
       accountSwitcher: true,
+      conversationFork: true,
       folderDrop: true,
       quotaResume: true,
       deadlockHealer: true,
@@ -262,6 +263,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         skillDex: true,
         worktreeCleaner: true,
         accountSwitcher: true,
+        conversationFork: true,
         folderDrop: true,
         quotaResume: true,
         deadlockHealer: true,
@@ -287,6 +289,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasSkillDexFile = fs.existsSync(path.join(RUNTIME_DIR, '58-skilldex.js'));
     const hasWorktreeCleanerFile = fs.existsSync(path.join(RUNTIME_DIR, '59-worktree-cleaner.js'));
     const hasAccountSwitcherFile = fs.existsSync(path.join(RUNTIME_DIR, '62-account-switcher.js'));
+    const hasConversationForkFile = fs.existsSync(path.join(RUNTIME_DIR, '68-conversation-fork.js'));
     const hasFolderDropFile = fs.existsSync(path.join(RUNTIME_DIR, '80-folder-drop.js'));
     const hasQuotaResumeFile = fs.existsSync(path.join(RUNTIME_DIR, '85-quota-resume.js'));
     if (!hasThemeFiles) modules.theme = false;
@@ -297,6 +300,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     if (!hasSkillDexFile) modules.skillDex = false;
     if (!hasWorktreeCleanerFile) modules.worktreeCleaner = false;
     if (!hasAccountSwitcherFile) modules.accountSwitcher = false;
+    if (!hasConversationForkFile) modules.conversationFork = false;
     if (!hasFolderDropFile) modules.folderDrop = false;
     if (!hasQuotaResumeFile) modules.quotaResume = false;
     if (!hasGuardsFile) {
@@ -372,6 +376,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       .filter((name) => {
         if (name === '90-telemetry.css') return modules.metrics;
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;
+        if (name === '48-conversation-fork.css') return modules.conversationFork !== false;
         return modules.theme !== false;
       })
       .map((name) => (bundle ? bundle.styles[name] || '' : readTextSafe(path.join(STYLES_DIR, name), '')))
@@ -413,6 +418,8 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
 
     const bootPayload = {
       version: cachedPatchVersion,
+      programVersion: programManifest?.version || '',
+      isDevTree: fs.existsSync(path.join(ROOT_DIR, '.git')),
       updateNotice,
       platform: process.platform,
       enabled,

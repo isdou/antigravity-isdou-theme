@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -9,7 +11,9 @@ const NAME = 'antigravity-isdou-theme';
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 export const ASSET_NAME = 'theme-update.json';
 const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 10 * 1024 * 1024;
 const INTERVAL = 6 * 60 * 60 * 1000;
+const RELEASE_REQ_HEADERS = { 'User-Agent': NAME };
 const empty = { active: null, previous: null, skipped: null, pending: null };
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isVersion = (v) => typeof v === 'string' && VERSION.test(v);
@@ -144,6 +148,65 @@ function updateResult(status, version) {
   return { status, version, release: releasePage(version) };
 }
 
+async function fetchLatestRelease(request) {
+  const opts = { signal: AbortSignal.timeout(20_000), headers: RELEASE_REQ_HEADERS };
+  const res = await request(`https://api.github.com/repos/${PROJECT}/releases/latest`, opts);
+  if (res.status === 404) {
+    await res.body?.cancel();
+    return { noRelease: true, opts };
+  }
+  const release = JSON.parse((await readBytes(res, 256 * 1024)).toString('utf8'));
+  const version = typeof release.tag_name === 'string' && release.tag_name.startsWith('v') ? release.tag_name.slice(1) : '';
+  if (!isVersion(version) || release.draft || release.prerelease) throw new Error('更新源没有提供有效的正式版本。');
+  return { noRelease: false, version, release, opts };
+}
+
+async function fetchVerifiedAssetBytes(url, asset, maxBytes, request, opts, label) {
+  if (!asset || asset.state !== 'uploaded') {
+    throw new Error(`${label}资源尚未上传完成。`);
+  }
+  if (!/^sha256:[a-f0-9]{64}$/.test(asset.digest) || !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > maxBytes) {
+    throw new Error(`${label}校验信息无效。`);
+  }
+  const response = await request(url, opts);
+  const bytes = await readBytes(response, maxBytes);
+  if (bytes.length !== asset.size || 'sha256:' + sha256(bytes) !== asset.digest) {
+    throw new Error(`${label}摘要或大小不匹配。`);
+  }
+  return bytes;
+}
+
+async function evaluateReleaseUpdate(root, program, request) {
+  const relInfo = await fetchLatestRelease(request);
+  if (relInfo.noRelease) return { noRelease: true };
+  const { version, release, opts } = relInfo;
+  const current = readPresentation(root, program).bundle?.version || program.version;
+  if (!newer(version, current)) return { noRelease: false, current, version, upToDate: true, release };
+
+  const asset = release.assets?.find(a => a.name === ASSET_NAME && a.state === 'uploaded');
+  let payload = null;
+  if (asset) {
+    const bytes = await fetchVerifiedAssetBytes(
+      `https://github.com/${PROJECT}/releases/download/v${version}/${ASSET_NAME}`,
+      asset,
+      MAX_BYTES,
+      request,
+      opts,
+      '外观资源'
+    );
+    const parsed = JSON.parse(bytes.toString('utf8'));
+    if (parsed?.version !== version) throw new Error('更新包与发布标签版本不一致。');
+    if (!(Number.isSafeInteger(parsed.schema) && parsed.schema > 1)) {
+      validatePayload(parsed);
+      if (parsed.programHash === program.programHash) payload = parsed;
+    }
+  }
+
+  const zipName = `${NAME}-v${version}.zip`;
+  const zipAsset = release.assets?.find(a => a.name === zipName && a.state === 'uploaded') || null;
+  return { noRelease: false, current, version, upToDate: false, release, opts, payload, zipAsset, zipName };
+}
+
 export async function checkPresentation(root, { checkOnly = false, automatic = false, request = fetch } = {}) {
   if (!checkOnly && developmentTree(root)) return { status: 'development' };
   const program = localProgram(root);
@@ -159,50 +222,188 @@ export async function checkPresentation(root, { checkOnly = false, automatic = f
       .run(now + INTERVAL, now).changes > 0);
     if (!reserved) return { status: 'scheduled' };
   }
-  const opts = { signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': NAME } };
-  const res = await request(`https://api.github.com/repos/${PROJECT}/releases/latest`, opts);
-  if (res.status === 404) { await res.body?.cancel(); return { status: 'no-release' }; }
-  const release = JSON.parse((await readBytes(res, 256 * 1024)).toString('utf8'));
-  const version = typeof release.tag_name === 'string' && release.tag_name.startsWith('v') ? release.tag_name.slice(1) : '';
-  if (!isVersion(version) || release.draft || release.prerelease) throw new Error('更新源没有提供有效的正式版本。');
-  const current = readPresentation(root, program).bundle?.version || program.version;
-  if (!newer(version, current)) return updateResult('current', current);
+  const ev = await evaluateReleaseUpdate(root, program, request);
+  if (ev.noRelease) return { status: 'no-release' };
+  if (ev.upToDate) return updateResult('current', ev.current);
   const state = readState(root);
-  if (automatic && isVersion(state.skipped) && !newer(version, state.skipped)) return updateResult('skipped', version);
-  if (automatic && state.pending === version) return updateResult('requires-install', version);
-  const asset = release.assets?.find(a => a.name === ASSET_NAME && a.state === 'uploaded');
-  let payload = null;
-  if (asset) {
-    if (!/^sha256:[a-f0-9]{64}$/.test(asset.digest) || !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > MAX_BYTES) {
-      throw new Error('外观资源校验信息无效。');
-    }
-    const response = await request(`https://github.com/${PROJECT}/releases/download/v${version}/${ASSET_NAME}`, opts);
-    const bytes = await readBytes(response, MAX_BYTES);
-    if (bytes.length !== asset.size || 'sha256:' + sha256(bytes) !== asset.digest) throw new Error('外观包摘要或大小不匹配。');
-    const parsed = JSON.parse(bytes.toString('utf8'));
-    if (parsed?.version !== version) throw new Error('更新包与发布标签版本不一致。');
-    if (!(Number.isSafeInteger(parsed.schema) && parsed.schema > 1)) {
-      validatePayload(parsed);
-      if (parsed.programHash === program.programHash) payload = parsed;
-    }
-  }
-  if (checkOnly) return updateResult(payload ? 'available' : 'requires-install', version);
+  if (automatic && isVersion(state.skipped) && !newer(ev.version, state.skipped)) return updateResult('skipped', ev.version);
+  if (automatic && state.pending === ev.version) return updateResult('requires-install', ev.version);
+  if (checkOnly) return updateResult(ev.payload ? 'available' : 'requires-install', ev.version);
   if (automatic && !subscribed()) return { status: 'disabled' };
   return transaction(root, db => {
     const fresh = stateOf(db);
     const installed = localProgram(root);
     if (installed.programHash !== program.programHash || installed.version !== program.version) return { status: 'install-changed' };
     const effective = compatible(fresh.active, installed) ? fresh.active.version : installed.version;
-    if (!newer(version, effective)) return updateResult('current', effective);
-    if (automatic && isVersion(fresh.skipped) && !newer(version, fresh.skipped)) return updateResult('skipped', version);
-    if (isVersion(fresh.pending) && newer(fresh.pending, version)) return updateResult('requires-install', fresh.pending);
-    if (!payload) {
-      db.prepare('UPDATE presentation SET pending=? WHERE id=1').run(version);
-      return updateResult('requires-install', version);
+    if (!newer(ev.version, effective)) return updateResult('current', effective);
+    if (automatic && isVersion(fresh.skipped) && !newer(ev.version, fresh.skipped)) return updateResult('skipped', ev.version);
+    if (isVersion(fresh.pending) && newer(fresh.pending, ev.version)) return updateResult('requires-install', fresh.pending);
+    if (!ev.payload) {
+      db.prepare('UPDATE presentation SET pending=? WHERE id=1').run(ev.version);
+      return updateResult('requires-install', ev.version);
     }
-    db.prepare('UPDATE presentation SET previous=active, active=?, pending=NULL, skipped=NULL WHERE id=1').run(JSON.stringify(payload));
-    return updateResult('applied', version);
+    db.prepare('UPDATE presentation SET previous=active, active=?, pending=NULL, skipped=NULL WHERE id=1').run(JSON.stringify(ev.payload));
+    return updateResult('applied', ev.version);
   });
+}
+
+export async function inspectLatestUpdate(root, { request = fetch, recordPending = false } = {}) {
+  const program = localProgram(root);
+  const devTree = developmentTree(root);
+  const current = readPresentation(root, program).bundle?.version || program.version;
+  const ev = await evaluateReleaseUpdate(root, program, request);
+  if (ev.noRelease) {
+    return { ok: true, status: 'no-release', currentVersion: current, version: current, isDevTree: devTree };
+  }
+  if (ev.upToDate) {
+    return {
+      ok: true,
+      status: 'current',
+      currentVersion: ev.current,
+      version: ev.current,
+      isDevTree: devTree,
+      release: releasePage(ev.current)
+    };
+  }
+  const mode = ev.payload ? 'appearance' : 'program';
+  if (recordPending && !devTree && mode === 'program') {
+    transaction(root, db => {
+      db.prepare('UPDATE presentation SET pending=? WHERE id=1').run(ev.version);
+    });
+  }
+  return {
+    ok: true,
+    status: mode === 'appearance' ? 'available' : 'requires-install',
+    mode,
+    currentVersion: ev.current,
+    version: ev.version,
+    isDevTree: devTree,
+    hasZipAsset: Boolean(ev.zipAsset),
+    release: releasePage(ev.version)
+  };
+}
+
+export function defaultExtractZip(zipPath, destDir) {
+  try {
+    execFileSync('tar', ['-xf', zipPath, '-C', destDir], { stdio: 'pipe', windowsHide: true });
+  } catch (err) {
+    if (process.platform === 'win32') throw err;
+    execFileSync('unzip', ['-oq', zipPath, '-d', destDir], { stdio: 'pipe' });
+  }
+}
+
+function locateExtractedPackageDir(extractDir) {
+  if (fs.existsSync(path.join(extractDir, 'install.mjs')) && fs.existsSync(path.join(extractDir, 'core', 'manifest.json'))) {
+    return extractDir;
+  }
+  const entries = fs.readdirSync(extractDir, { withFileTypes: true }).filter(e => e.isDirectory());
+  if (entries.length === 1) {
+    const nested = path.join(extractDir, entries[0].name);
+    if (fs.existsSync(path.join(nested, 'install.mjs')) && fs.existsSync(path.join(nested, 'core', 'manifest.json'))) {
+      return nested;
+    }
+  }
+  throw new Error('更新压缩包结构无效：缺少 install.mjs 或 core/manifest.json。');
+}
+
+export async function prepareProgramUpgrade(
+  root,
+  { request = fetch, extractZip = defaultExtractZip, verifyIntegrity } = {}
+) {
+  if (developmentTree(root)) {
+    return { ok: false, status: 'development', error: '当前为源码开发目录，请使用 git pull 更新' };
+  }
+  if (typeof verifyIntegrity !== 'function') {
+    throw new Error('缺少安装包完整性校验器。');
+  }
+  const program = localProgram(root);
+  const ev = await evaluateReleaseUpdate(root, program, request);
+  if (ev.noRelease) return { ok: false, status: 'no-release', error: '更新源尚无正式版本' };
+  if (ev.upToDate) {
+    return { ok: true, status: 'current', version: ev.current, currentVersion: ev.current, release: releasePage(ev.current) };
+  }
+  if (!ev.zipAsset) {
+    return {
+      ok: false,
+      status: 'missing-archive',
+      version: ev.version,
+      error: `Release v${ev.version} 暂未附带安装包 ZIP`,
+      release: releasePage(ev.version)
+    };
+  }
+  const downloadUrl = `https://github.com/${PROJECT}/releases/download/v${ev.version}/${ev.zipName}`;
+  const zipBytes = await fetchVerifiedAssetBytes(
+    downloadUrl,
+    ev.zipAsset,
+    MAX_ARCHIVE_BYTES,
+    request,
+    ev.opts,
+    '完整安装包'
+  );
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-theme-upgrade-'));
+  try {
+    const zipPath = path.join(tmpDir, ev.zipName);
+    const extractDir = path.join(tmpDir, 'extracted');
+    fs.mkdirSync(extractDir, { recursive: true });
+    fs.writeFileSync(zipPath, zipBytes);
+    await extractZip(zipPath, extractDir);
+
+    const pkgDir = locateExtractedPackageDir(extractDir);
+    const pkgManifest = JSON.parse(fs.readFileSync(path.join(pkgDir, 'core', 'manifest.json'), 'utf8'));
+    if (pkgManifest?.name !== NAME || pkgManifest?.version !== ev.version) {
+      throw new Error('安装包清单版本与发布标签不匹配。');
+    }
+    const integrity = verifyIntegrity(pkgDir);
+    if (!integrity?.ok) {
+      throw new Error(`安装包文件完整性校验失败：${integrity?.reason || '文件摘要不匹配'}`);
+    }
+    return {
+      ok: true,
+      status: 'ready',
+      version: ev.version,
+      currentVersion: ev.current,
+      tmpDir,
+      pkgDir,
+      installerPath: path.join(pkgDir, 'install.mjs'),
+      release: releasePage(ev.version)
+    };
+  } catch (err) {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {}
+    throw err;
+  }
+}
+
+export function spawnDetachedUpgrade({ root, pkgDir, tmpDir, installerPath, delayMs = 220 }) {
+  const runnerCode = `
+    import { execFileSync } from 'node:child_process';
+    import fs from 'node:fs';
+    setTimeout(() => {
+      try {
+        execFileSync(process.execPath, [${JSON.stringify(installerPath)}, 'install', '--target-dir', ${JSON.stringify(root)}], {
+          cwd: ${JSON.stringify(pkgDir)},
+          stdio: 'ignore',
+          windowsHide: true
+        });
+      } catch {}
+      try {
+        fs.rmSync(${JSON.stringify(tmpDir)}, { recursive: true, force: true });
+      } catch {}
+    }, ${Math.max(50, Number(delayMs) || 220)});
+  `;
+  const child = spawn(
+    process.execPath,
+    ['--disable-warning=ExperimentalWarning', '--input-type=module', '-e', runnerCode],
+    {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true
+    }
+  );
+  child.unref();
+  return child.pid;
 }
 
 export function rollbackPresentation(root) {

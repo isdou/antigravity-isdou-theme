@@ -5,8 +5,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildManifest } from '../core/installer/manifest.mjs';
-import { ASSET_NAME, checkPresentation, readPresentation, rollbackPresentation, writePresentationAsset } from '../core/installer/updates.mjs';
+import { buildDistZip, buildManifest, verifyCoreIntegrity } from '../core/installer/manifest.mjs';
+import {
+  ASSET_NAME,
+  checkPresentation,
+  inspectLatestUpdate,
+  prepareProgramUpgrade,
+  readPresentation,
+  rollbackPresentation,
+  writePresentationAsset
+} from '../core/installer/updates.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 
@@ -168,4 +176,79 @@ test('network failure uses the existing appearance and does not start a retry lo
   assert.equal((await checkPresentation(dir, { automatic: true, request })).status, 'scheduled');
   assert.equal(tries, 1);
   assert.equal(readPresentation(dir, manifest).bundle.version, next(1));
+});
+
+test('inspectLatestUpdate and prepareProgramUpgrade verify ZIP archives and guard development trees', async t => {
+  const { dir, manifest, next } = installation(t);
+  const newVer = next(1);
+
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'release-pkg-src-'));
+  t.after(() => fs.rmSync(staging, { recursive: true, force: true }));
+  for (const entry of ['core', 'user', 'package.json', 'install.mjs', 'README.md', 'LICENSE', 'distribution']) {
+    fs.cpSync(path.join(repo, entry), path.join(staging, entry), { recursive: true });
+  }
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(staging, 'package.json'), 'utf8'));
+  pkgJson.version = newVer;
+  fs.writeFileSync(path.join(staging, 'package.json'), JSON.stringify(pkgJson, null, 2));
+  fs.appendFileSync(path.join(staging, 'core/runtime/20-theme-sync.js'), '\nvoid 0;\n');
+  const newManifest = buildManifest(staging);
+  const packed = buildDistZip(staging);
+  const zipBytes = fs.readFileSync(packed.zipPath);
+  const zipName = `antigravity-isdou-theme-v${newVer}.zip`;
+  const zipDigest = 'sha256:' + createHash('sha256').update(zipBytes).digest('hex');
+
+  const request = async (url) => {
+    if (url === 'https://api.github.com/repos/isdou/antigravity-isdou-theme/releases/latest') {
+      return Response.json({
+        tag_name: `v${newVer}`,
+        draft: false,
+        prerelease: false,
+        assets: [
+          {
+            name: zipName,
+            state: 'uploaded',
+            size: zipBytes.length,
+            digest: zipDigest
+          }
+        ]
+      });
+    }
+    if (url === `https://github.com/isdou/antigravity-isdou-theme/releases/download/v${newVer}/${zipName}`) {
+      return new Response(zipBytes);
+    }
+    throw new Error(`unexpected url ${url}`);
+  };
+
+  const inspected = await inspectLatestUpdate(dir, { request, recordPending: true });
+  assert.equal(inspected.ok, true);
+  assert.equal(inspected.status, 'requires-install');
+  assert.equal(inspected.mode, 'program');
+  assert.equal(inspected.version, newVer);
+  assert.equal(inspected.hasZipAsset, true);
+  assert.equal(readPresentation(dir, manifest).pending, newVer);
+
+  const prep = await prepareProgramUpgrade(dir, { request, verifyIntegrity: verifyCoreIntegrity });
+  t.after(() => fs.rmSync(prep.tmpDir, { recursive: true, force: true }));
+  assert.equal(prep.ok, true);
+  assert.equal(prep.status, 'ready');
+  assert.equal(prep.version, newVer);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(prep.pkgDir, 'core/manifest.json'), 'utf8')).programHash, newManifest.programHash);
+
+  const badReq = async (url) => {
+    if (url.includes('/releases/latest')) {
+      return Response.json({
+        tag_name: `v${newVer}`,
+        draft: false,
+        prerelease: false,
+        assets: [{ name: zipName, state: 'uploaded', size: zipBytes.length, digest: 'sha256:' + '0'.repeat(64) }]
+      });
+    }
+    return new Response(zipBytes);
+  };
+  await assert.rejects(prepareProgramUpgrade(dir, { request: badReq, verifyIntegrity: verifyCoreIntegrity }), /不匹配/);
+
+  fs.mkdirSync(path.join(dir, '.git'));
+  const devGuard = await prepareProgramUpgrade(dir, { request, verifyIntegrity: verifyCoreIntegrity });
+  assert.equal(devGuard.ok, false);
+  assert.equal(devGuard.status, 'development');
 });

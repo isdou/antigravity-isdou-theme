@@ -16,6 +16,7 @@
     "skillDex": true,
     "worktreeCleaner": true,
     "accountSwitcher": true,
+    "conversationFork": true,
     "folderDrop": true,
     "quotaResume": true,
     "deadlockHealer": true,

@@ -1,6 +1,6 @@
 /**
  * Part 59: Worktree Cleaner 内置 Git Worktree 可视化清理与缓存瘦身工作台
- * - 入口：左侧边栏底栏独立 Git 分支图标（通过 __isdouSidebarTools 注册）或全局快捷键 ⌘⇧W / Ctrl+Shift+W
+ * - 入口：左侧边栏底栏独立 Git 分支图标（通过 __isdouSidebarTools 注册）或全局快捷键 ⌥⇧W / Alt+Shift+W
  * - 能力：扫描 Codex/Claude/Cursor/Trae 遗留 Worktree · 预览 Diff · 瘦身构建缓存 · 备份 .env · 推送分支 · 安全移入废纸篓 · Prune 幽灵记录
  */
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.worktreeCleaner !== false) {
@@ -8,7 +8,7 @@
       const BACKDROP_ID = 'isdou-wtc-backdrop';
       const MODAL_ID = 'isdou-wtc-modal';
       const TOOL_ID = 'worktree-cleaner';
-      const SHORTCUT_LABEL = boot.platform === 'darwin' ? '⌘⇧W' : 'Ctrl+Shift+W';
+      const SHORTCUT_LABEL = boot.platform === 'darwin' ? '⌥⇧W' : 'Alt+Shift+W';
 
       const WTC_SVG =
         '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -567,7 +567,8 @@
       }
 
       const onKeyDown = (e) => {
-        if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'w') {
+        const isW = e.code === 'KeyW' || String(e.key || '').toLowerCase() === 'w';
+        if (!e.metaKey && !e.ctrlKey && e.altKey && e.shiftKey && isW) {
           e.preventDefault();
           e.stopPropagation();
           toggle();

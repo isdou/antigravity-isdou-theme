@@ -77,7 +77,9 @@
         rotateCcw:
           '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-secondary-foreground"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>',
         skilldex:
-          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg>'
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg>',
+        update:
+          '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>'
       };
 
       const PROVIDER_SVGS = {
@@ -110,6 +112,129 @@
       let iconMapCache = null;
       let lastProjectMenuTarget = null;
       let pendingIconTarget = null;
+      let pendingUpdateNotice = boot.updateNotice || null;
+      let updateBusy = false;
+      let updateReqSeq = 1;
+      const pendingUpdateReqs = new Map();
+
+      window.__ag_on_update_response = (reqId, payload) => {
+        const cb = pendingUpdateReqs.get(String(reqId));
+        if (!cb) return;
+        pendingUpdateReqs.delete(String(reqId));
+        cb(payload);
+      };
+
+      function callUpdateDaemon(payload, timeoutMs = 45000) {
+        return new Promise((resolve) => {
+          if (typeof window.__agUpdateRequest !== 'function') {
+            resolve({ ok: false, error: '当前守护进程暂不支持内置检查更新，请拉取最新版重新运行 node install.mjs install' });
+            return;
+          }
+          const reqId = `upd_${Date.now()}_${updateReqSeq++}`;
+          const timer = setTimeout(() => {
+            if (pendingUpdateReqs.has(reqId)) {
+              pendingUpdateReqs.delete(reqId);
+              resolve({ ok: false, error: '检查更新超时，请检查 GitHub 网络连接' });
+            }
+          }, timeoutMs);
+          pendingUpdateReqs.set(reqId, (res) => {
+            clearTimeout(timer);
+            resolve(res || { ok: false, error: '无响应' });
+          });
+          try {
+            window.__agUpdateRequest(JSON.stringify(Object.assign({ reqId }, payload)));
+          } catch (err) {
+            clearTimeout(timer);
+            pendingUpdateReqs.delete(reqId);
+            resolve({ ok: false, error: err?.message || '发送更新请求失败' });
+          }
+        });
+      }
+
+      function renderUpdateButton(btn) {
+        if (!btn) return;
+        const curVer = boot.programVersion ? `v${boot.programVersion}` : '';
+        btn.classList.toggle('is-busy', updateBusy);
+        if (pendingUpdateNotice && pendingUpdateNotice.version) {
+          btn.classList.add('has-update');
+          const verLabel = `v${pendingUpdateNotice.version}`;
+          btn.innerHTML = `${SVG_ICONS.update}<span class="isdou-t3-upd-ver">升级 ${escapeHtml(verLabel)}</span>`;
+          btn.setAttribute('aria-label', `升级主题至 ${verLabel}`);
+          btn.setAttribute(
+            'title',
+            boot.isDevTree
+              ? `发现新版本 ${verLabel}（开发目录，点击前往 Release 页）`
+              : `发现新版本 ${verLabel}，点击原地升级并保留配置`
+          );
+        } else {
+          btn.classList.remove('has-update');
+          btn.innerHTML = SVG_ICONS.update;
+          btn.setAttribute('aria-label', '检查主题更新');
+          btn.setAttribute('title', curVer ? `检查主题更新 (${curVer})` : '检查主题更新');
+        }
+      }
+
+      async function handleUpdateAction(mode = 'auto') {
+        if (disposed || updateBusy) return;
+        const footer = document.getElementById(FOOTER_ID);
+        const btn = footer?.querySelector('[data-isdou-action="theme-update"]');
+        const wantUpgrade = mode === 'upgrade' || (mode === 'auto' && Boolean(pendingUpdateNotice?.version));
+
+        if (wantUpgrade && boot.isDevTree && pendingUpdateNotice?.url) {
+          showToast(`当前为源码开发目录，请 git pull 更新（新版 v${pendingUpdateNotice.version}）`, 'info');
+          window.open(pendingUpdateNotice.url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        updateBusy = true;
+        renderUpdateButton(btn);
+        showToast(wantUpgrade ? `正在下载并校验 v${pendingUpdateNotice?.version || ''}…` : '正在检查主题更新…', 'info');
+
+        try {
+          const res = await callUpdateDaemon({ action: wantUpgrade ? 'upgrade' : 'check' });
+          if (disposed) return;
+          if (!res || res.ok === false) {
+            if (res?.status === 'development' && res?.release) {
+              showToast('当前为源码开发目录，请直接 git pull 更新', 'info');
+            } else {
+              showToast(res?.error || '检查更新失败，请稍后重试', 'error');
+            }
+            return;
+          }
+          if (res.status === 'current') {
+            pendingUpdateNotice = null;
+            const ver = res.version || res.currentVersion || boot.programVersion || '';
+            showToast(ver ? `当前已是最新版 v${ver}` : '当前已是最新版', 'ok');
+            return;
+          }
+          if (res.status === 'no-release') {
+            showToast('暂无正式发布版本', 'info');
+            return;
+          }
+          if (res.status === 'applied') {
+            pendingUpdateNotice = null;
+            showToast(`已热更新外观至 v${res.version}，无需重启`, 'ok');
+            return;
+          }
+          if (res.status === 'requires-install' && res.version) {
+            pendingUpdateNotice = { version: res.version, url: res.release || '' };
+            showToast(
+              res.isDevTree
+                ? `发现新版本 v${res.version}（源码目录请 git pull）`
+                : `发现新版本 v${res.version}，再点一次「升级 v${res.version}」立即自动升级`,
+              'info'
+            );
+            return;
+          }
+          if (res.status === 'upgrading') {
+            pendingUpdateNotice = null;
+            showToast(`校验通过，正在原地升级至 v${res.version}，即将自动热重载…`, 'ok');
+          }
+        } finally {
+          updateBusy = false;
+          renderUpdateButton(document.getElementById(FOOTER_ID)?.querySelector('[data-isdou-action="theme-update"]'));
+        }
+      }
 
       function escapeHtml(str) {
         return String(str ?? '')
@@ -651,7 +776,7 @@
       function syncSidebarToolButtons(footerEl) {
         const footer = footerEl || document.getElementById(FOOTER_ID);
         if (!footer) return;
-        const releaseLink = footer.querySelector('.isdou-release-link');
+        const releaseLink = footer.querySelector('.isdou-t3-update-btn, .isdou-release-link');
         const sorted = Array.from(registeredSidebarTools.values()).sort((a, b) => {
           const oa = Number.isFinite(a.order) ? a.order : 100;
           const ob = Number.isFinite(b.order) ? b.order : 100;
@@ -758,18 +883,12 @@
               ? '<button type="button" class="isdou-t3-icon-btn" data-isdou-action="skilldex" aria-label="SkillDex 技能图鉴" title="SkillDex 技能图鉴 (⌘⇧K)">' +
                 SVG_ICONS.skilldex +
                 '</button>'
-              : '');
+              : '') +
+            '<button type="button" class="isdou-t3-icon-btn isdou-t3-update-btn" data-isdou-action="theme-update" aria-label="检查主题更新" title="检查主题更新">' +
+            SVG_ICONS.update +
+            '</button>';
 
-          if (boot.updateNotice) {
-            const link = document.createElement('a');
-            link.className = 'isdou-release-link';
-            link.href = boot.updateNotice.url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = '更新主题';
-            link.title = '查看主题新版 v' + boot.updateNotice.version;
-            footer.appendChild(link);
-          }
+          renderUpdateButton(footer.querySelector('[data-isdou-action="theme-update"]'));
 
           footer.querySelector('[data-isdou-action="settings"]')?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -794,11 +913,18 @@
             e.stopPropagation();
             window.__isdouSkillDex?.toggle?.();
           });
+
+          footer.querySelector('[data-isdou-action="theme-update"]')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            void handleUpdateAction('auto');
+          });
         }
 
         if (footer.parentElement !== sidebarEl) {
           sidebarEl.appendChild(footer);
         }
+        renderUpdateButton(footer.querySelector('[data-isdou-action="theme-update"]'));
         syncSidebarToolButtons(footer);
       }
 
@@ -1367,6 +1493,11 @@
         }
       }, 200);
 
+        window.__isdouThemeUpdater = {
+          check: () => handleUpdateAction('check'),
+          upgrade: () => handleUpdateAction('upgrade')
+        };
+
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
         window.removeEventListener('DOMContentLoaded', mountObservers);
@@ -1420,6 +1551,10 @@
         if (window.__isdouSidebarTools) {
           delete window.__isdouSidebarTools;
         }
+        if (window.__isdouThemeUpdater) {
+          delete window.__isdouThemeUpdater;
+        }
+        delete window.__ag_on_update_response;
       });
     })();
   }

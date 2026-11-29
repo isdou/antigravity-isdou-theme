@@ -248,6 +248,7 @@ async function runInstall() {
     'projectHider',
     'skillDex',
     'worktreeCleaner',
+    'conversationFork',
     'accountSwitcher',
     'folderDrop',
     'quotaResume',
@@ -289,6 +290,9 @@ async function runInstall() {
   }
   if (!fs.existsSync(path.join(targetCore, 'runtime', '59-worktree-cleaner.js'))) {
     currentCfg.modules.worktreeCleaner = false;
+  }
+  if (!fs.existsSync(path.join(targetCore, 'runtime', '68-conversation-fork.js'))) {
+    currentCfg.modules.conversationFork = false;
   }
   if (!fs.existsSync(path.join(targetCore, 'runtime', '62-account-switcher.js'))) {
     currentCfg.modules.accountSwitcher = false;
@@ -515,9 +519,32 @@ switch (subcommand) {
     await runDoctor();
     break;
   case 'update': {
-    const { checkPresentation, rollbackPresentation } = await import('./core/installer/updates.mjs');
+    const { checkPresentation, rollbackPresentation, prepareProgramUpgrade } = await import('./core/installer/updates.mjs');
     const target = path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
     if (hasFlag('--check') && hasFlag('--rollback')) throw new Error('检查和回退请分开执行。');
+    if (hasFlag('--upgrade') || hasFlag('--full')) {
+      const pre = await checkPresentation(target, { checkOnly: false });
+      if (pre.status === 'requires-install') {
+        const prep = await prepareProgramUpgrade(target, { verifyIntegrity: verifyCoreIntegrity });
+        if (!prep.ok || prep.status !== 'ready') {
+          console.log(JSON.stringify(prep, null, 2));
+          if (!prep.ok) process.exitCode = 1;
+          break;
+        }
+        try {
+          const run = spawnSync(process.execPath, [prep.installerPath, 'install', '--target-dir', target], {
+            cwd: prep.pkgDir,
+            stdio: 'inherit'
+          });
+          if (run.status !== 0) process.exitCode = run.status || 1;
+        } finally {
+          fs.rmSync(prep.tmpDir, { recursive: true, force: true });
+        }
+        break;
+      }
+      console.log(JSON.stringify(pre, null, 2));
+      break;
+    }
     const result = hasFlag('--rollback') ? rollbackPresentation(target) :
       await checkPresentation(target, { checkOnly: hasFlag('--check') });
     console.log(JSON.stringify(result, null, 2));

@@ -1,0 +1,420 @@
+/* ============================================================================
+ * 48-conversation-fork.css — 对话开分支（Fork）与分支家族导航条
+ * 严格遵循 Linear 极简昼夜双模 Token，1px 发丝边线，克制微交互
+ * ============================================================================ */
+
+/* 隐藏已被主题工具栏接管的原生分支图标（卸载模块时自动移除该属性还原） */
+[data-testid="cascade-system-message-toolbar"] [data-isdou-native-fork-hidden="1"] {
+  display: none !important;
+}
+
+/* 已被主题统一家族横幅接管的原生 Forked from 横幅 */
+[data-isdou-native-fork-bar-hidden="1"] {
+  display: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 1. 每轮回答底部工具栏「开分支」按钮（.isdou-fork-btn）
+ * ---------------------------------------------------------------------------- */
+.isdou-fork-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--isdou-radius-sm) !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease !important;
+}
+
+.isdou-fork-btn:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+.isdou-fork-btn.is-forking {
+  opacity: 0.6 !important;
+  pointer-events: none !important;
+}
+
+.isdou-fork-btn.has-branches {
+  height: 24px !important;
+  padding: 0 7px !important;
+  margin-left: 2px !important;
+  border-color: color-mix(in srgb, var(--isdou-accent) 28%, var(--isdou-chip-border)) !important;
+  background-color: color-mix(in srgb, var(--isdou-accent) 7%, var(--isdou-chip-bg)) !important;
+  color: var(--isdou-pill-fg) !important;
+}
+
+.isdou-fork-btn.has-branches:hover {
+  border-color: color-mix(in srgb, var(--isdou-accent) 48%, var(--isdou-chip-border)) !important;
+  background-color: color-mix(in srgb, var(--isdou-accent) 13%, var(--isdou-chip-bg)) !important;
+  color: var(--isdou-accent) !important;
+}
+
+.isdou-fork-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+}
+
+.isdou-fork-count {
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. 开分支浮动选单（#isdou-fork-popover）
+ * ---------------------------------------------------------------------------- */
+#isdou-fork-popover {
+  position: fixed !important;
+  z-index: 2147483100 !important;
+  width: 286px !important;
+  max-width: calc(100vw - 24px) !important;
+  padding: 6px !important;
+  border-radius: var(--isdou-radius-md) !important;
+  border: 1px solid var(--isdou-composer-border) !important;
+  background-color: var(--isdou-composer-card) !important;
+  box-shadow: var(--isdou-popover-shadow) !important;
+  font-family: var(--font-sans) !important;
+  color: var(--isdou-fg-primary) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: translateY(4px) scale(0.985) !important;
+  pointer-events: none !important;
+  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease !important;
+}
+
+#isdou-fork-popover[data-open="true"] {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(0) scale(1) !important;
+  pointer-events: auto !important;
+}
+
+#isdou-fork-popover .isdou-fp-head {
+  padding: 5px 8px 6px !important;
+  font-size: 11px !important;
+  font-weight: 560 !important;
+  color: var(--isdou-fg-muted) !important;
+  letter-spacing: -0.006em !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#isdou-fork-popover .isdou-fp-opt {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 7px 8px !important;
+  border: none !important;
+  border-radius: var(--isdou-radius-sm) !important;
+  background: transparent !important;
+  color: var(--isdou-fg-primary) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background-color 100ms ease !important;
+}
+
+#isdou-fork-popover .isdou-fp-opt:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#isdou-fork-popover .isdou-fp-opt-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  color: var(--isdou-accent) !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-fork-popover .isdou-fp-opt-title {
+  font-size: 12.5px !important;
+  font-weight: 520 !important;
+  color: var(--isdou-fg-primary) !important;
+  line-height: 1.3 !important;
+}
+
+#isdou-fork-popover .isdou-fp-sep {
+  height: 1px !important;
+  margin: 5px 6px !important;
+  background-color: var(--isdou-composer-divider) !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  max-height: 180px !important;
+  overflow-y: auto !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  border-radius: var(--isdou-radius-sm) !important;
+  transition: background-color 100ms ease !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-row:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-go {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 6px 8px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--isdou-fg-secondary) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-title {
+  font-size: 12px !important;
+  font-weight: 480 !important;
+  color: var(--isdou-fg-primary) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-time {
+  font-size: 10.5px !important;
+  color: var(--isdou-fg-subtle) !important;
+  flex-shrink: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-cmp {
+  width: 24px !important;
+  height: 24px !important;
+  margin-right: 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted) !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-fork-popover .isdou-fp-branch-cmp:hover {
+  background-color: var(--isdou-chip-hover-bg) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. 对话顶部「分支家族导航条」（#isdou-branch-bar）与下拉菜单
+ * ---------------------------------------------------------------------------- */
+#isdou-branch-bar {
+  width: 100% !important;
+  flex-shrink: 0 !important;
+  border-bottom: 1px solid var(--isdou-sidebar-divider) !important;
+  background-color: var(--isdou-canvas-bg) !important;
+  font-family: var(--font-sans) !important;
+}
+
+#isdou-branch-bar .isdou-bb-inner {
+  max-width: 768px !important;
+  margin: 0 auto !important;
+  min-height: 32px !important;
+  padding: 4px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+#isdou-branch-bar .isdou-bb-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  font-size: 12px !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+#isdou-branch-bar .isdou-bb-icon {
+  color: var(--isdou-accent) !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+}
+
+#isdou-branch-bar .isdou-bb-parent-btn,
+#isdou-branch-bar .isdou-bb-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 22px !important;
+  padding: 0 7px !important;
+  border-radius: 5px !important;
+  border: 1px solid var(--isdou-chip-border) !important;
+  background-color: var(--isdou-chip-bg) !important;
+  color: var(--isdou-fg-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  max-width: 240px !important;
+  white-space: nowrap !important;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease !important;
+}
+
+#isdou-branch-bar .isdou-bb-parent-btn:hover,
+#isdou-branch-bar .isdou-bb-chip:hover {
+  background-color: var(--isdou-chip-hover-bg) !important;
+  border-color: var(--isdou-chip-hover-border) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-branch-bar .isdou-bb-parent-title {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#isdou-branch-bar .isdou-bb-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-branch-bar .isdou-bb-chip.is-primary {
+  border-color: color-mix(in srgb, var(--isdou-accent) 32%, var(--isdou-chip-border)) !important;
+  background-color: color-mix(in srgb, var(--isdou-accent) 8%, var(--isdou-chip-bg)) !important;
+  color: var(--isdou-pill-fg) !important;
+}
+
+#isdou-branch-bar .isdou-bb-rename-input {
+  height: 22px !important;
+  width: 190px !important;
+  padding: 0 7px !important;
+  border-radius: 5px !important;
+  border: 1px solid var(--isdou-accent) !important;
+  background-color: var(--isdou-composer-card) !important;
+  color: var(--isdou-fg-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  outline: none !important;
+}
+
+#isdou-branch-menu {
+  position: fixed !important;
+  z-index: 2147483105 !important;
+  width: 300px !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: 340px !important;
+  overflow-y: auto !important;
+  padding: 6px !important;
+  border-radius: var(--isdou-radius-md) !important;
+  border: 1px solid var(--isdou-composer-border) !important;
+  background-color: var(--isdou-composer-card) !important;
+  box-shadow: var(--isdou-popover-shadow) !important;
+  font-family: var(--font-sans) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: translateY(-4px) !important;
+  pointer-events: none !important;
+  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease !important;
+}
+
+#isdou-branch-menu[data-open="true"] {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(0) !important;
+  pointer-events: auto !important;
+}
+
+#isdou-branch-menu .isdou-bm-sec {
+  padding: 4px 8px !important;
+  font-size: 10.5px !important;
+  font-weight: 560 !important;
+  color: var(--isdou-fg-subtle) !important;
+}
+
+#isdou-branch-menu .isdou-bm-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  border-radius: var(--isdou-radius-sm) !important;
+}
+
+#isdou-branch-menu .isdou-bm-item.is-current {
+  background-color: color-mix(in srgb, var(--isdou-accent) 9%, transparent) !important;
+}
+
+#isdou-branch-menu .isdou-bm-item:hover:not(.is-current) {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#isdou-branch-menu .isdou-bm-go {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 6px 8px !important;
+  border: none !important;
+  background: transparent !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+
+#isdou-branch-menu .isdou-bm-title {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--isdou-fg-primary) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#isdou-branch-menu .isdou-bm-meta {
+  font-size: 10.5px !important;
+  color: var(--isdou-fg-muted) !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-branch-menu .isdou-bm-cmp {
+  width: 24px !important;
+  height: 24px !important;
+  margin-right: 4px !important;
+  border: none !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-branch-menu .isdou-bm-cmp:hover {
+  background-color: var(--isdou-chip-hover-bg) !important;
+  color: var(--isdou-fg-primary) !important;
+}

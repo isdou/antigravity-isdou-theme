@@ -169,6 +169,37 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar > div.flex-1.overflow-y-auto {
   font-size: 12px;
 }
 
+#isdou-t3-sidebar-footer .isdou-t3-update-btn {
+  margin-inline-start: auto !important;
+  gap: 5px !important;
+  padding: 0 6px !important;
+  width: auto !important;
+  min-width: 26px !important;
+  height: 26px !important;
+}
+
+#isdou-t3-sidebar-footer .isdou-t3-update-btn.has-update {
+  padding: 0 8px !important;
+  border: 1px solid color-mix(in srgb, var(--isdou-accent) 28%, var(--isdou-chip-border)) !important;
+  background-color: var(--isdou-pill-bg) !important;
+  color: var(--isdou-pill-fg) !important;
+}
+
+#isdou-t3-sidebar-footer .isdou-t3-update-btn.has-update:hover {
+  background-color: var(--isdou-pill-hover-bg) !important;
+}
+
+#isdou-t3-sidebar-footer .isdou-t3-upd-ver {
+  font-size: 11px !important;
+  font-weight: 560 !important;
+  letter-spacing: -0.01em !important;
+  white-space: nowrap !important;
+}
+
+#isdou-t3-sidebar-footer .isdou-t3-update-btn.is-busy svg {
+  animation: isdouSpin360 0.9s linear infinite !important;
+}
+
 /* 未启用 JS 增强时的兼容兜底按钮样式 */
 .bg-sidebar > div.px-2 .agy-button-custom,
 .bg-sidebar > div.pt-2 .agy-button-custom,
