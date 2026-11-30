@@ -8,11 +8,11 @@
   --iu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --iu-secondary: #626975;
   --iu-track: #e7eaee;
-  --iu-accent: #326fae;
+  --iu-accent: var(--primary, #326fae);
   --iu-warning: #8a5a0a;
   --iu-critical: #b63f36;
-  --isdou-accent: #5e6ad2;
-  --isdou-accent-soft: rgba(94, 106, 210, 0.12);
+  --isdou-accent: var(--primary, #5e6ad2);
+  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 13%, transparent);
   --isdou-sidebar-divider: rgba(128, 132, 142, 0.2);
   --isdou-sidebar-hover: rgba(24, 24, 27, 0.06);
   --isdou-sidebar-selected: rgba(24, 24, 27, 0.1);
@@ -88,8 +88,8 @@
 
 :is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) .agy-composer-footer .isdou-effort-seg button.isdou-effort-btn[data-active="true"],
 :is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) .isdou-effort-seg button.isdou-effort-btn[data-active="true"] {
-  background-color: rgba(94, 106, 210, 0.22) !important;
-  color: #a5aeff !important;
+  background-color: color-mix(in srgb, var(--isdou-accent) 22%, transparent) !important;
+  color: color-mix(in srgb, var(--isdou-accent) 74%, #ffffff) !important;
   box-shadow: none !important;
 }
 

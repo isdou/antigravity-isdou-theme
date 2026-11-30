@@ -243,9 +243,9 @@
 }
 
 #isdou-wtc-modal .wtc-pill.is-active {
-  background: var(--isdou-chip-bg);
-  border-color: var(--isdou-composer-border);
-  color: var(--isdou-fg-primary);
+  background: var(--isdou-accent-soft);
+  border-color: color-mix(in srgb, var(--isdou-accent) 32%, transparent);
+  color: var(--isdou-accent);
   font-weight: 620;
 }
 

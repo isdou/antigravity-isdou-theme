@@ -10,26 +10,33 @@
 
   --iu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 
-  /* Linear 精密几何圆角体系（利落克制，拒绝臃肿圆球） */
+  /* 精密几何圆角体系 */
   --isdou-radius-xs: 4px;
   --isdou-radius-sm: 6px;
   --isdou-radius-md: 8px;
   --isdou-radius-lg: 12px;
 }
 
+/* 宿主未显式写入自定义强调色时提供的低优先级默认强调色，绝不覆盖 <html style="--primary"> */
+:where(:root) {
+  --primary: #5E6AD2;
+  --primary-foreground: #FFFFFF;
+  --editor-selection-background: rgba(94, 106, 210, 0.2);
+}
+
 /* ----------------------------------------------------------------------------
- * Linear Daylight（浅色模式）
+ * Daylight（浅色模式）
  * ---------------------------------------------------------------------------- */
 html:not([data-ag-theme-mode="dark"]):not(:has(> body.dark)),
 html:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   --iu-secondary: #626975;
   --iu-track: #E7EAEE;
-  --iu-accent: #326FAE;
+  --iu-accent: var(--primary, #326FAE);
   --iu-warning: #8A5A0A;
   --iu-critical: #B63F36;
-  --isdou-accent: #5E6AD2;
-  --isdou-accent-hover: #4E5AC0;
-  --isdou-accent-soft: rgba(94, 106, 210, 0.12);
+  --isdou-accent: var(--primary, #5E6AD2);
+  --isdou-accent-hover: color-mix(in srgb, var(--isdou-accent) 88%, #000000);
+  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 13%, transparent);
 
   --isdou-canvas-bg: #FFFFFF;
   --isdou-sidebar-bg: #FAFAFA;
@@ -56,8 +63,8 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   --isdou-composer-tray: #F4F5F7;
   --isdou-composer-card: #FFFFFF;
   --isdou-composer-border: #E2E5EA;
-  --isdou-composer-focus-border: #B8BEC8;
-  --isdou-composer-focus-ring: rgba(94, 106, 210, 0.08);
+  --isdou-composer-focus-border: color-mix(in srgb, var(--isdou-accent) 45%, #B8BEC8);
+  --isdou-composer-focus-ring: color-mix(in srgb, var(--isdou-accent) 14%, transparent);
   --isdou-composer-divider: #F0F1F4;
   --isdou-composer-shadow: 0 1px 3px rgba(0, 0, 0, 0.035), 0 4px 14px rgba(0, 0, 0, 0.025);
   --isdou-chip-bg: #F6F7F9;
@@ -76,14 +83,11 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   --isdou-inline-code-bg: #F2F4F7;
   --isdou-inline-code-border: #E2E5EB;
   --isdou-inline-code-fg: #242830;
-  --isdou-pill-bg: rgba(94, 106, 210, 0.08);
-  --isdou-pill-hover-bg: rgba(94, 106, 210, 0.14);
-  --isdou-pill-fg: #4854BD;
+  --isdou-pill-bg: color-mix(in srgb, var(--isdou-accent) 11%, transparent);
+  --isdou-pill-hover-bg: color-mix(in srgb, var(--isdou-accent) 18%, transparent);
+  --isdou-pill-fg: color-mix(in srgb, var(--isdou-accent) 88%, #000000);
 
-  /* 桥接宿主原生 CSS 变量 */
-  --primary: var(--isdou-accent) !important;
-  --primary-foreground: #FFFFFF !important;
-  --editor-selection-background: rgba(94, 106, 210, 0.18) !important;
+  /* 桥接宿主原生 CSS 变量（保留宿主自定义 --primary / --primary-foreground / 选区色不被覆盖） */
   --background: var(--isdou-canvas-bg) !important;
   --content: var(--isdou-canvas-bg) !important;
   --foreground: var(--isdou-fg-primary) !important;
@@ -119,12 +123,12 @@ body.dark,
 body.theme-dark {
   --iu-secondary: #AAB1BC;
   --iu-track: #353941;
-  --iu-accent: #76ADE6;
+  --iu-accent: var(--primary, #76ADE6);
   --iu-warning: #E3B66C;
   --iu-critical: #FF9187;
-  --isdou-accent: #5E6AD2;
-  --isdou-accent-hover: #6E7AE2;
-  --isdou-accent-soft: rgba(94, 106, 210, 0.22);
+  --isdou-accent: var(--primary, #5E6AD2);
+  --isdou-accent-hover: color-mix(in srgb, var(--isdou-accent) 88%, #FFFFFF);
+  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 22%, transparent);
 
   --isdou-canvas-bg: #0E0E11;
   --isdou-sidebar-bg: #0B0B0D;
@@ -151,8 +155,8 @@ body.theme-dark {
   --isdou-composer-tray: #16171B;
   --isdou-composer-card: #191A1F;
   --isdou-composer-border: rgba(255, 255, 255, 0.085);
-  --isdou-composer-focus-border: rgba(255, 255, 255, 0.17);
-  --isdou-composer-focus-ring: rgba(94, 106, 210, 0.16);
+  --isdou-composer-focus-border: color-mix(in srgb, var(--isdou-accent) 45%, rgba(255, 255, 255, 0.17));
+  --isdou-composer-focus-ring: color-mix(in srgb, var(--isdou-accent) 20%, transparent);
   --isdou-composer-divider: rgba(255, 255, 255, 0.05);
   --isdou-composer-shadow: 0 4px 18px rgba(0, 0, 0, 0.36);
   --isdou-chip-bg: rgba(255, 255, 255, 0.038);
@@ -171,13 +175,10 @@ body.theme-dark {
   --isdou-inline-code-bg: rgba(255, 255, 255, 0.065);
   --isdou-inline-code-border: rgba(255, 255, 255, 0.095);
   --isdou-inline-code-fg: #E3E6ED;
-  --isdou-pill-bg: rgba(94, 106, 210, 0.16);
-  --isdou-pill-hover-bg: rgba(94, 106, 210, 0.25);
-  --isdou-pill-fg: #9AA3F8;
+  --isdou-pill-bg: color-mix(in srgb, var(--isdou-accent) 18%, transparent);
+  --isdou-pill-hover-bg: color-mix(in srgb, var(--isdou-accent) 26%, transparent);
+  --isdou-pill-fg: color-mix(in srgb, var(--isdou-accent) 72%, #FFFFFF);
 
-  --primary: var(--isdou-accent) !important;
-  --primary-foreground: #FFFFFF !important;
-  --editor-selection-background: rgba(94, 106, 210, 0.32) !important;
   --background: var(--isdou-canvas-bg) !important;
   --content: var(--isdou-canvas-bg) !important;
   --foreground: var(--isdou-fg-primary) !important;

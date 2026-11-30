@@ -1,6 +1,6 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "programHash": "751f481afdce484e827ecffef4f87380132ae008d4e6c2a4b5a48cde5bf402f6",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
@@ -174,8 +174,8 @@
       "bytes": 9946
     },
     "styles/00-tokens.css": {
-      "sha256": "f054b2a4fb4632927f97ca8258acb6e768c89aa490a25ca068cd5e483f922cca",
-      "bytes": 8355
+      "sha256": "9f4a8ef7736c362fe04cd9e73b1133aaacc4bf335557df510c35681d85b47c59",
+      "bytes": 8915
     },
     "styles/10-sidebar.css": {
       "sha256": "3d2428ab08dd17ba2d81ab32109a5ed8487d57a1c0a1281afe5f6550606e2a30",
@@ -194,24 +194,24 @@
       "bytes": 15895
     },
     "styles/31-composer-bar.css": {
-      "sha256": "6658019fa6dc18485c45108c54e592ad5d715f9e4aa1283f7d930382cfb4b9db",
-      "bytes": 13641
+      "sha256": "f4b81e640b9bb895109608b049819fcd16d75432584f65372e726fcf2ef2547f",
+      "bytes": 13782
     },
     "styles/40-modals-home.css": {
       "sha256": "117fdfc1abafa37167d024b06497d21da161c749eab0eb4299660207c18d693b",
       "bytes": 16481
     },
     "styles/44-module-manager.css": {
-      "sha256": "3dfc9694c8161877133a76f71b0f0ed779fdb2fa09388ec682eb361e2c8134cc",
-      "bytes": 20250
+      "sha256": "cf467ec85f3d82bcdb363329910c00a30e39fee33b4f515b58ca783bee49d780",
+      "bytes": 20647
     },
     "styles/45-skilldex.css": {
-      "sha256": "3cd5ac30f452a6110ba023752e931f74287cd9b6788fe4d84d2ecb23fbfce836",
-      "bytes": 19230
+      "sha256": "8c165599008a6cef1703ad7bec4f9bc626138068013340614f3bc35c03cec4da",
+      "bytes": 19244
     },
     "styles/46-worktree-cleaner.css": {
-      "sha256": "3eefffe68db41fd787bf6a54645b7242d50c7f8c09a2c00cbd9f1d29db44f651",
-      "bytes": 12536
+      "sha256": "445e6278975f4d4f094e41b5385d1fda95239af0da6049ded9ae977729412120",
+      "bytes": 12564
     },
     "styles/47-asset-library.css": {
       "sha256": "638b34e7691506e2575db3ce976991d123121ff11601b6b865baf8894dff2c4d",

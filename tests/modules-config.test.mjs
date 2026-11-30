@@ -188,3 +188,9 @@ test('stylesheets contain no self-referential CSS custom property cycles', () =>
   }
   assert.deepEqual(cycles, []);
 });
+
+test('theme tokens preserve host inline --primary accent customization', () => {
+  const tokensCss = fs.readFileSync(path.join(REPO_ROOT, 'core/styles/00-tokens.css'), 'utf8');
+  assert.equal(/--primary\s*:[^;]*!important/.test(tokensCss), false);
+  assert.ok(/--isdou-accent\s*:\s*var\(--primary/.test(tokensCss));
+});

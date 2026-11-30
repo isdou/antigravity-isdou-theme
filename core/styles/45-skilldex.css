@@ -269,8 +269,9 @@
 }
 
 #isdou-skilldex-modal .sdx-seg button.is-active {
-  background: var(--isdou-composer-card);
-  color: var(--isdou-fg-primary);
+  background: var(--isdou-accent-soft);
+  color: var(--isdou-accent);
+  font-weight: 600;
 }
 
 #isdou-skilldex-modal .sdx-scroll {

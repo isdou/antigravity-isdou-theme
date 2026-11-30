@@ -71,7 +71,9 @@
   --mm-fg-subtle: var(--isdou-fg-subtle, #818792);
   --mm-ink: #18181b;
   --mm-ink-fg: #ffffff;
-  --mm-accent: var(--isdou-accent, #5e6ad2);
+  --mm-accent: var(--isdou-accent, var(--primary, #5e6ad2));
+  --mm-accent-fg: var(--primary-foreground, #ffffff);
+  --mm-accent-soft: var(--isdou-accent-soft, color-mix(in srgb, var(--mm-accent) 13%, transparent));
   --mm-track-off: rgba(120, 126, 138, 0.26);
   --mm-ok: #10b981;
   --mm-warn: #d97706;
@@ -428,8 +430,12 @@
 }
 
 .mm-theme-card.is-active {
-  border-color: var(--mm-ink);
-  box-shadow: 0 0 0 1px var(--mm-ink);
+  border-color: var(--mm-accent);
+  box-shadow: 0 0 0 1px var(--mm-accent);
+}
+
+.mm-theme-card.is-active .mm-wf-composer-send {
+  background: var(--mm-accent);
 }
 
 .mm-wireframe {
@@ -625,8 +631,8 @@
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: var(--mm-ink);
-  color: var(--mm-ink-fg);
+  background: var(--mm-accent);
+  color: var(--mm-accent-fg);
   font-size: 10.5px;
   font-weight: 600;
 }
@@ -814,9 +820,10 @@
 }
 
 .mm-seg-btn.is-active {
-  background: var(--mm-card);
-  color: var(--mm-fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+  background: var(--mm-accent-soft);
+  color: var(--mm-accent);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mm-accent) 28%, transparent);
 }
 
 /* Select 下拉框 */
@@ -833,11 +840,12 @@
   cursor: pointer;
 }
 
-.mm-select:hover {
-  border-color: var(--mm-border) !important;
+.mm-select:hover,
+.mm-select:focus {
+  border-color: var(--mm-accent) !important;
 }
 
-/* Switch 开关（中性曜石黑开启态，压过宿主全局彩色覆盖） */
+/* Switch 开关（跟随宿主强调色，如原生选中的紫色；未指定时退回默认主题强调色） */
 #isdou-settings-pane .mm-switch,
 #isdou-modmgr-modal .mm-switch {
   position: relative;
@@ -872,13 +880,13 @@
 
 #isdou-settings-pane .mm-switch[aria-checked="true"],
 #isdou-modmgr-modal .mm-switch[aria-checked="true"] {
-  background: var(--mm-ink) !important;
-  border-color: var(--mm-ink) !important;
+  background: var(--mm-accent) !important;
+  border-color: var(--mm-accent) !important;
 }
 
 #isdou-settings-pane .mm-switch[aria-checked="true"] span,
 #isdou-modmgr-modal .mm-switch[aria-checked="true"] span {
-  background: var(--mm-ink-fg);
+  background: var(--mm-accent-fg);
   transform: translateX(14px);
 }
 
