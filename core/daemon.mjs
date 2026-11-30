@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { startPresentationChecks } from './installer/updates.mjs';
 import {
   parseDaemonCliArgs,
-  createBundleController
+  createBundleController,
+  USER_DIR
 } from './daemon/paths.mjs';
 import {
   acquireDaemonPidLock,
@@ -37,6 +38,7 @@ const promptSuggestMod = await loadOptionalModule('daemon/prompt-suggest.mjs');
 const skillDexMod = await loadOptionalModule('daemon/skilldex.mjs');
 const worktreeCleanerMod = await loadOptionalModule('daemon/worktree-cleaner.mjs');
 const forkLineageMod = await loadOptionalModule('daemon/fork-lineage.mjs');
+const assetLibraryMod = await loadOptionalModule('daemon/asset-library.mjs');
 
 const parseProto = protoMod?.parseProto || null;
 const parseGenMetadataRow = protoMod?.parseGenMetadataRow || null;
@@ -86,6 +88,12 @@ const forkLineageEngine = forkLineageMod
       getConfig: () => bundleCtrl.getState().activeConfig
     })
   : null;
+const assetLibraryEngine = assetLibraryMod
+  ? assetLibraryMod.createAssetLibraryEngine({
+      userDir: USER_DIR,
+      getConfig: () => bundleCtrl.getState().activeConfig
+    })
+  : null;
 
 // 自动加载 user/extensions/<ext-id>/daemon.mjs 第三方/个人扩展后端（带禁用列表过滤）
 const extensionEngines = new Map();
@@ -116,6 +124,7 @@ const cdpManager = createCdpManager({
   skillDexEngine,
   worktreeCleanerEngine,
   forkLineageEngine,
+  assetLibraryEngine,
   extensionEngines,
   hasSqlite: () => Boolean(DatabaseSync && sqliteMetricsMod),
   runOnce: cliOpts.runOnce,

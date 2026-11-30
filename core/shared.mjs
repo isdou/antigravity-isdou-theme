@@ -256,3 +256,55 @@ export function resolveStableNodeExecPath() {
   }
   return process.execPath;
 }
+
+/**
+ * 内置可插拔功能模块目录（供守护进程、安装器与面板开关共用单一数据源）
+ */
+export const BUILTIN_MODULES_CATALOG = Object.freeze([
+  { id: 'theme', group: 'appearance', label: '极简主题与侧栏', shortcut: '' },
+  { id: 'composerBar', group: 'appearance', label: '推理档位与配额徽章', shortcut: '' },
+  { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
+  { id: 'metrics', group: 'appearance', label: '状态胶囊与会话统计', shortcut: '' },
+  { id: 'assetLibrary', group: 'productivity', label: 'UI 参考图资产库', shortcut: '⌥⇧A · @@' },
+  { id: 'skillDex', group: 'productivity', label: 'SkillDex 技能图鉴', shortcut: '⌘⇧K' },
+  { id: 'worktreeCleaner', group: 'productivity', label: 'Worktree 清理工作台', shortcut: '⌥⇧W' },
+  { id: 'conversationFork', group: 'productivity', label: '对话分支 Fork', shortcut: '' },
+  { id: 'promptSuggestions', group: 'productivity', label: 'Tab 提示词联想', shortcut: 'Tab' },
+  { id: 'projectHider', group: 'productivity', label: '侧栏项目隐藏', shortcut: '' },
+  { id: 'accountSwitcher', group: 'productivity', label: '原生一键切号', shortcut: '' },
+  { id: 'folderDrop', group: 'productivity', label: '拖放文件夹打开项目', shortcut: '' },
+  { id: 'quotaResume', group: 'productivity', label: '配额恢复自动续跑', shortcut: '' },
+  { id: 'deadlockHealer', group: 'system', label: '设置防卡死修复', shortcut: '' },
+  { id: 'zoomShortcuts', group: 'system', label: '缩放快捷键', shortcut: '⌘ +/-/0' },
+  { id: 'cdpAutoRelaunch', group: 'system', label: 'CDP 守护与自动重连', shortcut: '' },
+  { id: 'customCss', group: 'system', label: '自定义 CSS 样式', shortcut: '' },
+  { id: 'customJs', group: 'system', label: '自定义 JS 脚本', shortcut: '' }
+]);
+
+export const DEFAULT_MODULES = Object.freeze(
+  Object.fromEntries(BUILTIN_MODULES_CATALOG.map((item) => [item.id, true]))
+);
+
+export const KNOWN_MODULE_KEYS = Object.freeze(BUILTIN_MODULES_CATALOG.map((item) => item.id));
+
+/**
+ * 归一化用户配置中的 modules 开关对象，保留既有字段并兼容历史别名
+ */
+export function normalizeModulesConfig(userCfg = {}, extraOverrides = {}) {
+  const rawModules = Object.assign({}, userCfg.features || {}, userCfg.modules || {});
+  if (typeof rawModules.metricsCapsule === 'boolean' && typeof rawModules.metrics !== 'boolean') {
+    rawModules.metrics = rawModules.metricsCapsule;
+  }
+  const normalized = {};
+  for (const key of KNOWN_MODULE_KEYS) {
+    if (typeof extraOverrides[key] === 'boolean') {
+      normalized[key] = extraOverrides[key];
+    } else if (typeof rawModules[key] === 'boolean') {
+      normalized[key] = rawModules[key];
+    } else {
+      normalized[key] = true;
+    }
+  }
+  return normalized;
+}
+

@@ -9,10 +9,12 @@
   "promptSuggestionModel": "gemini-3.8-flash-low",
   "modules": {
     "theme": true,
+    "composerBar": true,
     "i18n": true,
     "metrics": true,
     "promptSuggestions": true,
     "projectHider": true,
+    "assetLibrary": true,
     "skillDex": true,
     "worktreeCleaner": true,
     "accountSwitcher": true,

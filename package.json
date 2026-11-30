@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.4.1",
-  "description": "Linear-inspired minimal UI theme, localization, and Claude-style prompt suggestions for Google Antigravity.",
+  "version": "0.5.0",
+  "description": "Minimalist UI theme, pluggable module workbench, project asset library, localization, and smart prompt suggestions for Google Antigravity.",
   "type": "module",
   "author": "isdou",
   "license": "MIT",

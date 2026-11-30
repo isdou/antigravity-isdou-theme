@@ -6,7 +6,13 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_ALLOWED_ORIGINS, extractJsoncNumberProperty, stripUtf8Bom } from '../shared.mjs';
+import {
+  DEFAULT_ALLOWED_ORIGINS,
+  DEFAULT_MODULES,
+  extractJsoncNumberProperty,
+  normalizeModulesConfig,
+  stripUtf8Bom
+} from '../shared.mjs';
 import { presentationDbPath, readPresentation, releasePage } from '../installer/updates.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -164,24 +170,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     manualContextLimit: 0,
     fallbackContextLimit: 256000,
     promptSuggestionModel: 'gemini-3.8-flash-low',
-    modules: {
-      theme: true,
-      i18n: true,
-      metrics: Boolean(hasSqlite),
-      promptSuggestions: true,
-      projectHider: true,
-      skillDex: true,
-      worktreeCleaner: true,
-      accountSwitcher: true,
-      conversationFork: true,
-      folderDrop: true,
-      quotaResume: true,
-      deadlockHealer: true,
-      zoomShortcuts: true,
-      cdpAutoRelaunch: true,
-      customCss: true,
-      customJs: true
-    },
+    modules: Object.assign({}, DEFAULT_MODULES, { metrics: Boolean(hasSqlite) }),
     themeVars: {},
     selectors: {},
     allowedOrigins: DEFAULT_ALLOWED_ORIGINS,
@@ -249,34 +238,11 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       Number(userCfg.fallbackContextLimit) > 0 ? Number(userCfg.fallbackContextLimit) : 256000;
     const contextLimit = manualContextLimit > 0 ? manualContextLimit : 'auto';
 
-    const rawModules = Object.assign({}, userCfg.features || {}, userCfg.modules || {});
-    if (typeof rawModules.metricsCapsule === 'boolean' && typeof rawModules.metrics !== 'boolean') {
-      rawModules.metrics = rawModules.metricsCapsule;
-    }
-    const modules = Object.assign(
-      {
-        theme: true,
-        i18n: true,
-        metrics: true,
-        promptSuggestions: true,
-        projectHider: true,
-        skillDex: true,
-        worktreeCleaner: true,
-        accountSwitcher: true,
-        conversationFork: true,
-        folderDrop: true,
-        quotaResume: true,
-        deadlockHealer: true,
-        zoomShortcuts: true,
-        cdpAutoRelaunch: true,
-        customCss: true,
-        customJs: true
-      },
-      rawModules
-    );
+    const modules = normalizeModulesConfig(userCfg);
     const hasThemeFiles =
       fs.existsSync(path.join(STYLES_DIR, '00-tokens.css')) ||
       fs.existsSync(path.join(STYLES_DIR, '10-sidebar.css'));
+    const hasComposerBarFiles = fs.existsSync(path.join(RUNTIME_DIR, '65-composer-bar.js'));
     const hasI18nFiles =
       fs.existsSync(path.join(CORE_DIR, 'i18n.json')) &&
       fs.existsSync(path.join(RUNTIME_DIR, '60-i18n-engine.js'));
@@ -286,6 +252,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasGuardsFile = fs.existsSync(path.join(RUNTIME_DIR, '10-guards.js'));
     const hasPromptSuggestionsFile = fs.existsSync(path.join(RUNTIME_DIR, '70-prompt-suggestions.js'));
     const hasProjectHiderFile = fs.existsSync(path.join(RUNTIME_DIR, '55-project-hider.js'));
+    const hasAssetLibraryFiles =
+      fs.existsSync(path.join(RUNTIME_DIR, '57-asset-library.js')) &&
+      fs.existsSync(path.join(CORE_DIR, 'daemon', 'asset-library.mjs'));
     const hasSkillDexFile = fs.existsSync(path.join(RUNTIME_DIR, '58-skilldex.js'));
     const hasWorktreeCleanerFile = fs.existsSync(path.join(RUNTIME_DIR, '59-worktree-cleaner.js'));
     const hasAccountSwitcherFile = fs.existsSync(path.join(RUNTIME_DIR, '62-account-switcher.js'));
@@ -293,10 +262,12 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasFolderDropFile = fs.existsSync(path.join(RUNTIME_DIR, '80-folder-drop.js'));
     const hasQuotaResumeFile = fs.existsSync(path.join(RUNTIME_DIR, '85-quota-resume.js'));
     if (!hasThemeFiles) modules.theme = false;
+    if (!hasComposerBarFiles) modules.composerBar = false;
     if (!hasI18nFiles) modules.i18n = false;
     if (!hasSqlite || !hasMetricsFiles) modules.metrics = false;
     if (!hasPromptSuggestionsFile) modules.promptSuggestions = false;
     if (!hasProjectHiderFile) modules.projectHider = false;
+    if (!hasAssetLibraryFiles) modules.assetLibrary = false;
     if (!hasSkillDexFile) modules.skillDex = false;
     if (!hasWorktreeCleanerFile) modules.worktreeCleaner = false;
     if (!hasAccountSwitcherFile) modules.accountSwitcher = false;
@@ -375,7 +346,11 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const baseCss = styleNames
       .filter((name) => {
         if (name === '90-telemetry.css') return modules.metrics;
+        if (name === '31-composer-bar.css') return modules.composerBar !== false;
+        if (name === '44-module-manager.css') return true;
+        if (name === '45-skilldex.css') return modules.skillDex !== false;
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;
+        if (name === '47-asset-library.css') return modules.assetLibrary !== false;
         if (name === '48-conversation-fork.css') return modules.conversationFork !== false;
         return modules.theme !== false;
       })
@@ -438,6 +413,8 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         preset,
         telemetryLayout,
         telemetryCacheMode,
+        promptSuggestionModel,
+        autoUpdate: Boolean(userCfg.autoUpdate),
         contextLimit,
         modules,
         themeVars

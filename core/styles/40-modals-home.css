@@ -22,7 +22,7 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
 
 .settings-modal-container,
 [role="dialog"] {
-  border-radius: var(--isdou-radius-lg) !important;
+  border-radius: var(--isdou-radius-lg, 12px) !important;
   border: 1px solid var(--isdou-composer-border) !important;
   background-color: var(--isdou-canvas-bg) !important;
   box-shadow: var(--isdou-popover-shadow) !important;
@@ -30,12 +30,22 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   color: var(--isdou-fg-primary) !important;
 }
 
-/* 设置弹窗左侧导航栏：与主侧边栏保持 100% 视觉同构 */
+/* 保留 Antigravity 原生系统设置弹窗慷慨的 rounded-2xl (16px) 柔和外圆角 */
+.settings-modal-container {
+  border-radius: 16px !important;
+}
+
+/* 设置弹窗左侧导航栏：与主侧边栏保持 100% 视觉同构并保留上下呼吸间距 */
 [data-testid="settings-sidebar"],
 .settings-modal-container aside,
 .settings-modal-container nav {
   background-color: var(--isdou-sidebar-bg) !important;
   border-right: 1px solid var(--isdou-sidebar-border) !important;
+}
+
+[data-testid="settings-sidebar"] > div:first-child {
+  padding-top: 16px !important;
+  padding-bottom: 14px !important;
 }
 
 [data-testid="settings-sidebar"] :is(button, a),
@@ -97,9 +107,9 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   border-color: var(--isdou-accent) !important;
 }
 
-/* 弹窗内的输入框、下拉框与普通操作按钮统一 6px 圆角 */
-:is(.settings-modal-container, [role="dialog"]) :is(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+/* 弹窗内的输入框、下拉框与普通操作按钮统一 6px 圆角（跳过自带完整控件体系的 isdou 工作台弹窗） */
+:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal)) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.al-raw-input),
   textarea,
   select
 ) {
@@ -112,8 +122,8 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   box-shadow: none !important;
 }
 
-:is(.settings-modal-container, [role="dialog"]) :is(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal)) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.al-raw-input),
   textarea,
   select
 ):focus {
@@ -121,7 +131,7 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   box-shadow: 0 0 0 2px var(--isdou-composer-focus-ring) !important;
 }
 
-:is(.settings-modal-container, [role="dialog"]) button:not([role="switch"]):not(.agy-button-icon) {
+:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal)) button:not([role="switch"]):not(.agy-button-icon) {
   border-radius: var(--isdou-radius-sm) !important;
   font-size: 12.5px !important;
 }

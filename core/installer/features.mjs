@@ -16,26 +16,31 @@ export const BASE_SPARSE_PATHS = Object.freeze([
   '/core/manifest.json',
   '/core/installer',
   '/core/daemon/paths.mjs',
+  '/core/daemon/module-config.mjs',
   '/core/daemon/cdp-bridge.mjs',
   '/core/daemon/cdp-relaunch.mjs',
+  '/core/styles/44-module-manager.css',
   '/core/runtime/00-head.js',
+  '/core/runtime/54-module-manager.js',
   '/core/runtime/90-tail.js'
 ]);
 
 export const FEATURE_GROUPS = Object.freeze({
   theme: {
     id: 'theme',
-    label: 'Linear 极简克制主题 (linear-light / linear-dark)',
-    configKeys: ['theme'],
+    label: '极简克制主题与底部输入控制条',
+    configKeys: ['theme', 'composerBar'],
     sparsePaths: [
       '/core/styles/00-tokens.css',
       '/core/styles/10-sidebar.css',
       '/core/styles/15-topbar.css',
       '/core/styles/20-chat.css',
       '/core/styles/30-composer.css',
+      '/core/styles/31-composer-bar.css',
       '/core/styles/40-modals-home.css',
       '/core/runtime/20-theme-sync.js',
-      '/core/runtime/52-t3-sidebar.js'
+      '/core/runtime/52-t3-sidebar.js',
+      '/core/runtime/65-composer-bar.js'
     ],
     coreRelPaths: [
       'styles/00-tokens.css',
@@ -43,11 +48,13 @@ export const FEATURE_GROUPS = Object.freeze({
       'styles/15-topbar.css',
       'styles/20-chat.css',
       'styles/30-composer.css',
+      'styles/31-composer-bar.css',
       'styles/40-modals-home.css',
       'runtime/20-theme-sync.js',
-      'runtime/52-t3-sidebar.js'
+      'runtime/52-t3-sidebar.js',
+      'runtime/65-composer-bar.js'
     ],
-    aliases: ['theme', 'linear', 'style', 'styles', 'css', 'dark', 'light']
+    aliases: ['theme', 'linear', 'composerbar', 'style', 'styles', 'css', 'dark', 'light']
   },
   i18n: {
     id: 'i18n',
@@ -92,11 +99,14 @@ export const FEATURE_GROUPS = Object.freeze({
   },
   fixes: {
     id: 'fixes',
-    label: '设置死锁修复、侧栏项目隐藏、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
-    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'skillDex', 'worktreeCleaner', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
+    label: '设置死锁修复、侧栏项目隐藏、UI 资产库、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
+    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'skillDex', 'worktreeCleaner', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
     sparsePaths: [
       '/core/runtime/10-guards.js',
       '/core/runtime/55-project-hider.js',
+      '/core/runtime/57-asset-library.js',
+      '/core/styles/47-asset-library.css',
+      '/core/daemon/asset-library.mjs',
       '/core/runtime/58-skilldex.js',
       '/core/styles/45-skilldex.css',
       '/core/daemon/skilldex.mjs',
@@ -113,6 +123,9 @@ export const FEATURE_GROUPS = Object.freeze({
     coreRelPaths: [
       'runtime/10-guards.js',
       'runtime/55-project-hider.js',
+      'runtime/57-asset-library.js',
+      'styles/47-asset-library.css',
+      'daemon/asset-library.mjs',
       'runtime/58-skilldex.js',
       'styles/45-skilldex.css',
       'daemon/skilldex.mjs',
@@ -126,7 +139,7 @@ export const FEATURE_GROUPS = Object.freeze({
       'runtime/80-folder-drop.js',
       'runtime/85-quota-resume.js'
     ],
-    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'resume']
+    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'asset', 'assets', 'assetlibrary', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'resume']
   }
 });
 

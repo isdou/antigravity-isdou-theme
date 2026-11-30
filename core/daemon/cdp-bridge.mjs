@@ -11,7 +11,8 @@ import {
   fetchTargetsFromPort,
   isConfirmedDaemonPid
 } from '../shared.mjs';
-import { ROOT_DIR } from './paths.mjs';
+import { ROOT_DIR, USER_DIR } from './paths.mjs';
+import { applyModuleConfigAction } from './module-config.mjs';
 import { createCdpRelaunchController } from './cdp-relaunch.mjs';
 import {
   inspectLatestUpdate,
@@ -115,6 +116,7 @@ export function createCdpManager({
   skillDexEngine = null,
   worktreeCleanerEngine = null,
   forkLineageEngine = null,
+  assetLibraryEngine = null,
   extensionEngines = null,
   hasSqlite,
   runOnce = false,
@@ -127,6 +129,7 @@ export function createCdpManager({
   const targetThemeModes = new Map();
   const cdpRelaunchCtrl = createCdpRelaunchController();
   let isSyncing = false;
+  let pendingResync = false;
   let syncTickCount = 0;
   let lastTargetDiscoveryMs = 0;
   const TARGET_DISCOVERY_INTERVAL_MS = 12500;
@@ -435,6 +438,8 @@ export function createCdpManager({
             await send('Runtime.addBinding', { name: '__agForkRequest' });
             await send('Runtime.addBinding', { name: '__agUpdateRequest' });
             await send('Runtime.addBinding', { name: '__agExtensionRequest' });
+            await send('Runtime.addBinding', { name: '__agConfigRequest' });
+            await send('Runtime.addBinding', { name: '__agAssetRequest' });
           }
           await updateNewDocScript();
           const ok = await inject();
@@ -805,6 +810,53 @@ export function createCdpManager({
               })();
               return;
             }
+            if (
+              msg.method === 'Runtime.bindingCalled' &&
+              (msg.params?.name === '__agConfigRequest' || msg.params?.name === '__agAssetRequest')
+            ) {
+              const bindingName = msg.params.name;
+              const { activeConfig } = bundleCtrl.getState();
+              if (isSwarmIframe || !hostConfirmed) return;
+              const isConfig = bindingName === '__agConfigRequest';
+              if (!isConfig && (!assetLibraryEngine || !activeConfig.enabled || activeConfig.modules.assetLibrary === false)) {
+                return;
+              }
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              const callbackName = isConfig ? 'window.__ag_on_config_response' : 'window.__ag_on_asset_response';
+              void (async () => {
+                let out;
+                try {
+                  if (isConfig) {
+                    const result = applyModuleConfigAction({ userDir: USER_DIR, req, activeConfig });
+                    out = result.snapshot;
+                    if (result.changed) {
+                      // 交由 sync() 统一触发 rebuildBundleIfNeeded，避免提前消费 bundleChanged 信号
+                      void sync();
+                    }
+                  } else {
+                    out = await assetLibraryEngine.handleRequest(req);
+                  }
+                } catch (err) {
+                  out = { ok: false, error: err?.message || String(err || 'Daemon binding error') };
+                }
+                if (ws.readyState === WebSocket.OPEN) {
+                  const payloadJson = JSON.stringify(out)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  try {
+                    await send('Runtime.evaluate', {
+                      expression: `if (typeof ${callbackName} === 'function') { ${callbackName}(${JSON.stringify(reqId)}, ${payloadJson}); }`,
+                      returnByValue: false
+                    });
+                  } catch {}
+                }
+              })();
+              return;
+            }
             if (!initialAttachDone) return;
             if (
               msg.method === 'Page.frameNavigated' ||
@@ -860,7 +912,10 @@ export function createCdpManager({
   }
 
   async function sync() {
-    if (isSyncing) return;
+    if (isSyncing) {
+      pendingResync = true;
+      return;
+    }
     isSyncing = true;
     syncTickCount = (syncTickCount + 1) % 6000;
     try {
@@ -1008,6 +1063,10 @@ export function createCdpManager({
       }
     } finally {
       isSyncing = false;
+      if (pendingResync) {
+        pendingResync = false;
+        void sync();
+      }
     }
   }
 

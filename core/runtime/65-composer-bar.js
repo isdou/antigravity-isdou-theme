@@ -171,8 +171,8 @@
     };
   }
 
-  if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.theme !== false) {
-    (function initLinearComposerBar() {
+  if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.composerBar !== false) {
+    (function initComposerBar() {
       const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh'];
       const EFFORT_LABELS = {
         low: '低',

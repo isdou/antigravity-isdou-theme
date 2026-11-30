@@ -22,8 +22,8 @@ aside.bg-sidebar {
   border-right-color: transparent !important;
 }
 
-body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-has-browser-hole="true"]),
-body[data-isdou-t3-sidebar="1"] aside.bg-sidebar {
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-has-browser-hole="true"]):not([data-testid="settings-sidebar"]),
+body[data-isdou-t3-sidebar="1"] aside.bg-sidebar:not([data-testid="settings-sidebar"]) {
   padding-bottom: 0 !important;
 }
 
@@ -39,10 +39,10 @@ body[data-isdou-t3-sidebar="1"] aside.bg-sidebar {
   opacity: 1 !important;
 }
 
-/* 增强模块激活后：无痕收拢原生顶底占高按钮条，同时保留 DOM 可编程点击锚点 */
-body[data-isdou-t3-sidebar="1"] .bg-sidebar > div.px-2:has([data-testid="sidebar-navigation-items"]),
-body[data-isdou-t3-sidebar="1"] .bg-sidebar > div.h-px,
-body[data-isdou-t3-sidebar="1"] .bg-sidebar > div:has(> [data-testid="settings-button"]) {
+/* 增强模块激活后：无痕收拢原生顶底占高按钮条，同时保留 DOM 可编程点击锚点（排除系统设置左侧栏） */
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div.px-2:has([data-testid="sidebar-navigation-items"]),
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div.h-px,
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div:has(> [data-testid="settings-button"]) {
   position: fixed !important;
   left: -9999px !important;
   top: -9999px !important;
@@ -59,7 +59,7 @@ body[data-isdou-t3-sidebar="1"] [data-testid="sidebar-search-button"] {
   display: none !important;
 }
 
-body[data-isdou-t3-sidebar="1"] .bg-sidebar > div.flex-1.overflow-y-auto {
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div.flex-1.overflow-y-auto {
   padding-top: 2px !important;
   padding-bottom: 6px !important;
 }

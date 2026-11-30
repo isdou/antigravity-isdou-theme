@@ -19,7 +19,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { stripUtf8Bom } from './core/shared.mjs';
+import { KNOWN_MODULE_KEYS, stripUtf8Bom } from './core/shared.mjs';
 import { sha256File, buildManifest, verifyCoreIntegrity, buildDistZip } from './core/installer/manifest.mjs';
 import { detectEnvironment, ensureArgvRemoteDebugging, inspectLiveWindow } from './core/installer/env.mjs';
 import {
@@ -240,24 +240,7 @@ async function runInstall() {
   if (!currentCfg.modules || typeof currentCfg.modules !== 'object') {
     currentCfg.modules = {};
   }
-  const allowedModules = new Set([
-    'theme',
-    'i18n',
-    'metrics',
-    'promptSuggestions',
-    'projectHider',
-    'skillDex',
-    'worktreeCleaner',
-    'conversationFork',
-    'accountSwitcher',
-    'folderDrop',
-    'quotaResume',
-    'deadlockHealer',
-    'zoomShortcuts',
-    'cdpAutoRelaunch',
-    'customCss',
-    'customJs'
-  ]);
+  const allowedModules = new Set(KNOWN_MODULE_KEYS);
   for (const k of Object.keys(currentCfg.modules)) {
     if (!allowedModules.has(k)) delete currentCfg.modules[k];
   }
@@ -273,6 +256,11 @@ async function runInstall() {
   } else if (typeof currentCfg.modules.theme !== 'boolean') {
     currentCfg.modules.theme = true;
   }
+  if (!fs.existsSync(path.join(targetCore, 'runtime', '65-composer-bar.js'))) {
+    currentCfg.modules.composerBar = false;
+  } else if (typeof currentCfg.modules.composerBar !== 'boolean') {
+    currentCfg.modules.composerBar = true;
+  }
   if (!fs.existsSync(path.join(targetCore, 'i18n.json'))) {
     currentCfg.modules.i18n = false;
   }
@@ -284,6 +272,14 @@ async function runInstall() {
   }
   if (!fs.existsSync(path.join(targetCore, 'runtime', '55-project-hider.js'))) {
     currentCfg.modules.projectHider = false;
+  }
+  if (
+    !fs.existsSync(path.join(targetCore, 'runtime', '57-asset-library.js')) ||
+    !fs.existsSync(path.join(targetCore, 'daemon', 'asset-library.mjs'))
+  ) {
+    currentCfg.modules.assetLibrary = false;
+  } else if (typeof currentCfg.modules.assetLibrary !== 'boolean') {
+    currentCfg.modules.assetLibrary = true;
   }
   if (!fs.existsSync(path.join(targetCore, 'runtime', '58-skilldex.js'))) {
     currentCfg.modules.skillDex = false;
