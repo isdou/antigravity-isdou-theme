@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.5.1",
-  "programHash": "751f481afdce484e827ecffef4f87380132ae008d4e6c2a4b5a48cde5bf402f6",
+  "version": "0.5.2",
+  "programHash": "59a109f0fb12a20863d0e8da390da72f82a0044286fe9dd8866fd477da288f99",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -118,8 +118,8 @@
       "bytes": 71689
     },
     "runtime/54-module-manager.js": {
-      "sha256": "bf3733ba0aca2d2efbdb6a3d2918714deb5bb3bdf10f22fc4965f906fd4d03fe",
-      "bytes": 44655
+      "sha256": "55708ff974a892e71ad55afec246d983d696de08f5e4ee63d093ec139fa597c6",
+      "bytes": 54544
     },
     "runtime/55-project-hider.js": {
       "sha256": "b3f9cf18644c5215b069ef9f6eabb2167e10a7dd0494910bce0a51d5daced61e",
@@ -202,8 +202,8 @@
       "bytes": 16481
     },
     "styles/44-module-manager.css": {
-      "sha256": "cf467ec85f3d82bcdb363329910c00a30e39fee33b4f515b58ca783bee49d780",
-      "bytes": 20647
+      "sha256": "90cd4b6ddf5534afa936032c4af41683c596c656a655620066893003aa0ad6d0",
+      "bytes": 21027
     },
     "styles/45-skilldex.css": {
       "sha256": "8c165599008a6cef1703ad7bec4f9bc626138068013340614f3bc35c03cec4da",

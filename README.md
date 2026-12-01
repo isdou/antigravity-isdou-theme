@@ -1,10 +1,14 @@
+<p align="center">
+  <img src="docs/images/logo.png" width="96" alt="antigravity-isdou-theme logo" />
+</p>
+
 # antigravity-isdou-theme
 
 面向 **Google Antigravity** 的 **极简克制风格** 界面重构主题、中文界面本地化、**内置 SkillDex 技能图鉴与省额度体检工作台**、**内置 Worktree Cleaner 可视化清理工作台**、**内置对话开分支与家族导航**，以及支持轻量级扩展插件的原生工作流效率增强套件。
 
 基于本地 Chrome DevTools Protocol（CDP）守护进程实时注入样式与运行时脚本，**不修改已签名的 `.app` 主程序二进制与服务端文件**，可随时完整停用或卸载还原。
 
-> 环境要求：Node.js `>= 22.13.0` · 最新正式版：[v0.5.1](https://github.com/isdou/antigravity-isdou-theme/releases/latest)（内置 **原生「isdou 主题」可插拔模块设置页**、**跟随宿主强调色联动**、**项目级 UI 资产库与对话交付物收录**、**Worktree Cleaner**、**对话开分支（Fork）** 与 **`user/extensions/` 轻量级扩展插件机制**）
+> 环境要求：Node.js `>= 22.13.0` · 最新正式版：[v0.5.2](https://github.com/isdou/antigravity-isdou-theme/releases/latest)（内置 **专属虎头主题 Logo**、**原生「isdou 主题」可插拔模块设置页**、**跟随宿主强调色联动**、**项目级 UI 资产库与对话交付物收录**、**Worktree Cleaner** 与 **对话开分支（Fork）**）
 
 ---
 

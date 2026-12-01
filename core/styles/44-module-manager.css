@@ -19,8 +19,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: currentColor;
-  opacity: 0.86;
+  width: 17px;
+  height: 17px;
+}
+
+#isdou-settings-nav-item .isdou-nav-logo {
+  display: block;
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  border-radius: 3px;
 }
 
 #isdou-settings-nav-item[data-isdou-active="true"] {
@@ -162,16 +170,29 @@
 }
 
 .mm-brand-badge {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
-  background: var(--mm-ink);
-  color: var(--mm-ink-fg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  background: var(--mm-card);
+  border: 1px solid var(--mm-card-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 2px;
   flex: none;
+}
+
+:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) .mm-brand-badge {
+  background: rgba(255, 250, 240, 0.94);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.mm-brand-logo {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
 }
 
 .mm-page-title {
