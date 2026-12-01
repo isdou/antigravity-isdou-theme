@@ -8,7 +8,7 @@
 
 基于本地 Chrome DevTools Protocol（CDP）守护进程实时注入样式与运行时脚本，**不修改已签名的 `.app` 主程序二进制与服务端文件**，可随时完整停用或卸载还原。
 
-> 环境要求：Node.js `>= 22.13.0` · 最新正式版：[v0.5.3](https://github.com/isdou/antigravity-isdou-theme/releases/latest)（新增 **专属虎头主题 Logo**、**原生「isdou 主题」可插拔模块设置页**、**跟随宿主强调色联动**、**项目级 UI 资产库与对话交付物收录**、**Worktree Cleaner** 与 **对话开分支（Fork）**；并修复 Windows 标题栏/`1366×768` 侧栏识别、顶栏筛选菜单锚定与滚动边界裁剪）
+> 环境要求：Node.js `>= 22.13.0` · 最新正式版：[v0.5.4](https://github.com/isdou/antigravity-isdou-theme/releases/latest)（修复 `.agy-inset-shell` / `.agy-sheet[data-sheet-inset]` 内嵌卡片布局顶栏透传与圆角融合问题，并包含 **专属虎头主题 Logo**、**原生「isdou 主题」可插拔模块设置页**、**跟随宿主强调色联动**、**项目级 UI 资产库与对话交付物收录**、**Worktree Cleaner** 与 **对话开分支（Fork）**）
 
 ---
 

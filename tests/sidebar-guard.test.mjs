@@ -109,3 +109,11 @@ test('10-sidebar.css scopes .bg-sidebar rules away from horizontal titlebar stri
   );
   assert.ok(css.includes(':not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))'));
 });
+
+test('15-topbar.css keeps inset-shell main header transparent without bottom border', () => {
+  const topbarCss = fs.readFileSync(path.join(REPO_ROOT, 'core/styles/15-topbar.css'), 'utf8');
+  assert.match(
+    topbarCss,
+    /\.agy-inset-shell\s+\[data-main-content-header="true"\][\s\S]*?\.agy-sheet\[data-sheet-inset\]\s+\[data-main-content-header="true"\][\s\S]*?background-color:\s*transparent\s*!important[\s\S]*?border-bottom:\s*none\s*!important/
+  );
+});

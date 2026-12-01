@@ -1,6 +1,6 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "programHash": "6f2ad62950c8325d7f511988c94e6dd6df0fd77f935b34855fc45ebfa2a4edad",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
@@ -182,8 +182,8 @@
       "bytes": 38249
     },
     "styles/15-topbar.css": {
-      "sha256": "d45197a5ddd7fb2e7108cb7355256a0ee10d20d472707f48112995cd0aa91370",
-      "bytes": 3432
+      "sha256": "e2cea414b918de3e213906c37a9e7b1c28d08ed1ea1bc26cb2370f089d227b10",
+      "bytes": 3748
     },
     "styles/20-chat.css": {
       "sha256": "1c33219f45f8b0b03925de0b70b1b8cfc9afa484a49a05706d402410cd107432",

@@ -15,6 +15,13 @@
   min-height: 40px !important;
 }
 
+/* Inset 卡片布局下顶栏需透出外壳底色并去掉底线，与左侧栏及下方圆角卡片自然衔接 */
+.agy-inset-shell [data-main-content-header="true"],
+.agy-sheet[data-sheet-inset] [data-main-content-header="true"] {
+  background-color: transparent !important;
+  border-bottom: none !important;
+}
+
 /* 2. 顶栏面包屑与会话标题 */
 [data-main-content-header="true"] [data-testid="breadcrumb-segment"],
 [data-main-content-header="true"] .agy-layout-vars :is(a, button, span) {
