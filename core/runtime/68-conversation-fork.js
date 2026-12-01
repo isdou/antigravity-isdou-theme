@@ -254,7 +254,7 @@
         const anchors = [
           document.querySelector('[data-testid="conversation-view"]'),
           document.querySelector('.surface-composer'),
-          document.querySelector('.bg-sidebar'),
+          findConversationSidebar(),
           document.getElementById('root')?.firstElementChild
         ];
         for (const anchor of anchors) {

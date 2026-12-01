@@ -1,6 +1,6 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Minimalist UI theme, pluggable module workbench, project asset library, localization, and smart prompt suggestions for Google Antigravity.",
   "type": "module",
   "author": "isdou",

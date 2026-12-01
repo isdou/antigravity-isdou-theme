@@ -213,7 +213,7 @@
         const anchors = [
           document.querySelector('[data-testid="conversation-view"]'),
           document.querySelector('.surface-composer'),
-          document.querySelector('.bg-sidebar'),
+          findConversationSidebar(),
           document.getElementById('root')?.firstElementChild
         ];
         for (const anchor of anchors) {
@@ -1550,9 +1550,12 @@
 
       function syncSidebarRow() {
         if (disposed) return;
-        const sidebar = document.querySelector('.bg-sidebar:not([data-has-browser-hole="true"])');
-        if (!sidebar) return;
+        const sidebar = findConversationSidebar();
         let row = document.getElementById(SIDEBAR_ROW_ID);
+        if (!sidebar) {
+          if (row && !isConversationSidebarStructure(row.parentElement)) row.remove();
+          return;
+        }
         if (!row) {
           row = document.createElement('button');
           row.id = SIDEBAR_ROW_ID;
@@ -1569,15 +1572,13 @@
           });
         }
         const sbHeader = document.getElementById('isdou-t3-sidebar-header');
-        const scrollArea = Array.from(sidebar.children).find(
-          (ch) => ch.classList?.contains('overflow-y-auto') || ch.querySelector?.('[data-testid="project-header"]')
-        );
+        const scrollArea = findSidebarScrollArea(sidebar);
         if (sbHeader && sbHeader.parentElement === sidebar) {
           if (row.previousElementSibling !== sbHeader) sbHeader.insertAdjacentElement('afterend', row);
         } else if (scrollArea && scrollArea.parentElement === sidebar) {
           if (row.nextElementSibling !== scrollArea) sidebar.insertBefore(row, scrollArea);
-        } else if (row.parentElement !== sidebar) {
-          sidebar.appendChild(row);
+        } else if (row.parentElement !== sidebar || sidebar.firstElementChild !== row) {
+          sidebar.prepend(row);
         }
       }
 
@@ -1631,14 +1632,70 @@
         return btn;
       }
 
+      function hideHoverPillsNow() {
+        if (hoverHideTimer) {
+          clearTimeout(hoverHideTimer);
+          hoverHideTimer = 0;
+        }
+        hoverImgTarget = null;
+        hoverPreTarget = null;
+        document.getElementById(IMG_HOVER_ID)?.setAttribute('data-visible', 'false');
+        document.getElementById(PRE_HOVER_ID)?.setAttribute('data-visible', 'false');
+      }
+
       function scheduleHideHoverPills() {
         if (hoverHideTimer) clearTimeout(hoverHideTimer);
-        hoverHideTimer = setTimeout(() => {
-          hoverImgTarget = null;
-          hoverPreTarget = null;
-          document.getElementById(IMG_HOVER_ID)?.setAttribute('data-visible', 'false');
-          document.getElementById(PRE_HOVER_ID)?.setAttribute('data-visible', 'false');
-        }, 180);
+        hoverHideTimer = setTimeout(hideHoverPillsNow, 180);
+      }
+
+      /** 计算目标元素在对话滚动容器与顶栏下方真正可见的矩形区域，防止滚出顶栏后悬浮胶囊漂浮到标题栏上 */
+      function getHoverVisibleBounds(el, targetRect) {
+        if (!el || !targetRect) return null;
+        const winW = window.innerWidth || 1280;
+        const winH = window.innerHeight || 720;
+        let clipTop = 0;
+        let clipBottom = winH;
+        let clipLeft = 0;
+        let clipRight = winW;
+
+        let cur = el.parentElement;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          const cs = getComputedStyle(cur);
+          const isContainer =
+            cur.matches?.('[data-testid="conversation-view"], [data-main-content-body], [data-side-panel-body]') ||
+            /auto|scroll|hidden|clip/.test(cs.overflowY || '') ||
+            /auto|scroll|hidden|clip/.test(cs.overflowX || '');
+          if (isContainer) {
+            const cr = cur.getBoundingClientRect();
+            if (cr.width > 0 && cr.height > 0) {
+              clipTop = Math.max(clipTop, cr.top);
+              clipBottom = Math.min(clipBottom, cr.bottom);
+              clipLeft = Math.max(clipLeft, cr.left);
+              clipRight = Math.min(clipRight, cr.right);
+            }
+          }
+          cur = cur.parentElement;
+        }
+
+        // 若顶部存在主内容顶栏或 Windows 横向标题栏，进一步将上界压到其底边之下
+        const topBars = document.querySelectorAll(
+          `[data-main-content-header="true"], .bg-sidebar:not([${SIDEBAR_CONV_ATTR}="1"]):not([data-testid="settings-sidebar"])`
+        );
+        for (const bar of topBars) {
+          const br = bar.getBoundingClientRect();
+          if (br.width <= 0 || br.height <= 0 || br.height >= 96) continue;
+          if (br.left >= targetRect.right || br.right <= targetRect.left) continue;
+          if (br.top <= clipTop + 16 && br.bottom > clipTop) {
+            clipTop = Math.max(clipTop, Math.ceil(br.bottom));
+          }
+        }
+
+        const visTop = Math.max(targetRect.top, clipTop);
+        const visBottom = Math.min(targetRect.bottom, clipBottom);
+        const visLeft = Math.max(targetRect.left, clipLeft);
+        const visRight = Math.min(targetRect.right, clipRight);
+        if (visBottom - visTop < 32 || visRight - visLeft < 96) return null;
+        return { visTop, visBottom, visLeft, visRight };
       }
 
       function onConversationHover(e) {
@@ -1652,14 +1709,21 @@
           const src = img.currentSrc || img.src || '';
           const r = img.getBoundingClientRect();
           if (!src.includes('/symbols-icons/') && r.width >= 48 && r.height >= 48) {
+            const bounds = getHoverVisibleBounds(img, r);
+            if (!bounds) {
+              hideHoverPillsNow();
+              return;
+            }
             if (hoverHideTimer) clearTimeout(hoverHideTimer);
             hoverImgTarget = img;
             const pill = ensureHoverPill(IMG_HOVER_ID, '+ 存入项目库', () => {
               if (hoverImgTarget) void captureImageElement(hoverImgTarget);
             });
             if (pill) {
-              pill.style.top = `${Math.max(8, Math.round(r.top + 8))}px`;
-              pill.style.left = `${Math.max(8, Math.round(r.right - 96))}px`;
+              const top = Math.min(bounds.visBottom - 30, Math.max(bounds.visTop + 6, Math.round(r.top + 8)));
+              const left = Math.min(bounds.visRight - 102, Math.max(bounds.visLeft + 8, Math.round(r.right - 96)));
+              pill.style.top = `${Math.round(top)}px`;
+              pill.style.left = `${Math.round(left)}px`;
               pill.setAttribute('data-visible', 'true');
             }
             return;
@@ -1668,9 +1732,14 @@
 
         const pre = target.closest('[data-markdown-root] pre, .markdown pre, .prose pre');
         if (pre && (pre.textContent || '').trim().length >= 20) {
+          const r = pre.getBoundingClientRect();
+          const bounds = getHoverVisibleBounds(pre, r);
+          if (!bounds) {
+            hideHoverPillsNow();
+            return;
+          }
           if (hoverHideTimer) clearTimeout(hoverHideTimer);
           hoverPreTarget = pre;
-          const r = pre.getBoundingClientRect();
           const pill = ensureHoverPill(PRE_HOVER_ID, '存为项目资产', () => {
             if (!hoverPreTarget) return;
             const codeEl = hoverPreTarget.querySelector('code');
@@ -1679,8 +1748,10 @@
             void captureDeliverableText(hoverPreTarget.textContent || '', langMatch ? langMatch[1] : '');
           });
           if (pill) {
-            pill.style.top = `${Math.max(8, Math.round(r.top + 6))}px`;
-            pill.style.left = `${Math.max(8, Math.round(r.left + 10))}px`;
+            const top = Math.min(bounds.visBottom - 30, Math.max(bounds.visTop + 6, Math.round(r.top + 6)));
+            const left = Math.min(bounds.visRight - 110, Math.max(bounds.visLeft + 8, Math.round(r.left + 10)));
+            pill.style.top = `${Math.round(top)}px`;
+            pill.style.left = `${Math.round(left)}px`;
             pill.setAttribute('data-visible', 'true');
           }
           return;
@@ -1837,6 +1908,7 @@
       document.addEventListener('keyup', onEditorActivity, true);
       document.addEventListener('selectionchange', onDocSelectionChange);
       document.addEventListener('mouseover', onConversationHover, true);
+      document.addEventListener('scroll', hideHoverPillsNow, true);
 
       window.__isdouAssetLibrary = {
         open: openModal,
@@ -1860,6 +1932,7 @@
         document.removeEventListener('keyup', onEditorActivity, true);
         document.removeEventListener('selectionchange', onDocSelectionChange);
         document.removeEventListener('mouseover', onConversationHover, true);
+        document.removeEventListener('scroll', hideHoverPillsNow, true);
         document.getElementById(SIDEBAR_ROW_ID)?.remove();
         document.getElementById(IMG_HOVER_ID)?.remove();
         document.getElementById(PRE_HOVER_ID)?.remove();

@@ -8,22 +8,44 @@
  * - 多维克制卡片行（所属项目 / 状态胶囊 / Git 分支 / PR / 模型徽标），无数据时保持利落单行
  * ============================================================================ */
 
-/* 1. 侧边栏容器底布与 1px 边框 */
-.bg-sidebar:not([data-has-browser-hole="true"]),
-aside.bg-sidebar {
+/* 1. 侧边栏容器底布与 1px 边框（仅匹配真实纵向对话侧栏或系统设置侧栏，避开 Windows 顶部横向标题栏） */
+.bg-sidebar:not([data-has-browser-hole="true"]):is(
+  [data-testid="settings-sidebar"],
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+),
+aside.bg-sidebar:not([data-has-browser-hole="true"]):is(
+  [data-testid="settings-sidebar"],
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) {
   background-color: var(--isdou-sidebar-bg) !important;
   border-right: 1px solid var(--isdou-sidebar-border) !important;
   font-family: var(--font-sans) !important;
   -webkit-font-smoothing: antialiased;
 }
 
-.agy-inset-shell .bg-sidebar:not([data-has-browser-hole="true"]),
-.agy-inset-shell aside.bg-sidebar {
+.agy-inset-shell .bg-sidebar:not([data-has-browser-hole="true"]):is(
+  [data-testid="settings-sidebar"],
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+),
+.agy-inset-shell aside.bg-sidebar:is(
+  [data-testid="settings-sidebar"],
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) {
   border-right-color: transparent !important;
 }
 
-body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-has-browser-hole="true"]):not([data-testid="settings-sidebar"]),
-body[data-isdou-t3-sidebar="1"] aside.bg-sidebar:not([data-testid="settings-sidebar"]) {
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-has-browser-hole="true"]):not([data-testid="settings-sidebar"]):is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+),
+body[data-isdou-t3-sidebar="1"] aside.bg-sidebar:not([data-testid="settings-sidebar"]):is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) {
   padding-bottom: 0 !important;
 }
 
@@ -32,17 +54,26 @@ body[data-isdou-t3-sidebar="1"] aside.bg-sidebar:not([data-testid="settings-side
   box-shadow: inset 0 0 0 1px var(--isdou-sidebar-border) !important;
 }
 
-.bg-sidebar > div.h-px {
+.bg-sidebar:has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"])) > div.h-px {
   background-color: var(--isdou-sidebar-divider) !important;
   margin-left: 12px !important;
   margin-right: 12px !important;
   opacity: 1 !important;
 }
 
-/* 增强模块激活后：无痕收拢原生顶底占高按钮条，同时保留 DOM 可编程点击锚点（排除系统设置左侧栏） */
-body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div.px-2:has([data-testid="sidebar-navigation-items"]),
-body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div.h-px,
-body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div:has(> [data-testid="settings-button"]) {
+/* 增强模块激活后：无痕收拢原生顶底占高按钮条，同时保留 DOM 可编程点击锚点（仅限真实对话侧栏） */
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]):is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) > div.px-2:has([data-testid="sidebar-navigation-items"]),
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]):is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) > div.h-px,
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]):is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) > div:has(> [data-testid="settings-button"]) {
   position: fixed !important;
   left: -9999px !important;
   top: -9999px !important;
@@ -55,11 +86,14 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   pointer-events: none !important;
 }
 
-body[data-isdou-t3-sidebar="1"] [data-testid="sidebar-search-button"] {
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) [data-testid="sidebar-search-button"] {
   display: none !important;
 }
 
-body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]) > div.flex-1.overflow-y-auto {
+body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]):is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) > div.flex-1.overflow-y-auto {
   padding-top: 2px !important;
   padding-bottom: 6px !important;
 }
@@ -69,6 +103,8 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   display: flex !important;
   align-items: center !important;
   gap: 4px !important;
+  width: 100% !important;
+  min-width: 0 !important;
   height: 42px !important;
   flex-shrink: 0 !important;
   padding: 3px 10px 8px !important;
@@ -154,6 +190,8 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   display: flex !important;
   align-items: center !important;
   gap: 2px !important;
+  width: 100% !important;
+  min-width: 0 !important;
   height: 38px !important;
   flex-shrink: 0 !important;
   padding: 4px 10px 6px !important;
@@ -200,9 +238,9 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   animation: isdouSpin360 0.9s linear infinite !important;
 }
 
-/* 未启用 JS 增强时的兼容兜底按钮样式 */
-.bg-sidebar > div.px-2 .agy-button-custom,
-.bg-sidebar > div.pt-2 .agy-button-custom,
+/* 未启用 JS 增强时的兼容兜底按钮样式（仅限对话侧栏，避免影响顶部窗口菜单栏） */
+.bg-sidebar:has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]) > div.px-2 .agy-button-custom,
+.bg-sidebar:has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]) > div.pt-2 .agy-button-custom,
 .bg-sidebar [data-testid="new-conversation-button"],
 .bg-sidebar [data-testid="automations-button"] {
   min-height: 29px !important;
@@ -215,15 +253,27 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   box-shadow: none !important;
 }
 
-.bg-sidebar .agy-button-icon,
-.bg-sidebar .agy-button-icon-sm {
+.bg-sidebar:is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) .agy-button-icon,
+.bg-sidebar:is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) .agy-button-icon-sm {
   border-radius: 5px !important;
   color: var(--isdou-fg-muted) !important;
   transition: background-color 100ms ease, color 100ms ease !important;
 }
 
-.bg-sidebar .agy-button-icon:hover,
-.bg-sidebar .agy-button-icon-sm:hover {
+.bg-sidebar:is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) .agy-button-icon:hover,
+.bg-sidebar:is(
+  [data-isdou-conv-sidebar="1"],
+  :has([data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"]):not(:has([data-main-content-header="true"], [data-testid="conversation-view"]))
+) .agy-button-icon-sm:hover {
   background-color: var(--isdou-sidebar-hover) !important;
   color: var(--isdou-fg-primary) !important;
 }

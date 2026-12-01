@@ -377,3 +377,53 @@
       delete window.__ag_on_extension_response;
     });
   }
+
+  const SIDEBAR_CONV_ATTR = 'data-isdou-conv-sidebar';
+  const SIDEBAR_LANDMARK_SELECTOR =
+    '[data-testid="conversation-list-sidebar"], [data-testid="sidebar-navigation-items"], [data-testid="new-conversation-button"], [data-testid="project-header"]';
+
+  /** 判断元素是否为纵向对话侧边栏（严格排除 Windows 顶部横向菜单标题栏、设置侧栏与包含主内容区的根节点） */
+  function isConversationSidebarStructure(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.hasAttribute('data-has-browser-hole')) return false;
+    if (el.getAttribute('data-testid') === 'settings-sidebar') return false;
+    if (el.closest?.('[data-main-content-header="true"]')) return false;
+    if (!el.querySelector?.(SIDEBAR_LANDMARK_SELECTOR)) return false;
+    if (el.querySelector?.('[data-main-content-header="true"], [data-testid="conversation-view"]')) return false;
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    if (cs) {
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      if (cs.flexDirection === 'row' || cs.flexDirection === 'row-reverse') return false;
+    }
+    return true;
+  }
+
+  /** 查找当前可见且有效展开的纵向对话侧边栏容器 */
+  function findConversationSidebar() {
+    if (typeof document === 'undefined') return null;
+    const candidates = document.querySelectorAll(
+      '.bg-sidebar:not([data-has-browser-hole="true"]):not([data-testid="settings-sidebar"])'
+    );
+    const winW = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280;
+    for (const el of candidates) {
+      if (!isConversationSidebarStructure(el)) continue;
+      const rect = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      if (!rect) continue;
+      if (rect.height < 120) continue;
+      if (rect.width < 120 || rect.width > Math.max(560, winW * 0.65)) continue;
+      return el;
+    }
+    return null;
+  }
+
+  /** 查找对话侧边栏内部的滚动列表子节点 */
+  function findSidebarScrollArea(sidebarEl) {
+    if (!sidebarEl) return null;
+    return (
+      Array.from(sidebarEl.children).find(
+        (ch) =>
+          ch.classList?.contains('overflow-y-auto') ||
+          ch.querySelector?.('[data-testid="conversation-list-sidebar"], [data-testid="project-header"]')
+      ) || null
+    );
+  }

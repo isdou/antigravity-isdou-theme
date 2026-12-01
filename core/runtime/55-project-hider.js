@@ -91,7 +91,7 @@
         const anchors = [
           document.querySelector('[data-testid="project-header"]'),
           document.querySelector('[data-testid="sidebar-add-project-button"]'),
-          document.querySelector('.bg-sidebar'),
+          findConversationSidebar(),
           document.getElementById('root')?.firstElementChild
         ];
         for (const anchor of anchors) {
