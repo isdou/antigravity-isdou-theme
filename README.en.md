@@ -72,21 +72,80 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 
 ---
 
-## 🎯 Key Features
+## 🎯 Visual Feature Gallery
 
-- **Native Settings Workbench (`⌥⇧M` / `Alt+Shift+M`)**  
-  ![Native Settings Integration](docs/images/05-settings-workbench.png)  
-  Embedded directly in Antigravity System Settings (`⌘,` -> `isdou Theme`). Switch between Daylight / Obsidian presets, sync with your host accent color, and toggle any of the **18 modular features** live without touching JSON.
-- **Dual-Window Quota HUD & Inline Effort Switcher**  
-  Track both your **5-hour rolling pool** and **weekly pool** percentages at a glance inside the composer footer alongside live `tok/s`, context usage, prompt cache hit rate, inline reasoning effort buttons (`Low / Med / High / Max`), and automatic resume prompts after quota recovery.
-- **Project UI Asset Library (`⌥⇧A` · `@@`)**  
-  Hover any generated image, HTML/SVG mockup, or code block to save it into a project-scoped library; type `@@` in the composer to search and attach visual assets instantly.
-- **SkillDex Catalog & Token Auditor (`⌘⇧K`)**  
-  Browse active skills ranked by real local usage frequency, insert prompts in one click, and audit always-on rules for duplicate files or wasted context tokens — archive unused skills non-destructively.
-- **Worktree Cleaner (`⌥⇧W` / `Alt+Shift+W`)**  
-  Zero MCP token overhead. Scan stale Git worktrees across tools, inspect diffs, back up untracked `.env` / secrets to main, slim `node_modules`/`DerivedData`/build caches, and safely trash unused worktrees.
-- **Conversation Fork & Sidebar Customization**  
-  Branch from any historical AI turn with top lineage navigation, upload custom project app icons (`Alt+Click`), temporarily hide clutter folders locally, and drag folders from Finder straight into Antigravity.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/05-settings-workbench.png" alt="Native Settings Integration" />
+      <p align="center"><strong>Native Settings Workbench (<code>⌥⇧M</code> / <code>Alt+Shift+M</code>)</strong><br />Embedded inside Antigravity Settings: Daylight / Obsidian presets, host accent sync, and 18 live-toggleable modules.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/02-workspace-dark.png" alt="Obsidian Dark Workspace & Auto-Resume" />
+      <p align="center"><strong>Obsidian Dark Mode & Quota Auto-Resume</strong><br />Crisp card sidebar with monograms, git branches, live status pills, and seamless auto-resume after quota recovery.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/07-quota-accounts-resume.png" alt="Dual 5h/Weekly Quota & OAuth Switcher" />
+      <p align="center"><strong>5h + Weekly Dual Quota HUD & OAuth Account Switcher</strong><br />Inspect remaining pool quotas and cache telemetry right in the composer; check account balances before switching.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/09-asset-library.png" alt="Project UI Asset Library & @@ Mentions" />
+      <p align="center"><strong>Project UI Asset Library (<code>⌥⇧A</code> · <code>@@</code>)</strong><br />Hover to archive images, HTML/SVG prototypes, or code blocks; type <code>@@</code> to attach references in chat.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/04-skilldex-gallery.png" alt="SkillDex Catalog" />
+      <p align="center"><strong>SkillDex Skill Catalog (<code>⌘⇧K</code>)</strong><br />Ranked by real local usage frequency across tools — insert skill triggers directly into the composer in one click.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/05-skilldex-audit.png" alt="Always-On Rules & Token Auditor" />
+      <p align="center"><strong>Always-On Rules & Duplicate Token Auditor</strong><br />Spot bloated always-on rules and duplicate skill files eating context tokens; safely archive without deleting originals.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/06-worktree-cleaner.png" alt="Worktree Cleaner" />
+      <p align="center"><strong>Worktree Cleaner (<code>⌥⇧W</code> · Zero MCP Overhead)</strong><br />Cross-tool worktree scanner with live diffs, <code>.env</code> secret backup to main, cache slimming & safe trash removal.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/03-conversation-fork.png" alt="Conversation Fork & Lineage Tree" />
+      <p align="center"><strong>Conversation Fork & Split-Pane Lineage</strong><br />Branch from any historical AI turn without breaking original context, preserving drafts and git worktree mapping.</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>More UI Previews (Light Full View / Custom Icons & Hide / Live Update & Extensions)</summary>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/01-workspace-light.png" alt="Daylight Light Workspace" />
+      <p align="center"><strong>Daylight Light Workspace</strong></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/02-sidebar-icons-hide.png" alt="Custom Project Icons & Folder Hide" />
+      <p align="center"><strong>Custom Project Icons, Folder Hiding & Drag-to-Open</strong></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/08-updater-extensions.png" alt="In-App Updater & User Extensions" />
+      <p align="center"><strong>SHA-256 Verified In-App Updater & <code>user/extensions/</code></strong></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/10-native-settings-logo.png" alt="Native Settings Integration Poster" />
+      <p align="center"><strong>Modular Control Center</strong></p>
+    </td>
+  </tr>
+</table>
+
+</details>
 
 ---
 

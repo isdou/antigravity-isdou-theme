@@ -75,30 +75,90 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 
 ---
 
-## 🎯 核心体验一览
+## 🎯 全功能可视化宣传图鉴
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/05-settings-workbench.png" alt="原生系统设置工作台" />
-      <p align="center"><strong>1. 原生系统设置集成 · 18 项模块热插拔（<code>⌥⇧M</code>）</strong><br />直接嵌入系统设置左栏：昼夜双卡预览、自动联动宿主强调色、无需手改 JSON。</p>
+      <img src="docs/images/promo/10-native-settings-logo.png" alt="原生系统设置集成与 18 项热插拔" />
+      <p align="center"><strong>原生设置面板 · 18 项模块热插拔（<code>⌥⇧M</code>）</strong><br />直接嵌入系统设置左栏，昼夜双卡预览，跟随宿主主强调色自动同步。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/01-overview-theme.png" alt="极简全中文重构与思考档位" />
+      <p align="center"><strong>极简工作区重构 · 输入栏直调思考强度与双配额</strong><br />卡片式项目侧栏、<code>WeakMap</code> 安全中文汉化，保留英原文与代码框不误翻。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/07-quota-accounts-resume.png" alt="5h 与本周双配额、原生切号及自动续跑" />
+      <p align="center"><strong>5h + 本周双配额 · 原生安全切号 · 自动续跑</strong><br />切号前预览上次剩余额度，配额恢复或切号后无缝一键继续中断任务。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/09-asset-library.png" alt="项目 UI 资产库与 @@ 直插" />
+      <p align="center"><strong>项目 UI 资产库与交付物一键收藏（<code>⌥⇧A</code> · <code>@@</code>）</strong><br />悬停收藏对话设计图、HTML/SVG/代码块，输入 <code>@@</code> 毫秒级引用附件。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/04-skilldex-gallery.png" alt="SkillDex 技能图鉴画廊" />
+      <p align="center"><strong>SkillDex 技能图鉴（<code>⌘⇧K</code>）</strong><br />按本地真实调用频次排行展示，一键把口令填入对话框，免记几百个技能名。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/05-skilldex-audit.png" alt="SkillDex 省额度体检雷达" />
+      <p align="center"><strong>省额度体检雷达与无痛收纳箱</strong><br />揪出每轮偷吃 Token 的常驻 Rules 与重复技能副本，一键去重安全归档。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/06-worktree-cleaner.png" alt="Worktree 清理与缓存瘦身工作台" />
+      <p align="center"><strong>Worktree 可视化清理台（<code>⌥⇧W</code> · 零 MCP 占用）</strong><br />跨工具扫描冗余 Worktree，预览 Diff、<code>.env</code> 备份回主仓、瘦身缓存安全移入废纸篓。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/03-conversation-fork.png" alt="对话任意节点 Fork 与三代家族树" />
+      <p align="center"><strong>对话任意节点开分支 Fork 与左右双栏对比</strong><br />不破坏原对话上下文，自动保留草稿，支持原目录或独立 Worktree 并行探索。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/02-sidebar-icons-hide.png" alt="自定义项目图标、隐藏与 Finder 拖入直开" />
+      <p align="center"><strong>自定义项目 APP 图标 · 一键隐匿 · Finder 拖入直开</strong><br /><code>Alt+点击</code> 换高清 <code>96×96</code> 图标，本地隐匿闲置目录，文件夹拖入窗口即切换。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/08-updater-extensions.png" alt="客户端内热升级与 user/extensions 插件机制" />
+      <p align="center"><strong>客户端内 SHA-256 热升级与轻量扩展机制</strong><br />底栏一键检查更新热重载；支持 <code>user/extensions/</code> 三文件热插拔扩展。</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>🖼️ 查看完整工作区实景图（浅色 / 深色 / 配额切号三视图 / 细节总览）</summary>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/01-workspace-light.png" alt="Daylight 浅色工作区全景" />
+      <p align="center"><strong>Daylight 浅色工作区</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/02-workspace-dark.png" alt="Obsidian 深色工作区与续跑条" />
-      <p align="center"><strong>2. 极简卡片侧栏 + 深色工作区 + 断线自动续跑</strong><br />紧凑项目徽标/分支/PR/状态卡，支持项目自定义图标上传与列表临时隐藏。</p>
+      <p align="center"><strong>Obsidian 深色工作区与配额自动续跑条</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/03-usage-and-accounts.png" alt="双窗口额度与切号三视图" />
-      <p align="center"><strong>3. 5h + 本周双配额透视 · 原生安全切号</strong><br />输入栏直看 5h 与周池剩余额度、<code>tok/s</code> / 缓存 / 上下文及多号切换前余量。</p>
+      <p align="center"><strong>同池配额折叠 / 会话实时遥测 / 切号余量快照</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/04-workflow-highlights.png" alt="高频效率增强细节" />
-      <p align="center"><strong>4. UI 资产库（<code>@@</code>）· SkillDex（<code>⌘⇧K</code>）· Worktree（<code>⌥⇧W</code>）· 对话分支</strong><br />悬停收藏代码与图片、技能省额度体检、Worktree diff 与缓存瘦身、任意节点开分支。</p>
+      <p align="center"><strong>隐藏列表浮窗 / 每轮明细 / 拖拽直开 / OAuth 验证救援</strong></p>
     </td>
   </tr>
 </table>
+
+</details>
 
 ---
 
