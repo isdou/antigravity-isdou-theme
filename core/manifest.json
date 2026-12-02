@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.2",
-  "programHash": "278015d3f6dfd94079e315946904cd67bb76dcc63c9c0f5f7feca24848595231",
+  "programHash": "a84b33575e4a5a317aaedd8708b30b8d81104246eaec4d01e856563b4a3a8fec",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -50,8 +50,8 @@
       "bytes": 8899
     },
     "daemon/paths.mjs": {
-      "sha256": "3e392e6968e31fb325130fc5e741b6cbe2848b23c8cd54ce9d13dce3ba64fba9",
-      "bytes": 18024
+      "sha256": "a370d5c80bf7fc9174dbef6e0ad94017a43b68caf95932f273e4c9d312343367",
+      "bytes": 18118
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -186,8 +186,8 @@
       "bytes": 68449
     },
     "runtime/70-prompt-suggestions.js": {
-      "sha256": "85ecb2323777084eb9d85a0e2fa582d1729c75c324001d2f0ab35bcf1fd9b6e5",
-      "bytes": 37172
+      "sha256": "addb6fa1307eebac03141105a263233663951b1b8d134bbdb6d7f70d529561c2",
+      "bytes": 40757
     },
     "runtime/80-folder-drop.js": {
       "sha256": "784ed3e5c7d566b0f7597b63dae0caf585b7c3b818ad029f8521c3f35d5ca57e",
@@ -222,12 +222,16 @@
       "bytes": 16450
     },
     "styles/30-composer.css": {
-      "sha256": "cd556897a24e65b5b3a66d12c01a1141264fc0dc0d8cc1cf7acfbf99d12b1cd9",
-      "bytes": 16060
+      "sha256": "edcbe5a3296afbe90180540029b3ccc6dcdd6891ccb80c535f5ef7daf517f6aa",
+      "bytes": 13549
     },
     "styles/31-composer-bar.css": {
       "sha256": "f4b81e640b9bb895109608b049819fcd16d75432584f65372e726fcf2ef2547f",
       "bytes": 13782
+    },
+    "styles/32-prompt-suggestions.css": {
+      "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",
+      "bytes": 2394
     },
     "styles/40-modals-home.css": {
       "sha256": "117fdfc1abafa37167d024b06497d21da161c749eab0eb4299660207c18d693b",

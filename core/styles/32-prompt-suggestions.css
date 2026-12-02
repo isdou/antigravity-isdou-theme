@@ -1,0 +1,77 @@
+/* The host mounts Lexical's placeholder next to the editable. Only the
+ * wrapper displaying this prediction owns the placeholder and native ghost. */
+:where([data-ag-has-suggestion="true"]) {
+  position: relative;
+}
+
+[data-ag-has-suggestion="true"] > :is([data-lexical-placeholder], p.pointer-events-none),
+[data-ag-has-suggestion="true"] > [data-lexical-editor="true"] [data-lexical-decorator="true"] {
+  visibility: hidden !important;
+}
+
+.ag-prompt-ghost-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ag-prompt-ghost-overlay[hidden] {
+  display: none !important;
+}
+
+#antigravity\.agentSidePanelInputBox .ag-prompt-ghost-text,
+.ag-prompt-ghost-text {
+  color: var(--isdou-fg-subtle, GrayText) !important;
+  font-family: var(--font-sans, inherit) !important;
+  font-weight: 400 !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  letter-spacing: -0.006em !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+#antigravity\.agentSidePanelInputBox .ag-prompt-ghost-overlay.is-loading .ag-prompt-ghost-text,
+.ag-prompt-ghost-overlay.is-loading .ag-prompt-ghost-text {
+  opacity: 0.72 !important;
+  font-style: italic !important;
+}
+
+#antigravity\.agentSidePanelInputBox .ag-prompt-ghost-kbd,
+.ag-prompt-ghost-kbd {
+  pointer-events: auto;
+  cursor: pointer;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  padding: 0 5px;
+  margin-top: 2px;
+  border-radius: 4px;
+  font-family: var(--font-mono, monospace) !important;
+  font-size: 10px !important;
+  font-weight: 480 !important;
+  line-height: 1 !important;
+  color: var(--isdou-fg-muted, GrayText) !important;
+  background: var(--isdou-chip-bg, transparent) !important;
+  border: 1px solid var(--isdou-chip-border, currentColor) !important;
+  transition: background-color 100ms ease, color 100ms ease, border-color 100ms ease;
+}
+
+#antigravity\.agentSidePanelInputBox .ag-prompt-ghost-kbd:hover,
+.ag-prompt-ghost-kbd:hover {
+  color: var(--isdou-fg-primary, CanvasText) !important;
+  background: var(--isdou-chip-hover-bg, transparent) !important;
+  border-color: var(--isdou-chip-hover-border, currentColor) !important;
+}

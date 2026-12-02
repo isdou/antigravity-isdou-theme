@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { pathToFileURL } from 'node:url';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -16,7 +18,7 @@ function createPromptSuggestionsHarness({
   const windowListeners = new Map();
   const docListeners = new Map();
   const pendingTimers = [];
-  let mutationCallback = null;
+  const observers = new Set();
   let nowMs = 1_700_000_000_000;
 
   const addListener = (map, type, fn) => {
@@ -34,133 +36,145 @@ function createPromptSuggestionsHarness({
 
   let insertedText = '';
   const requestLog = [];
-  const hostAttrs = new Map();
-  const overlayEl = {
-    className: 'ag-prompt-ghost-overlay',
-    hidden: true,
-    style: {},
-    classList: {
-      _set: new Set(),
-      add(c) { this._set.add(c); },
-      remove(c) { this._set.delete(c); },
-      contains(c) { return this._set.has(c); }
-    },
-    textEl: { className: 'ag-prompt-ghost-text', textContent: '' },
-    kbdEl: {
-      className: 'ag-prompt-ghost-kbd',
-      textContent: 'Tab',
-      title: '',
-      addEventListener() {}
-    },
-    querySelector(sel) {
-      if (sel === '.ag-prompt-ghost-text') return this.textEl;
-      if (sel === '.ag-prompt-ghost-kbd') return this.kbdEl;
-      return null;
-    },
-    appendChild() {},
-    remove() {}
-  };
-
-  const host = {
-    style: { position: 'relative' },
-    querySelector(sel) {
-      if (sel === '.ag-prompt-ghost-overlay') return overlayEl;
-      return null;
-    },
-    appendChild() {},
-    setAttribute(k, v) { hostAttrs.set(k, String(v)); },
-    removeAttribute(k) { hostAttrs.delete(k); },
-    getAttribute(k) { return hostAttrs.has(k) ? hostAttrs.get(k) : null; }
-  };
+  // Mount actual overlay children and event handlers. React can replace the editor,
+  // keep its wrapper, replace the wrapper, or remove an unmanaged sibling.
+  function element(tag = 'div') {
+    const attrs = new Map(), listeners = new Map();
+    let content = '';
+    const el = {
+      nodeType: 1, tagName: tag.toUpperCase(), className: '', children: [], parentElement: null,
+      hidden: false, style: {},
+      get isConnected() { return this === doc.body || Boolean(this.parentElement?.isConnected); },
+      get firstElementChild() { return this.children[0] || null; },
+      get textContent() { return content + this.children.map((child) => child.textContent).join(''); },
+      set textContent(value) {
+        this.textWrites = (this.textWrites || 0) + 1;
+        for (const child of [...this.children]) child.remove();
+        content = value;
+      },
+      get innerText() { return this.textContent; },
+      set innerText(value) { this.textContent = value; },
+      setAttribute(key, value) { attrs.set(key, String(value)); },
+      getAttribute(key) { return attrs.get(key) ?? null; },
+      hasAttribute(key) { return attrs.has(key); },
+      removeAttribute(key) { attrs.delete(key); },
+      matches(selectors) {
+        return selectors.split(',').some((part) => {
+          const sel = part.trim().replace(/^:scope > /, '');
+          if (sel.startsWith('.')) return this.className.split(' ').includes(sel.slice(1));
+          const attr = sel.match(/^(\w+)?\[([\w-]+)(?:="([^"]*)")?\]$/);
+          if (attr) return (!attr[1] || this.tagName === attr[1].toUpperCase()) &&
+            (attr[3] === undefined ? attrs.has(attr[2]) : attrs.get(attr[2]) === attr[3]);
+          return sel.toUpperCase() === this.tagName;
+        });
+      },
+      closest(selector) { return this.matches(selector) ? this : this.parentElement?.closest(selector) ?? null; },
+      contains(child) { return child === this || this.children.some((node) => node.contains(child)); },
+      querySelectorAll(selector) {
+        return this.children.flatMap((node) => [...(node.matches(selector) ? [node] : []), ...node.querySelectorAll(selector)]);
+      },
+      querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; },
+      appendChild(child) { child.remove(); this.children.push(child); child.parentElement = this; return child; },
+      cloneNode(deep) {
+        const clone = element(tag);
+        clone.textContent = content;
+        clone.className = this.className;
+        clone.style = { ...this.style };
+        for (const [key, val] of attrs) clone.setAttribute(key, val);
+        if (deep) for (const child of this.children) clone.appendChild(child.cloneNode(true));
+        return clone;
+      },
+      replaceWith(value) {
+        const replacement = element('span');
+        replacement.textContent = value;
+        const parent = this.parentElement;
+        parent.children.splice(parent.children.indexOf(this), 1, replacement);
+        replacement.parentElement = parent;
+        this.parentElement = null;
+      },
+      remove() {
+        if (this.parentElement) {
+          const siblings = this.parentElement.children;
+          siblings.splice(siblings.indexOf(this), 1);
+          this.parentElement = null;
+        }
+      },
+      focus() { doc.activeElement = this; },
+      getBoundingClientRect() {
+        return this.isConnected && !this.hidden ? { width: 800, height: 44 } : { width: 0, height: 0 };
+      },
+      addEventListener(type, fn) { addListener(listeners, type, fn); },
+      dispatchEvent(ev) { dispatchTo(listeners, ev.type, ev); return !ev.defaultPrevented; }
+    };
+    el.classList = {
+      contains: (cls) => el.className.split(' ').includes(cls),
+      add(cls) { if (!this.contains(cls)) el.className = (el.className + ' ' + cls).trim(); },
+      remove(cls) { el.className = el.className.split(' ').filter((c) => c !== cls).join(' '); },
+      toggle(cls, force) { if (force) this.add(cls); else this.remove(cls); }
+    };
+    return el;
+  }
 
   const controlledCmd = { type: 'CONTROLLED_TEXT_INSERTION_COMMAND' };
-  const editor = {
-    tagName: 'DIV',
-    isConnected: true,
-    isContentEditable: true,
-    innerText: initialEditorText,
-    textContent: initialEditorText,
-    parentElement: host,
-    closest(sel) {
-      if (sel.includes('[data-lexical-editor="true"]')) return editor;
-      return null;
-    },
-    focus() {
-      doc.activeElement = editor;
-    },
-    dispatchEvent() {},
-    querySelector() {
-      return null;
-    },
-    getBoundingClientRect() {
-      return { top: 600, left: 300, width: 800, height: 44, bottom: 644, right: 1100 };
-    },
-    __lexicalEditor: {
+  function makeEditor(host, text = '') {
+    const ed = host.appendChild(element());
+    ed.isContentEditable = true;
+    ed.setAttribute('data-lexical-editor', 'true');
+    ed.textContent = text;
+    ed.__lexicalEditor = {
       _commands: new Map([[controlledCmd, []]]),
+      registerUpdateListener(listener) {
+        ed.onLexicalUpdate = listener;
+        return () => { ed.onLexicalUpdate = null; };
+      },
+      getEditorState: () => ({ toJSON: () => ({ root: { type: 'root', children: [
+        { type: 'paragraph', children: ed.serializedChildren ?? [{ type: 'text', text: ed.textContent }] }
+      ] } }) }),
       focus() {},
-      dispatchCommand(cmd, text) {
+      dispatchCommand(cmd, value) {
         if (cmd === controlledCmd && !failInsertion) {
-          insertedText = text;
-          editor.innerText = text;
-          editor.textContent = text;
+          insertedText = value;
+          ed.serializedChildren = [{ type: 'text', text: value }];
+          ed.textContent = value;
         }
       }
-    }
-  };
-
-  let userNodes = [
-    {
-      innerText: '帮我看下 Tab 补全为什么失效',
-      closest: () => null,
-      getBoundingClientRect: () => ({ width: 500, height: 24 }),
-      compareDocumentPosition: () => 4
-    }
-  ];
-  let assistantNodes = [
-    {
-      innerText: '已经定位到是空 listbox 导致 hasOpenPopupMenu 误判。',
-      closest: () => null,
-      getBoundingClientRect: () => ({ width: 500, height: 32 })
-    }
-  ];
-
+    };
+    return ed;
+  }
+  const userMessage = (text) => ({
+    innerText: text, closest: () => null, getBoundingClientRect: () => ({ height: 24 }),
+    compareDocumentPosition: () => 4
+  });
+  let userNodes = [userMessage('帮我看下 Tab 补全为什么失效')];
+  let assistantNodes = [userMessage('已经定位到是空 listbox 导致 hasOpenPopupMenu 误判。')];
   let popupList = popups;
-  let generatingNow = false;
   const loc = { pathname: '/c/test-session' };
   const doc = {
-    title: 'Test Conversation',
-    body: {},
-    activeElement: editor,
-    getElementById() {
-      return null;
-    },
-    execCommand() {
-      return false;
-    },
-    querySelector(sel) {
-      if (sel.includes('[data-lexical-editor="true"]')) return editor;
-      return null;
-    },
+    title: 'Test Conversation', body: element('body'), activeElement: null,
+    getElementById() { return null; },
+    execCommand() { return false; },
+    querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; },
     querySelectorAll(sel) {
-      if (sel.includes('input-cancel-button')) {
-        return generatingNow ? [{ closest: () => null }] : [];
-      }
-      if (sel.includes('[data-lexical-editor="true"]')) return [editor];
       if (sel.includes('[role="listbox"]')) return popupList;
       if (sel.includes('user-message-content') || sel.includes('.agy-user-bubble')) return userNodes;
       if (sel.includes('[data-markdown-root]')) return assistantNodes;
-      return [];
+      return this.body.querySelectorAll(sel);
     },
-    createElement(tag) {
-      if (tag === 'kbd') return overlayEl.kbdEl;
-      return { className: '', style: {}, appendChild() {}, addEventListener() {} };
-    },
+    createElement: element,
     createRange() {
       return { selectNodeContents() {}, collapse() {} };
     },
     addEventListener(type, fn) { addListener(docListeners, type, fn); },
     removeEventListener(type, fn) { removeListener(docListeners, type, fn); }
   };
+
+  const composer = doc.body.appendChild(element());
+  composer.className = 'surface-composer';
+  let host = composer.appendChild(element());
+  let editor = makeEditor(host, initialEditorText);
+  editor.focus();
+  const cancelButton = element('button');
+  cancelButton.setAttribute('data-testid', 'input-cancel-button');
 
   const win = {
     __ag_cleanup_fns: [],
@@ -177,10 +191,10 @@ function createPromptSuggestionsHarness({
 
   class MockMutationObserver {
     constructor(cb) {
-      mutationCallback = cb;
+      this.callback = cb;
     }
-    observe() {}
-    disconnect() {}
+    observe() { observers.add(this); }
+    disconnect() { observers.delete(this); }
   }
 
   let timerSeq = 1;
@@ -243,7 +257,7 @@ function createPromptSuggestionsHarness({
   };
 
   const triggerMutation = () => {
-    if (mutationCallback) mutationCallback([]);
+    for (const observer of observers) observer.callback([{ type: 'childList', target: host }]);
   };
 
   const pressKey = (opts = {}) => {
@@ -271,16 +285,24 @@ function createPromptSuggestionsHarness({
     win,
     doc,
     loc,
-    editor,
-    host,
-    overlayEl,
+    composer, element, makeEditor, userMessage,
+    get editor() { return editor; },
+    get host() { return host; },
+    get overlayEl() { return host.querySelector('.ag-prompt-ghost-overlay'); },
+    remount(replaceHost) {
+      if (replaceHost) { host.remove(); host = composer.appendChild(element()); }
+      else editor.remove();
+      editor = makeEditor(host);
+      doc.activeElement = doc.body;
+      triggerMutation();
+    },
     requestLog,
     getInsertedText: () => insertedText,
     setPopups: (next) => { popupList = next; },
-    setGenerating: (val) => { generatingNow = Boolean(val); },
+    setGenerating: (val) => { if (val) composer.appendChild(cancelButton); else cancelButton.remove(); },
     setUserNodes: (nodes) => { userNodes = nodes; },
     setAssistantNodes: (nodes) => { assistantNodes = nodes; },
-    dispatchDoc: (type, ev = {}) => dispatchTo(docListeners, type, ev),
+    dispatchDoc: (type, ev = {}) => dispatchTo(docListeners, type, { type, ...ev }),
     dispatchWin: (type, ev = {}) => dispatchTo(windowListeners, type, ev),
     advanceTime,
     triggerMutation,
@@ -355,7 +377,7 @@ test('Generated suggestion stays visible across focus click, title changes, DOM 
     transient: false
   });
   assert.equal(h.overlayEl.hidden, false);
-  assert.equal(h.overlayEl.textEl.textContent, '帮我提交并发布补丁版本');
+  assert.equal(h.overlayEl.querySelector('.ag-prompt-ghost-text').textContent, '帮我提交并发布补丁版本');
   assert.equal(h.host.getAttribute('data-ag-has-suggestion'), 'true');
 
   // 2. 鼠标点到输入框（focusin）、切换右侧文件导致 document.title 改变、助手回复 DOM 发生 hover/滚动变化
@@ -373,7 +395,7 @@ test('Generated suggestion stays visible across focus click, title changes, DOM 
 
   // 提示词必须纹丝不动，且绝不能发起第二次预测请求
   assert.equal(h.overlayEl.hidden, false, '点击输入框或标题/DOM 变化后已生成提示词不得消失');
-  assert.equal(h.overlayEl.textEl.textContent, '帮我提交并发布补丁版本');
+  assert.equal(h.overlayEl.querySelector('.ag-prompt-ghost-text').textContent, '帮我提交并发布补丁版本');
   assert.equal(h.requestLog.length, 1, '同一轮对话绝不得重复生成下一句预测');
 
   // 3. 即使因虚拟滚动临时找不到消息节点，已生成提示词也不得消失
@@ -387,7 +409,7 @@ test('Generated suggestion stays visible across focus click, title changes, DOM 
   const evAccept = h.pressKey({ key: 'Tab', code: 'Tab' });
   assert.equal(evAccept.defaultPrevented, true);
   assert.equal(h.getInsertedText(), '帮我提交并发布补丁版本');
-  assert.equal(h.overlayEl.hidden, true);
+  assert.equal(h.overlayEl?.hidden ?? true, true);
 
   // 5. 采纳后即便清空输入框再按 Tab 或 DOM 变动，本轮也绝不会再重新生成第二句
   h.editor.innerText = '';
@@ -415,7 +437,7 @@ test('Next prediction only triggers after a genuine new assistant turn settles',
   h.setGenerating(true);
   h.triggerMutation();
   h.advanceTime(300);
-  assert.equal(h.overlayEl.hidden, true, '开始新一轮生成时应隐藏上一轮提示');
+  assert.equal(h.overlayEl?.hidden ?? true, true, '开始新一轮生成时应隐藏上一轮提示');
 
   // 第二轮回复刚结束：需等待稳定期（650ms），避免流式/工具间隙抢跑
   h.setGenerating(false);
@@ -498,7 +520,7 @@ test('Failed Lexical insertion restores visible suggestion instead of vanishing'
 
   h.pressKey({ key: 'Tab', code: 'Tab' });
   assert.equal(h.overlayEl.hidden, false, '若 Lexical 写入未生效，提示词应自动恢复显示而非凭空消失');
-  assert.equal(h.overlayEl.textEl.textContent, '写入失败应保留提示');
+  assert.equal(h.overlayEl.querySelector('.ag-prompt-ghost-text').textContent, '写入失败应保留提示');
 
   h.cleanup();
 });
@@ -522,7 +544,7 @@ test('Tab yields to genuinely open popup menus with visible options', () => {
 test('Tab recovers if macOS IME misses compositionend while editor is empty', () => {
   const h = createPromptSuggestionsHarness({ popups: [] });
 
-  h.dispatchDoc('compositionstart', {});
+  h.dispatchDoc('compositionstart', { target: h.editor });
   const ev = h.pressKey({ key: 'Tab', code: 'Tab', isComposing: false, keyCode: 9 });
   assert.equal(ev.defaultPrevented, true, '输入框已空且非合成态按键时不应被残留 isComposing 卡死');
   assert.equal(h.requestLog.length, 1);
@@ -535,4 +557,362 @@ test('30-composer.css scopes popup menu border/surface styling with :not(:empty)
   assert.match(css, /\[role="listbox"\]:not\(:empty\)/);
   assert.match(css, /\[role="menu"\]:not\(:empty\)/);
   assert.equal(/^\s*\[role="listbox"\],\s*$/m.test(css), false, '不允许对空 [role="listbox"] 施加边框样式');
+});
+
+const prediction = '验证下一步修改';
+
+function predictedComposer(options) {
+  const h = createPromptSuggestionsHarness(options);
+  h.advanceTime(450);
+  h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+  assertVisible(h);
+  return h;
+}
+
+function assertVisible(h) {
+  assert.equal(h.overlayEl?.isConnected, true);
+  assert.equal(h.overlayEl.hidden, false);
+  assert.equal(h.overlayEl.querySelector('.ag-prompt-ghost-text').textContent, prediction);
+  assert.equal(h.overlayEl.querySelector('.ag-prompt-ghost-kbd').textContent, 'Tab');
+  assert.equal(h.host.getAttribute('data-ag-has-suggestion'), 'true');
+}
+
+test('hover and focus cannot turn a native Lexical ghost, placeholder or caret into a draft', () => {
+  const h = predictedComposer();
+  h.editor.textContent = '宿主原生补全';
+  h.editor.serializedChildren = [{ type: 'ghost-text', text: h.editor.textContent }];
+  for (const type of ['pointerover', 'mouseover', 'mousemove', 'pointerdown', 'focusin',
+    'selectionchange', 'click', 'pointerout', 'mouseout', 'focusout']) {
+    h.dispatchDoc(type, { target: h.editor });
+    h.triggerMutation();
+    h.advanceTime(300);
+    assertVisible(h);
+  }
+  assert.equal(h.requestLog.length, 1);
+  assert.equal(h.pressKey({ key: 'ArrowRight', code: 'ArrowRight' }).defaultPrevented, true);
+  assert.equal(h.getInsertedText(), prediction);
+  h.cleanup();
+});
+
+test('an unrelated cancel tooltip or hidden stop button is not a new assistant turn', () => {
+  const h = predictedComposer();
+  const tooltip = h.doc.body.appendChild(h.element('div'));
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.setAttribute('data-tooltip-id', 'input-send-button-cancel-tooltip');
+  const hiddenStop = h.composer.appendChild(h.element('button'));
+  hiddenStop.setAttribute('data-testid', 'input-cancel-button');
+  hiddenStop.hidden = true;
+  h.triggerMutation();
+  h.advanceTime(500);
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
+  h.cleanup();
+});
+
+test('React can replace the root, its wrapper, or the overlay without a missing frame or stale keycap', () => {
+  const h = predictedComposer();
+  const oldEditor = h.editor;
+  h.remount(false);
+  assertVisible(h);
+  h.remount(true);
+  assertVisible(h);
+  h.overlayEl.remove();
+  h.triggerMutation();
+  assertVisible(h);
+  const kbd = h.overlayEl.querySelector('.ag-prompt-ghost-kbd');
+  for (const type of ['pointerdown', 'mousedown', 'click']) {
+    kbd.dispatchEvent({ type, button: 0, preventDefault() {}, stopPropagation() {} });
+  }
+  assert.equal(oldEditor.textContent, '');
+  assert.equal(h.editor.textContent, prediction);
+  assert.equal(h.requestLog.length, 1);
+  h.cleanup();
+});
+
+test('focusing side-question, an inline edit, or another control preserves the main prediction', () => {
+  const h = predictedComposer();
+  const side = h.doc.body.appendChild(h.element());
+  side.setAttribute('data-testid', 'side-question-tab-content');
+  const sideBox = side.appendChild(h.element());
+  sideBox.setAttribute('data-testid', 'side-question-tab-composer');
+  sideBox.className = 'surface-composer';
+  const sideEditor = h.makeEditor(sideBox.appendChild(h.element()));
+  const inline = h.makeEditor(h.doc.body.appendChild(h.element()));
+  for (const ed of [sideEditor, inline]) {
+    ed.focus();
+    h.dispatchDoc('focusin', { target: ed });
+    h.dispatchDoc('compositionstart', { target: ed });
+    h.triggerMutation();
+    h.advanceTime(400);
+    assertVisible(h);
+    assert.equal(h.pressKey({ key: 'ArrowRight', code: 'ArrowRight' }).defaultPrevented, false);
+    ed.textContent = '别的草稿';
+    h.dispatchDoc('input', { target: ed, inputType: 'insertText', data: '稿' });
+    assertVisible(h);
+  }
+  h.editor.focus();
+  h.dispatchDoc('focusin', { target: h.editor });
+  assert.equal(h.pressKey().defaultPrevented, true);
+  assert.equal(h.getInsertedText(), prediction);
+  h.cleanup();
+});
+
+test('only committed input dismisses a prediction and clearing the draft does not resurrect it', () => {
+  for (const [type, data] of [['insertText', ' '], ['insertFromPaste', '粘贴'], ['insertCompositionText', '字']]) {
+    const h = predictedComposer();
+    h.dispatchDoc('compositionstart', { target: h.editor });
+    h.dispatchDoc('compositionend', { target: h.editor, data: '' });
+    h.dispatchDoc('beforeinput', { target: h.editor, inputType: type, data, defaultPrevented: true });
+    h.dispatchDoc('input', { target: h.editor, inputType: 'deleteContentBackward', data: null });
+    assertVisible(h);
+    h.editor.textContent = data;
+    h.dispatchDoc('input', { target: h.editor, inputType: type, data });
+    assert.equal(h.overlayEl?.hidden ?? true, true);
+    h.editor.textContent = '';
+    h.dispatchDoc('input', { target: h.editor, inputType: 'deleteContentBackward', data: null });
+    h.triggerMutation();
+    h.advanceTime(500);
+    assert.equal(h.overlayEl?.hidden ?? true, true);
+    assert.equal(h.pressKey().defaultPrevented, false);
+    assert.equal(h.requestLog.length, 1);
+    h.cleanup();
+  }
+});
+
+test('Escape, typing then deleting, or changing route defeats a late manual reply', () => {
+  for (const action of ['escape', 'type', 'route']) {
+    const h = createPromptSuggestionsHarness();
+    h.pressKey();
+    if (action === 'escape') h.pressKey({ key: 'Escape', code: 'Escape' });
+    if (action === 'type') {
+      h.editor.textContent = '自';
+      h.dispatchDoc('input', { target: h.editor, inputType: 'insertText', data: '自' });
+      h.editor.textContent = '';
+    }
+    if (action === 'route') h.loc.pathname = '/c/another';
+    h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+    assert.equal(h.getInsertedText(), '', action);
+    assert.equal(h.overlayEl?.hidden ?? true, true, action);
+    h.cleanup();
+  }
+});
+
+test('a new posted user message invalidates the old prediction even if the stop button never mounted', () => {
+  const h = predictedComposer();
+  h.setUserNodes([...h.doc.querySelectorAll('[data-testid="user-message-content"]'), h.userMessage('第二轮')]);
+  h.setAssistantNodes([]);
+  h.triggerMutation();
+  h.advanceTime(300);
+  assert.equal(h.overlayEl?.hidden ?? true, true);
+  assert.equal(h.requestLog.length, 1);
+  h.setAssistantNodes([h.userMessage('第二轮回复')]);
+  h.triggerMutation();
+  h.advanceTime(1000);
+  assert.equal(h.requestLog.length, 2);
+  h.cleanup();
+});
+
+test('Lexical commits can type and erase between scans without a DOM input event', () => {
+  const h = predictedComposer();
+  const commit = (children) => {
+    h.editor.serializedChildren = children;
+    h.editor.onLexicalUpdate({ editorState: h.editor.__lexicalEditor.getEditorState() });
+  };
+  commit([{ type: 'ghost-text', text: 'native' }]);
+  assertVisible(h);
+  commit([{ type: 'mention', data: { id: 'file' } }]);
+  commit([]);
+  h.advanceTime(300);
+  assert.equal(h.overlayEl?.hidden ?? true, true);
+  h.cleanup();
+  assert.equal(h.editor.onLexicalUpdate, null);
+});
+
+test('DOM-only editor distinguishes a native ghost, a filler, and a real atomic mention', () => {
+  const h = createPromptSuggestionsHarness();
+  delete h.editor.__lexicalEditor;
+  const paragraph = h.editor.appendChild(h.element('p'));
+  paragraph.textContent = '\u200b';
+  const decorator = paragraph.appendChild(h.element('span'));
+  decorator.setAttribute('data-lexical-decorator', 'true');
+  const decoration = decorator.appendChild(h.element('span'));
+  // Some renderers expose the unprefixed user-select declaration only in the
+  // raw attribute. This is the host's inline markup on a native ghost.
+  decoration.style = { pointerEvents: 'none' };
+  decoration.setAttribute('style', 'opacity:.5;pointer-events:none;user-select:none');
+  decoration.textContent = 'native ghost';
+  h.advanceTime(450);
+  h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+  assertVisible(h);
+  decoration.style = {};
+  decoration.removeAttribute('style');
+  decoration.textContent = '';
+  h.dispatchDoc('input', { target: h.editor });
+  assert.equal(h.overlayEl?.hidden ?? true, true);
+  h.cleanup();
+});
+
+test('steady hover or selection scans perform no text writes to the ghost or keycap', () => {
+  const h = predictedComposer();
+  const text = h.overlayEl.querySelector('.ag-prompt-ghost-text');
+  const cap = h.overlayEl.querySelector('kbd');
+  const before = [text.textWrites, cap.textWrites];
+  for (let i = 0; i < 4; i++) {
+    h.triggerMutation();
+    h.advanceTime(300);
+  }
+  assert.deepEqual([text.textWrites, cap.textWrites], before);
+  h.cleanup();
+});
+
+test('sidebar turns own their replies, completions and Escape independently of the main composer', () => {
+  const h = predictedComposer();
+  const side = h.doc.body.appendChild(h.element());
+  side.setAttribute('data-testid', 'side-question-tab-content');
+  const thread = side.appendChild(h.element());
+  thread.setAttribute('data-testid', 'side-question-tab-conversation');
+  thread.setAttribute('data-cascade-id', 'side-one');
+  const question = thread.appendChild(h.element());
+  question.setAttribute('data-testid', 'user-message-content');
+  question.textContent = '侧栏问题';
+  question.compareDocumentPosition = () => 4;
+  const reply = thread.appendChild(h.element());
+  reply.setAttribute('data-markdown-root', '');
+  reply.textContent = '侧栏回复';
+  const box = side.appendChild(h.element());
+  box.className = 'surface-composer';
+  const ed = h.makeEditor(box.appendChild(h.element()));
+  ed.focus();
+  h.dispatchDoc('focusin', { target: ed });
+  h.advanceTime(500);
+  assert.equal(h.requestLog.length, 2);
+  assert.equal(h.requestLog[1].lastUser, '侧栏问题');
+  h.editor.focus();
+  h.win.__ag_on_prompt_suggestion(h.requestLog[1].reqId, { ok: true, suggestion: '侧栏建议' });
+  assert.equal(box.querySelector('.ag-prompt-ghost-text').textContent, '侧栏建议');
+  assertVisible(h);
+  ed.focus();
+  h.pressKey({ key: 'Escape', code: 'Escape' });
+  assert.equal(box.querySelector('.ag-prompt-ghost-overlay')?.hidden ?? true, true);
+  assertVisible(h);
+  thread.setAttribute('data-cascade-id', 'side-two');
+  h.triggerMutation();
+  h.advanceTime(400);
+  assert.equal(h.requestLog.length, 3);
+  assertVisible(h);
+  h.cleanup();
+});
+
+test('missed generation edges cannot insert the previous turn on a fast keypress or late reply', () => {
+  for (const waiting of [false, true]) {
+    const h = waiting ? createPromptSuggestionsHarness() : predictedComposer();
+    if (waiting) h.pressKey();
+    const users = h.doc.querySelectorAll('[data-testid="user-message-content"]');
+    h.setUserNodes([...users, h.userMessage('追加的消息')]);
+    h.setAssistantNodes([]);
+    if (waiting) h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+    else h.pressKey();
+    assert.equal(h.getInsertedText(), '');
+    assert.equal(h.overlayEl?.hidden ?? true, true);
+    h.cleanup();
+  }
+});
+
+test('route changes clear the ghost before accepting keys or requesting from the old React view', () => {
+  const h = createPromptSuggestionsHarness();
+  const view = h.doc.body.appendChild(h.element());
+  view.setAttribute('data-testid', 'conversation-view');
+  view.setAttribute('data-cascade-id', 'test-session');
+  view.appendChild(h.composer);
+  const message = view.appendChild(h.element());
+  message.setAttribute('data-testid', 'user-message-content');
+  message.textContent = '原会话';
+  message.compareDocumentPosition = () => 4;
+  const reply = view.appendChild(h.element());
+  reply.setAttribute('data-markdown-root', '');
+  reply.textContent = '原答复';
+  h.advanceTime(450);
+  h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+  h.loc.pathname = '/c/test-session/files';
+  h.dispatchWin('popstate');
+  assertVisible(h);
+  h.loc.pathname = '/c/next';
+  h.dispatchWin('popstate');
+  assert.equal(h.overlayEl?.hidden ?? true, true);
+  assert.equal(h.pressKey().defaultPrevented, false);
+  h.triggerMutation();
+  h.advanceTime(350);
+  assert.equal(h.requestLog.length, 1);
+  view.setAttribute('data-cascade-id', 'next');
+  message.textContent = '新会话';
+  reply.textContent = '新答复';
+  h.triggerMutation();
+  h.advanceTime(350);
+  assert.equal(h.requestLog.length, 2);
+  assert.equal(h.requestLog[1].lastUser, '新会话');
+  h.cleanup();
+});
+
+test('older virtualized steps and selection-only Lexical updates retain the same prediction', () => {
+  const h = createPromptSuggestionsHarness();
+  const messageAt = (step) => ({
+    ...h.userMessage('重复的消息'),
+    closest: (sel) => sel === '[data-step-index]' ? { getAttribute: () => String(step) } : null
+  });
+  h.setUserNodes([messageAt(5)]);
+  h.advanceTime(450);
+  h.setUserNodes([messageAt(1), messageAt(5)]);
+  h.triggerMutation();
+  h.advanceTime(300);
+  assert.equal(h.requestLog.length, 1, 'a changed mounted count cannot duplicate an in-flight request');
+  h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+  for (const step of [3, 1, 5]) {
+    h.setUserNodes([messageAt(step)]);
+    h.editor.onLexicalUpdate({ editorState: h.editor.__lexicalEditor.getEditorState() });
+    h.triggerMutation();
+    h.advanceTime(300);
+    assertVisible(h);
+  }
+  h.setUserNodes([messageAt(8)]);
+  h.setAssistantNodes([]);
+  h.triggerMutation();
+  h.advanceTime(300);
+  assert.equal(h.overlayEl?.hidden ?? true, true);
+  h.cleanup();
+});
+
+test('the runtime ships pointer-transparent prediction styles when the theme is disabled', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-suggestions-bundle-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const entry of ['core', 'user', 'package.json']) {
+    fs.cpSync(path.join(REPO_ROOT, entry), path.join(dir, entry), { recursive: true });
+  }
+  fs.writeFileSync(path.join(dir, 'user/config.json'), JSON.stringify({
+    promptSuggestionsOptIn: true,
+    modules: { theme: false, composerBar: false, promptSuggestions: true }
+  }));
+  const { createBundleController } = await import(pathToFileURL(path.join(dir, 'core/daemon/paths.mjs')));
+  const loader = createBundleController();
+  loader.rebuildBundleIfNeeded();
+  const injected = loader.getState().cachedInjectScript;
+  const css = fs.readFileSync(path.join(dir, 'core/styles/32-prompt-suggestions.css'), 'utf8');
+  assert.ok(injected.includes(JSON.stringify(css).slice(1, -1)), 'the built bundle must contain the prediction stylesheet');
+  assert.match(css, /\.ag-prompt-ghost-overlay\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css, /\.ag-prompt-ghost-kbd\s*\{[^}]*pointer-events:\s*auto/);
+  assert.match(css, /\[data-ag-has-suggestion="true"\]\s*>\s*:is\(\[data-lexical-placeholder\]/);
+  assert.doesNotMatch(css, /\.surface-composer-card:has\(\[data-ag-has-suggestion/);
+});
+
+test('an empty layout frame during focus cannot unlatch a settled suggestion', () => {
+  const h = predictedComposer();
+  const measure = h.editor.getBoundingClientRect;
+  h.editor.getBoundingClientRect = () => ({ width: 0, height: 0 });
+  h.dispatchDoc('focusin', { target: h.editor });
+  h.triggerMutation();
+  h.advanceTime(300);
+  h.editor.getBoundingClientRect = measure;
+  // Layout can return without any DOM mutation or further user event.
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
+  h.cleanup();
 });

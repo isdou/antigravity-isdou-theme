@@ -351,6 +351,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       .filter((name) => {
         if (name === '90-telemetry.css') return modules.metrics;
         if (name === '31-composer-bar.css') return modules.composerBar !== false;
+        if (name === '32-prompt-suggestions.css') return modules.promptSuggestions !== false;
         if (name === '44-module-manager.css') return true;
         if (name === '45-skilldex.css') return modules.skillDex !== false;
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;

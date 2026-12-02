@@ -19,7 +19,83 @@
   }
 
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.promptSuggestions) {
-    (function initPromptSuggestions() {
+    const EDITOR_SELECTOR = '[data-lexical-editor="true"]';
+    const COMPOSER_SELECTOR = '[id="antigravity.agentSidePanelInputBox"], .surface-composer, [data-testid="side-question-tab-composer"], [data-testid="agent-input-box"]';
+    const SIDE_PANEL_SELECTOR = '[data-testid="side-question-tab-content"], [data-testid="side-question-panel"]';
+
+    function sidePanel(el) {
+      return el?.closest?.(SIDE_PANEL_SELECTOR) ||
+        el?.closest?.('[data-testid="side-question-tab-composer"], [class*="side-question"]') || null;
+    }
+
+    function chatEditor(el) {
+      const editor = el?.closest?.(EDITOR_SELECTOR);
+      return editor?.closest(COMPOSER_SELECTOR) ? editor : null;
+    }
+
+    function visible(el) {
+      if (!el?.isConnected || el.hidden || el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    }
+
+    function findEditor(side, includeHidden = false) {
+      const candidates = Array.from(document.querySelectorAll(EDITOR_SELECTOR))
+        .filter((ed) => chatEditor(ed) && Boolean(sidePanel(ed)) === side);
+      return candidates.find(visible) || (includeHidden ? candidates[0] : null) || null;
+    }
+
+    function draftText(node) {
+      if (node.type === 'ghost-text') return '';
+      if (Array.isArray(node.children)) return node.children.map(draftText).join('');
+      if (node.type === 'text' || node.text) return node.text || '';
+      if (node.type === 'linebreak') return '\n';
+      if (node.type === 'tab') return '\t';
+      // A mention, image or other atomic node is content even without a text label.
+      return '\uFFFC';
+    }
+
+    const draftCache = new WeakMap();
+    function committedDraft(state) {
+      if (!state?.toJSON) return null;
+      if (draftCache.has(state)) return draftCache.get(state);
+      try {
+        const root = state.toJSON().root;
+        if (!root) return null;
+        const text = draftText(root).replace(/^[\u200B-\u200D\uFEFF]+$/, '');
+        draftCache.set(state, text);
+        return text;
+      } catch {
+        return null;
+      }
+    }
+
+    function readDraft(editor) {
+      // The host renders its own completion as a Lexical DecoratorNode. Its DOM
+      // label is visible text, but the host excludes it from submitted drafts.
+      try {
+        const draft = committedDraft(editor.__lexicalEditor?.getEditorState?.());
+        if (draft !== null) return draft;
+      } catch {}
+      const copy = editor.cloneNode(true);
+      copy.querySelectorAll('[data-lexical-placeholder], .ag-prompt-ghost-overlay, [aria-hidden="true"]').forEach((el) => el.remove());
+      for (const el of copy.querySelectorAll('[data-lexical-decorator]')) {
+        const label = el.firstElementChild;
+        const style = label?.style;
+        const unselectable = style?.userSelect === 'none' || style?.webkitUserSelect === 'none' ||
+          /(?:^|;)\s*(?:-webkit-)?user-select\s*:\s*none\b/i.test(label?.getAttribute('style') || '');
+        if (style?.pointerEvents === 'none' && unselectable) el.remove();
+        else el.replaceWith('\uFFFC');
+      }
+      return copy.textContent.replace(/^[\u200B-\u200D\uFEFF]+$/, '');
+    }
+
+    function isEditorEmpty(editor) {
+      return Boolean(editor && !readDraft(editor));
+    }
+
+    let reqSeq = 0;
+    function initPaneSuggestions(side) {
       const OVERLAY_CLASS = 'ag-prompt-ghost-overlay';
       const HAS_SUGGESTION_ATTR = 'data-ag-has-suggestion';
       const MANUAL_AUTO_FILL_WINDOW_MS = 6000;
@@ -30,16 +106,10 @@
       let currentSuggestion = '';
       let currentFingerprint = '';
       let currentScopeKey = '';
-      let settledScopeKey = '';
-      let dismissedFingerprint = '';
-      let inflightFingerprint = '';
-      let inflightScopeKey = '';
-      let inflightReqId = '';
-      let inflightStartedAt = 0;
-      let inflightManual = false;
+      let settled = false;
+      let inflight = null;
       let pendingTabEditor = null;
       let pendingTabAt = 0;
-      let reqSeq = 0;
       let isComposing = false;
       let isAccepting = false;
       let wasGenerating = false;
@@ -47,35 +117,61 @@
       let retryCooldownUntil = 0;
       let scanTimer = null;
       let scanTimerDueAt = 0;
-      const createdOverlays = new Set();
+      let ownedEditor = null;
+      let boundLexical = null;
+      let unsubscribeDraft = null;
+      let scopePath = '';
+      let scopeCid = '';
+      let overlay = null;
+      let overlayHost = null;
+      let lastUserNode = null;
+      let lastUserStep = null;
+      let lastAssistantNode = null;
       const localCache = new Map();
+      const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+        if (currentSuggestion || pendingTabEditor) syncOverlay();
+        scheduleTick(60);
+      });
 
-      function isSideQuestionEl(el) {
-        return Boolean(
-          el &&
-            typeof el.closest === 'function' &&
-            el.closest('[data-testid="side-question-panel"], [class*="side-question"]')
-        );
+      function getTargetEditor() {
+        if (!visible(ownedEditor) || !chatEditor(ownedEditor) || Boolean(sidePanel(ownedEditor)) !== side) {
+          // Keep the semantic owner during a zero-sized layout frame. Its DOM
+          // wrapper clips or hides the overlay naturally until layout returns.
+          const next = findEditor(side, true);
+          if (ownedEditor !== next) {
+            if (ownedEditor) resizeObserver?.unobserve(ownedEditor);
+            ownedEditor = next;
+            if (next) resizeObserver?.observe(next);
+          }
+        }
+        const lex = ownedEditor?.__lexicalEditor;
+        if (lex !== boundLexical) {
+          unsubscribeDraft?.();
+          boundLexical = lex;
+          // Lexical can consume beforeinput and commit without a native input
+          // event. Observe every committed draft, including a type/delete pair
+          // that finishes before the next DOM scan.
+          unsubscribeDraft = lex?.registerUpdateListener?.(({ editorState }) => {
+            if (!isComposing && !isAccepting && (currentSuggestion || inflight) &&
+                committedDraft(editorState)) dismiss();
+          });
+        }
+        return ownedEditor;
       }
 
       function getScopeRoot(editor) {
-        if (editor && isSideQuestionEl(editor)) {
-          return editor.closest('[data-testid="side-question-panel"], [class*="side-question"]');
-        }
-        return document;
+        return sidePanel(editor) || editor.closest('[data-testid="conversation-view"]') || document;
       }
 
-      function isGenerating(scopeRoot = document) {
-        const sel =
-          '[data-testid="input-cancel-button"], [data-tooltip-id="input-send-button-cancel-tooltip"], [aria-label^="Cancel ("], [aria-label^="取消生成"]';
-        if (scopeRoot && scopeRoot !== document) {
-          return Boolean(scopeRoot.querySelector(sel));
-        }
-        const matches = document.querySelectorAll(sel);
-        for (const el of matches) {
-          if (!isSideQuestionEl(el)) return true;
-        }
-        return false;
+      function isGenerating(editor) {
+        const box = editor.closest(COMPOSER_SELECTOR);
+        const stop = 'button[data-testid="input-cancel-button"], button[data-tooltip-id="input-send-button-cancel-tooltip"]';
+        return Array.from(box.querySelectorAll(stop)).some((button) => {
+          if (button.disabled || !visible(button)) return false;
+          return button.checkVisibility
+            ? button.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+            : getComputedStyle(button).opacity !== '0';
+        });
       }
 
       function isVisibleOpenPopup(el) {
@@ -120,37 +216,7 @@
         }
         const tag = activeEl.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-        if (activeEl.isContentEditable && !(activeEl.closest && activeEl.closest('[data-lexical-editor="true"]'))) {
-          return true;
-        }
-        return false;
-      }
-
-      function getEditors() {
-        return Array.from(document.querySelectorAll('[data-lexical-editor="true"]')).filter((ed) => {
-          const rect = ed.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0;
-        });
-      }
-
-      function getTargetEditor() {
-        const activeEl = document.activeElement;
-        const focused = activeEl && activeEl.closest ? activeEl.closest('[data-lexical-editor="true"]') : null;
-        if (focused) {
-          const r = focused.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) return focused;
-        }
-        const eds = getEditors();
-        if (eds.length === 0) return null;
-        return eds.find((ed) => !isSideQuestionEl(ed)) || eds[0];
-      }
-
-      function isEditorEmpty(editor) {
-        if (!editor) return false;
-        const text = (editor.innerText || editor.textContent || '')
-          .replace(/[\u200B-\u200D\uFEFF\n\r]/g, '')
-          .trim();
-        return text.length === 0;
+        return Boolean(activeEl.isContentEditable && !chatEditor(activeEl));
       }
 
       function hashText(str) {
@@ -163,28 +229,65 @@
       }
 
       function getEditorScopeKey(editor) {
-        const inSide = isSideQuestionEl(editor);
-        return `${inSide ? 'side' : 'main'}|${location.pathname || ''}`;
+        const path = location.pathname || '';
+        const routeId = path.match(/\/c\/([^/]+)/)?.[1];
+        const root = getScopeRoot(editor);
+        const view = side ? root.querySelector('[data-testid="side-question-tab-conversation"]') :
+          editor.closest('[data-testid="conversation-view"]');
+        const viewId = view?.getAttribute('data-cascade-id');
+        if (!side && routeId) {
+          // pushState can run before React replaces the previous conversation.
+          if (viewId && viewId !== 'conversation' && viewId !== routeId) return '';
+          return 'main|' + routeId;
+        }
+        // A wrapper can be briefly absent during reconciliation. A mounted side
+        // draft, in contrast, explicitly has no cascade id.
+        if ((routeId || path) !== scopePath || view) scopeCid = viewId || '';
+        scopePath = routeId || path;
+        return JSON.stringify([side, scopePath, scopeCid]);
       }
 
-      function extractLatestTurn(editor = getTargetEditor()) {
-        if (!editor) return null;
-        const inSide = isSideQuestionEl(editor);
-        const scopeRoot = getScopeRoot(editor) || document;
-        const belongsToPane = (el) => (inSide ? isSideQuestionEl(el) : !isSideQuestionEl(el));
+      function getUserNodes(editor) {
+        const root = getScopeRoot(editor);
+        const visibleUsers = (selector) => Array.from(root.querySelectorAll(selector)).filter(
+          (el) => Boolean(sidePanel(el)) === side && el.getBoundingClientRect().height > 0
+        );
+        const primary = visibleUsers('[data-testid="user-message-content"]');
+        return primary.length ? primary : visibleUsers('.agy-user-bubble');
+      }
 
-        const primaryUserNodes = Array.from(
-          scopeRoot.querySelectorAll('[data-testid="user-message-content"]')
-        ).filter((el) => belongsToPane(el) && el.getBoundingClientRect().height > 0);
-        const userNodes =
-          primaryUserNodes.length > 0
-            ? primaryUserNodes
-            : Array.from(scopeRoot.querySelectorAll('.agy-user-bubble')).filter(
-                (el) => belongsToPane(el) && el.getBoundingClientRect().height > 0
-              );
+      function userStep(node) {
+        const index = node?.closest('[data-step-index]')?.getAttribute('data-step-index');
+        return index != null && /^\d+$/.test(index) ? Number(index) : null;
+      }
 
+      function observeUserTurn(nodes, scopeKey) {
+        const latest = nodes.at(-1);
+        if (!latest) return;
+        const step = userStep(latest);
+        if (latest === lastUserNode && step === lastUserStep) return false;
+        // Virtualization can temporarily remove the latest message or show an
+        // older slice. Only a higher step or a witnessed append proves a new turn.
+        if (step !== null && lastUserStep !== null && step < lastUserStep) return;
+        const appended = latest !== lastUserNode && (nodes.includes(lastUserNode) ||
+          (lastAssistantNode?.isConnected &&
+           Boolean(lastAssistantNode.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING)));
+        const advanced = step !== null && lastUserStep !== null ? step > lastUserStep : appended;
+        if (advanced) {
+          resetConversationState(scopeKey);
+          hideOverlay();
+        }
+        if (!lastUserNode || advanced || step !== null || latest.innerText === lastUserNode.innerText) {
+          lastUserNode = latest;
+          lastUserStep = step ?? lastUserStep;
+        }
+        return Boolean(advanced);
+      }
+
+      function extractLatestTurn(editor, userNodes = getUserNodes(editor)) {
+        const scopeRoot = getScopeRoot(editor);
         const assistantNodes = Array.from(scopeRoot.querySelectorAll('[data-markdown-root]')).filter((el) => {
-          if (!belongsToPane(el)) return false;
+          if (Boolean(sidePanel(el)) !== side) return false;
           if (
             el.closest(
               '[data-testid="user-message-content"], .agy-user-bubble, [data-lexical-editor="true"], [data-testid*="thought"], [class*="thought"], details:not([open])'
@@ -212,15 +315,17 @@
         const lastUser = lastUserEl ? (lastUserEl.innerText || '').trim() : '';
         if (!lastAssistantFull) return null;
 
-        // 仅按会话路径与面板区分作用域，避免切换右侧文件或对话改标题导致已生成提示被清空重算
+        // Keep the turn identity independent of the currently focused control or window title.
         const scopeKey = getEditorScopeKey(editor);
         const stableTurnSig = lastUser
-          ? `${userNodes.length}|${lastUser.slice(-200)}`
+          ? `${userStep(lastUserEl) ?? userNodes.length}|${lastUser.slice(-200)}`
           : `0|${lastAssistantFull.slice(0, 160)}`;
         const fingerprint = `${hashText(scopeKey)}_${hashText(stableTurnSig)}`;
         return {
           scopeKey,
           fingerprint,
+          userNode: lastUserEl,
+          assistantNode: postUserAssistant.at(-1),
           lastUser: lastUser.slice(-600),
           lastAssistant: lastAssistantFull.slice(-1400)
         };
@@ -229,42 +334,38 @@
       function clearPendingTabState() {
         pendingTabEditor = null;
         pendingTabAt = 0;
-        inflightManual = false;
       }
 
       function resetConversationState(nextScopeKey = '') {
         currentSuggestion = '';
         currentFingerprint = '';
-        dismissedFingerprint = '';
-        inflightReqId = '';
-        inflightFingerprint = '';
-        inflightScopeKey = '';
-        inflightStartedAt = 0;
-        settledScopeKey = '';
+        lastUserNode = null;
+        lastUserStep = null;
+        lastAssistantNode = null;
+        inflight = null;
+        settled = false;
         retryCooldownUntil = 0;
         currentScopeKey = nextScopeKey;
         clearPendingTabState();
       }
 
-      window.__ag_on_prompt_suggestion = (reqId, payload) => {
-        if (disposed || !reqId || reqId !== inflightReqId) return;
-        const fp = inflightFingerprint;
-        const reqScope = inflightScopeKey;
-        const wasManual = inflightManual;
+      function onReply(reqId, payload) {
+        if (disposed || !reqId || reqId !== inflight?.id) return;
+        const editor = getTargetEditor();
+        if (editor && observeUserTurn(getUserNodes(editor), getEditorScopeKey(editor))) return;
+        const { fingerprint: fp, scopeKey: reqScope } = inflight;
         const tabEditor = pendingTabEditor;
         const tabAt = pendingTabAt;
 
-        inflightReqId = '';
-        inflightFingerprint = '';
-        inflightScopeKey = '';
-        inflightStartedAt = 0;
-        inflightManual = false;
-        pendingTabEditor = null;
-        pendingTabAt = 0;
+        inflight = null;
+        clearPendingTabState();
 
-        // 会话已切走时直接忽略过期回调，避免污染新会话
-        if (reqScope && currentScopeKey && reqScope !== currentScopeKey) {
-          syncOverlays();
+        if (reqScope !== currentScopeKey || (editor && reqScope !== getEditorScopeKey(editor))) {
+          syncOverlay();
+          return;
+        }
+        if (editor && (isGenerating(editor) || !isEditorEmpty(editor))) {
+          dismiss();
           return;
         }
 
@@ -273,34 +374,29 @@
           payload && payload.ok && payload.suggestion ? String(payload.suggestion).trim() : '';
 
         if (!transient) {
-          if (fp) localCache.set(fp, text);
-          settledScopeKey = reqScope || currentScopeKey;
+          settled = true;
           retryCooldownUntil = 0;
-          if (text || !currentSuggestion) {
-            currentFingerprint = fp;
-            currentSuggestion = text;
-          }
+          currentFingerprint = fp;
+          currentSuggestion = text;
         } else {
-          // Stop automatic retries for this turn while allowing a deliberate Tab to retry.
-          if (!currentSuggestion) currentFingerprint = fp;
-          retryCooldownUntil = Date.now() + 10000;
+          // 瞬态失败（超时/网络抖动）后不再因 DOM 变动自动重复消耗配额，仅允许用户主动按 Tab 手动重试
+          retryCooldownUntil = Infinity;
         }
 
         if (
           text &&
-          wasManual &&
           tabEditor &&
-          tabEditor.isConnected &&
-          isEditorEmpty(tabEditor) &&
+          visible(editor) && (tabEditor === editor || !tabEditor.isConnected) &&
+          !isComposing &&
+          (!chatEditor(document.activeElement) || chatEditor(document.activeElement) === editor) &&
           Date.now() - tabAt <= MANUAL_AUTO_FILL_WINDOW_MS &&
           !isNonChatEditableFocused(document.activeElement)
         ) {
-          acceptSuggestion(tabEditor);
-          return;
+          if (acceptSuggestion(editor)) return;
         }
 
-        syncOverlays();
-      };
+        syncOverlay();
+      }
 
       function getFiber(el) {
         if (!el) return null;
@@ -395,68 +491,46 @@
       function requestSuggestion(turn, { force = false, autoAcceptEditor = null } = {}) {
         if (!turn || !turn.fingerprint) return;
 
-        if (inflightReqId && inflightStartedAt && Date.now() - inflightStartedAt > INFLIGHT_STALE_MS) {
-          inflightReqId = '';
-          inflightFingerprint = '';
-          inflightScopeKey = '';
-          inflightStartedAt = 0;
+        if (inflight && Date.now() - inflight.startedAt > INFLIGHT_STALE_MS) {
+          inflight = null;
           clearPendingTabState();
         }
 
-        if (turn.fingerprint === inflightFingerprint && inflightReqId) {
+        if (inflight?.scopeKey === turn.scopeKey) {
           if (force && autoAcceptEditor) {
-            inflightManual = true;
             pendingTabEditor = autoAcceptEditor;
             pendingTabAt = Date.now();
-            syncOverlays();
+            syncOverlay();
           }
           return;
         }
 
-        if (!force) {
-          if (
-            turn.scopeKey === settledScopeKey ||
-            turn.fingerprint === currentFingerprint ||
-            turn.fingerprint === dismissedFingerprint ||
-            (retryCooldownUntil && Date.now() < retryCooldownUntil)
-          ) {
-            return;
-          }
-        } else {
-          retryCooldownUntil = 0;
-          if (dismissedFingerprint === turn.fingerprint) dismissedFingerprint = '';
-          if (autoAcceptEditor) {
-            inflightManual = true;
-            pendingTabEditor = autoAcceptEditor;
-            pendingTabAt = Date.now();
-          }
+        if (settled || (!force && Date.now() < retryCooldownUntil)) return;
+        if (autoAcceptEditor) {
+          pendingTabEditor = autoAcceptEditor;
+          pendingTabAt = Date.now();
         }
-
-        reqSeq += 1;
-        const reqId = `ps-${Date.now()}-${reqSeq}`;
-        inflightReqId = reqId;
-        inflightFingerprint = turn.fingerprint;
-        inflightScopeKey = turn.scopeKey || '';
-        inflightStartedAt = Date.now();
+        const reqId = `ps-${Date.now()}-${++reqSeq}`;
+        inflight = { id: reqId, fingerprint: turn.fingerprint, scopeKey: turn.scopeKey, startedAt: Date.now() };
         currentScopeKey = turn.scopeKey || '';
+        lastUserNode = turn.userNode;
+        lastAssistantNode = turn.assistantNode;
+        lastUserStep = userStep(lastUserNode);
 
         if (localCache.has(turn.fingerprint)) {
           const cached = localCache.get(turn.fingerprint);
           if (cached || !force) {
             Promise.resolve().then(() => {
               window.__ag_on_prompt_suggestion?.(reqId, {
-                ok: cached !== null,
-                suggestion: cached || '',
-                transient: cached === null
+                ok: true,
+                suggestion: cached,
+                transient: false
               });
             });
             return;
           }
         }
 
-        // Reserve even failed or timed-out automatic requests. A deliberate Tab can retry.
-        if (localCache.size >= 80) localCache.delete(localCache.keys().next().value);
-        localCache.set(turn.fingerprint, null);
         const ls = findLsClient();
         if (ls) {
           const lead = force
@@ -470,11 +544,17 @@
             .filter(Boolean)
             .join('\n');
           const modelVal = resolveSuggestModelId();
-          if (force) syncOverlays();
+          if (force) syncOverlay();
           ls.getModelResponse({ prompt, model: modelVal }, { timeoutMs: 12000 })
             .then((res) => {
-              if (disposed || reqId !== inflightReqId) return;
+              if (disposed || reqId !== inflight?.id) return;
               const suggestion = cleanSuggestionText(res?.response || '');
+              if (turn.fingerprint) {
+                if (localCache.size >= 80) {
+                  localCache.delete(localCache.keys().next().value);
+                }
+                localCache.set(turn.fingerprint, suggestion);
+              }
               window.__ag_on_prompt_suggestion?.(reqId, {
                 ok: true,
                 suggestion,
@@ -482,7 +562,7 @@
               });
             })
             .catch(() => {
-              if (disposed || reqId !== inflightReqId) return;
+              if (disposed || reqId !== inflight?.id) return;
               window.__ag_on_prompt_suggestion?.(reqId, {
                 ok: false,
                 suggestion: '',
@@ -493,10 +573,7 @@
         }
 
         if (typeof window.__agRequestPromptSuggestion !== 'function') {
-          inflightReqId = '';
-          inflightFingerprint = '';
-          inflightScopeKey = '';
-          inflightStartedAt = 0;
+          inflight = null;
           clearPendingTabState();
           return;
         }
@@ -511,12 +588,9 @@
               force: Boolean(force)
             })
           );
-          if (force) syncOverlays();
+          if (force) syncOverlay();
         } catch {
-          inflightReqId = '';
-          inflightFingerprint = '';
-          inflightScopeKey = '';
-          inflightStartedAt = 0;
+          inflight = null;
           clearPendingTabState();
         }
       }
@@ -544,283 +618,191 @@
         return null;
       }
 
-      function insertTextIntoLexical(editor, text, onDone) {
-        if (!editor || !text || isAccepting) return false;
+      function insertTextIntoLexical(editor, text, isCurrent, onDone) {
         isAccepting = true;
-
         const finish = () => {
-          moveCaretToEnd(editor);
+          const inserted = isCurrent() && readDraft(editor) === text;
           isAccepting = false;
-          if (typeof onDone === 'function') onDone(!isEditorEmpty(editor));
+          if (inserted) moveCaretToEnd(editor);
+          onDone(inserted);
         };
-
-        const runFallbackBeforeInput = () => {
+        // Every fallback crosses a render boundary. A new draft, a remount or
+        // navigation can invalidate the original empty editor during that frame.
+        const whileEmpty = (fn) => {
+          if (isCurrent() && isEditorEmpty(editor)) fn();
+          else finish();
+        };
+        const afterCommit = (fn) => requestAnimationFrame(() => setTimeout(fn, 0));
+        const fallback = () => whileEmpty(() => {
           editor.focus();
           moveCaretToEnd(editor);
           let handled = false;
           try {
-            const ev = new InputEvent('beforeinput', {
-              inputType: 'insertText',
-              data: text,
-              bubbles: true,
-              cancelable: true
+            const event = new InputEvent('beforeinput', {
+              inputType: 'insertText', data: text, bubbles: true, cancelable: true
             });
-            editor.dispatchEvent(ev);
-            handled = Boolean(ev.defaultPrevented);
+            editor.dispatchEvent(event);
+            handled = event.defaultPrevented;
           } catch {}
-
-          // 等待 Lexical 微任务调和刷新 DOM，避免同步误判为空后重复写入
-          requestAnimationFrame(() => {
-            setTimeout(() => {
-              if (!isEditorEmpty(editor)) {
-                finish();
-                return;
-              }
-              if (!handled) {
-                try {
-                  editor.focus();
-                  moveCaretToEnd(editor);
-                  document.execCommand('insertText', false, text);
-                } catch {}
-              }
-              requestAnimationFrame(() => {
-                if (isEditorEmpty(editor)) {
-                  try {
-                    const dt = new DataTransfer();
-                    dt.setData('text/plain', text);
-                    editor.dispatchEvent(
-                      new ClipboardEvent('paste', {
-                        clipboardData: dt,
-                        bubbles: true,
-                        cancelable: true
-                      })
-                    );
-                  } catch {}
-                }
-                finish();
-              });
-            }, 0);
-          });
-        };
+          afterCommit(() => whileEmpty(() => {
+            if (!handled) {
+              try { document.execCommand('insertText', false, text); } catch {}
+            }
+            requestAnimationFrame(() => whileEmpty(() => {
+              try {
+                const dt = new DataTransfer();
+                dt.setData('text/plain', text);
+                editor.dispatchEvent(new ClipboardEvent('paste', {
+                  clipboardData: dt, bubbles: true, cancelable: true
+                }));
+              } catch {}
+              afterCommit(finish);
+            }));
+          }));
+        });
 
         const lex = editor.__lexicalEditor;
-        const controlledInsertCmd = findLexicalCommand(lex, 'CONTROLLED_TEXT_INSERTION_COMMAND');
-        if (lex && typeof lex.focus === 'function' && typeof lex.dispatchCommand === 'function' && controlledInsertCmd) {
+        const command = findLexicalCommand(lex, 'CONTROLLED_TEXT_INSERTION_COMMAND');
+        if (command && typeof lex.focus === 'function' && typeof lex.dispatchCommand === 'function') {
           editor.focus();
-          try {
-            lex.focus(undefined, { defaultSelection: 'rootEnd' });
-          } catch {}
-          requestAnimationFrame(() => {
-            if (!isEditorEmpty(editor)) {
-              finish();
-              return;
-            }
-            try {
-              lex.dispatchCommand(controlledInsertCmd, text);
-            } catch {}
-            requestAnimationFrame(() => {
-              setTimeout(() => {
-                if (!isEditorEmpty(editor)) {
-                  finish();
-                  return;
-                }
-                runFallbackBeforeInput();
-              }, 0);
-            });
-          });
-          return true;
+          try { lex.focus(undefined, { defaultSelection: 'rootEnd' }); } catch {}
+          requestAnimationFrame(() => whileEmpty(() => {
+            try { lex.dispatchCommand(command, text); } catch {}
+            afterCommit(fallback);
+          }));
+        } else {
+          fallback();
         }
-
-        runFallbackBeforeInput();
-        return true;
       }
 
-      function ensureOverlayDom(editor) {
-        const host = editor.parentElement;
-        if (!host) return null;
-        let overlay = host.querySelector('.' + OVERLAY_CLASS);
-        if (!overlay) {
-          if (getComputedStyle(host).position === 'static') {
-            host.style.position = 'relative';
-          }
-          overlay = document.createElement('div');
-          overlay.className = OVERLAY_CLASS;
-
-          const textEl = document.createElement('div');
-          textEl.className = 'ag-prompt-ghost-text';
-
-          const kbd = document.createElement('kbd');
-          kbd.className = 'ag-prompt-ghost-kbd';
-          kbd.textContent = 'Tab';
-          kbd.title = '按 Tab 或 → 填入预测输入';
-          const suppressKbdEvent = (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-          };
-          kbd.addEventListener('pointerdown', (ev) => {
-            suppressKbdEvent(ev);
-            if (overlay.classList.contains('is-loading')) {
-              clearPendingTabState();
-              syncOverlays();
-              return;
-            }
-            acceptSuggestion(editor);
-          });
-          kbd.addEventListener('mousedown', suppressKbdEvent);
-          kbd.addEventListener('click', suppressKbdEvent);
-
-          overlay.appendChild(textEl);
-          overlay.appendChild(kbd);
-          host.appendChild(overlay);
-          createdOverlays.add(overlay);
-        }
-
-        const cs = getComputedStyle(editor);
-        overlay.style.paddingTop = cs.paddingTop;
-        overlay.style.paddingLeft = cs.paddingLeft;
-        overlay.style.paddingRight = cs.paddingRight;
-        overlay.style.fontSize = cs.fontSize;
-        overlay.style.lineHeight = cs.lineHeight;
-        return overlay;
+      function createOverlay() {
+        const el = document.createElement('div');
+        el.className = OVERLAY_CLASS;
+        const text = document.createElement('div');
+        text.className = 'ag-prompt-ghost-text';
+        const kbd = document.createElement('kbd');
+        kbd.className = 'ag-prompt-ghost-kbd';
+        const keepFocus = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+        kbd.addEventListener('pointerdown', keepFocus);
+        kbd.addEventListener('mousedown', keepFocus);
+        kbd.addEventListener('click', (ev) => {
+          keepFocus(ev);
+          if (el.classList.contains('is-loading')) dismiss();
+          else acceptSuggestion(getTargetEditor());
+        });
+        el.appendChild(text);
+        el.appendChild(kbd);
+        return el;
       }
 
-      function syncOverlays() {
+      function hideOverlay() {
+        if (overlay && !overlay.hidden) overlay.hidden = true;
+        if (overlayHost) overlayHost.removeAttribute(HAS_SUGGESTION_ATTR);
+        overlayHost = null;
+      }
+
+      function syncOverlay() {
         if (disposed) return;
-        const primaryEditor = getTargetEditor();
-        const editors = getEditors();
-        const hasReadySuggestion = Boolean(
-          currentSuggestion &&
-            currentFingerprint &&
-            currentFingerprint !== dismissedFingerprint &&
-            !isGenerating(getScopeRoot(primaryEditor))
-        );
-
-        for (const editor of editors) {
-          const host = editor.parentElement;
-          if (!host) continue;
-
-          const isTarget = editor === primaryEditor;
-          const isLoadingThis = Boolean(
-            inflightManual && pendingTabEditor === editor && !hasReadySuggestion && !isGenerating(getScopeRoot(editor))
-          );
-          const showSuggestion = Boolean(isTarget && hasReadySuggestion && !isComposing && isEditorEmpty(editor));
-          const showLoading = Boolean(isLoadingThis && !isComposing && isEditorEmpty(editor));
-
-          let overlay = host.querySelector('.' + OVERLAY_CLASS);
-          if (!showSuggestion && !showLoading) {
-            if (overlay) {
-              overlay.hidden = true;
-              overlay.classList.remove('is-loading');
-            }
-            host.removeAttribute(HAS_SUGGESTION_ATTR);
-            continue;
-          }
-
-          overlay = ensureOverlayDom(editor);
-          if (!overlay) continue;
-
-          const textEl = overlay.querySelector('.ag-prompt-ghost-text');
-          const kbd = overlay.querySelector('.ag-prompt-ghost-kbd');
-
-          if (showLoading) {
-            overlay.classList.add('is-loading');
-            if (textEl) textEl.textContent = '正在生成下一句提示…';
-            if (kbd) {
-              kbd.textContent = 'Esc';
-              kbd.title = '取消等待提示';
-            }
-          } else {
-            overlay.classList.remove('is-loading');
-            if (textEl && textEl.textContent !== currentSuggestion) {
-              textEl.textContent = currentSuggestion;
-            }
-            if (kbd) {
-              kbd.textContent = 'Tab';
-              kbd.title = '按 Tab 或 → 填入预测输入';
-            }
-          }
-
-          overlay.hidden = false;
-          host.setAttribute(HAS_SUGGESTION_ATTR, 'true');
+        const editor = getTargetEditor();
+        const loading = !currentSuggestion && Boolean(pendingTabEditor);
+        if ((!currentSuggestion && !loading) || !editor || getEditorScopeKey(editor) !== currentScopeKey ||
+            isGenerating(editor) || !isEditorEmpty(editor)) {
+          hideOverlay();
+          return;
         }
+        const host = editor.parentElement;
+        if (overlayHost && overlayHost !== host) overlayHost.removeAttribute(HAS_SUGGESTION_ATTR);
+        overlayHost = host;
+        overlay ??= createOverlay();
+        if (overlay.parentElement !== host) host.appendChild(overlay);
+        const cs = getComputedStyle(editor);
+        for (const prop of ['paddingTop', 'paddingLeft', 'paddingRight', 'fontSize', 'lineHeight']) {
+          if (overlay.style[prop] !== cs[prop]) overlay.style[prop] = cs[prop];
+        }
+        const text = overlay.querySelector('.ag-prompt-ghost-text');
+        const kbd = overlay.querySelector('.ag-prompt-ghost-kbd');
+        const label = loading ? '正在生成下一句提示…' : currentSuggestion;
+        const key = loading ? 'Esc' : 'Tab';
+        const title = loading ? '取消等待提示' : '按 Tab 或 → 填入预测输入';
+        if (text.textContent !== label) text.textContent = label;
+        if (kbd.textContent !== key) kbd.textContent = key;
+        if (kbd.title !== title) kbd.title = title;
+        overlay.classList.toggle('is-loading', loading);
+        if (overlay.hidden) overlay.hidden = false;
+        if (host.getAttribute(HAS_SUGGESTION_ATTR) !== 'true') host.setAttribute(HAS_SUGGESTION_ATTR, 'true');
+      }
+
+      function dismiss() {
+        settled = true;
+        currentSuggestion = '';
+        inflight = null;
+        clearPendingTabState();
+        hideOverlay();
       }
 
       function acceptSuggestion(editor) {
+        if (!editor || observeUserTurn(getUserNodes(editor), getEditorScopeKey(editor))) return false;
         const text = currentSuggestion;
         const fp = currentFingerprint;
-        const scopeAtAccept = currentScopeKey;
-        if (!editor || !text || isAccepting || !isEditorEmpty(editor)) return false;
-        dismissedFingerprint = fp;
-        currentSuggestion = '';
+        const scope = currentScopeKey;
+        const isCurrent = () => !disposed && editor.isConnected && editor === getTargetEditor() &&
+          scope === getEditorScopeKey(editor) && currentFingerprint === fp && currentSuggestion === text &&
+          !isGenerating(editor);
+        if (!text || isAccepting || !isCurrent() || !isEditorEmpty(editor)) return false;
         clearPendingTabState();
-        syncOverlays();
-        return insertTextIntoLexical(editor, text, (inserted) => {
-          // 若 Lexical 写入失败，立即恢复原提示，避免点击/按 Tab 后提示凭空消失
-          if (!inserted && !disposed && currentScopeKey === scopeAtAccept) {
-            if (dismissedFingerprint === fp) dismissedFingerprint = '';
-            if (!currentSuggestion) {
-              currentFingerprint = fp;
-              currentSuggestion = text;
-            }
-          }
-          syncOverlays();
+        insertTextIntoLexical(editor, text, isCurrent, (inserted) => {
+          if (inserted || (isCurrent() && !isEditorEmpty(editor))) dismiss();
+          else syncOverlay();
         });
+        return true;
       }
 
       function tick() {
         if (disposed) return;
-        const targetEditor = getTargetEditor();
-        if (!targetEditor) return;
-        const editorScopeKey = getEditorScopeKey(targetEditor);
-        const generating = isGenerating(getScopeRoot(targetEditor));
-        if (generating) {
+        const editor = getTargetEditor();
+        if (!editor) {
+          hideOverlay();
+          return;
+        }
+        const scope = getEditorScopeKey(editor);
+        if (scope !== currentScopeKey) {
+          hideOverlay();
+          resetConversationState(scope);
+          wasGenerating = false;
+          postGenQuietUntil = 0;
+        }
+        if (!scope) return;
+        if (isGenerating(editor)) {
           if (!wasGenerating) {
             wasGenerating = true;
             postGenQuietUntil = 0;
-            resetConversationState(editorScopeKey);
-            syncOverlays();
+            resetConversationState(scope);
+            hideOverlay();
           }
           return;
         }
-
         if (wasGenerating) {
-          // 刚结束回复时等待短暂稳定期，避免流式输出或工具调用间隙抢跑生成半截预测
           wasGenerating = false;
           postGenQuietUntil = Date.now() + POST_GEN_STABLE_MS;
           scheduleTick(POST_GEN_STABLE_MS + 30, { forceReschedule: true });
-          syncOverlays();
           return;
         }
-
-        if (postGenQuietUntil && Date.now() < postGenQuietUntil) {
-          scheduleTick(Math.max(40, postGenQuietUntil - Date.now() + 20), { forceReschedule: true });
-          syncOverlays();
+        if (Date.now() < postGenQuietUntil) {
+          scheduleTick(postGenQuietUntil - Date.now() + 20, { forceReschedule: true });
           return;
         }
         postGenQuietUntil = 0;
-
-        if (currentScopeKey && editorScopeKey !== currentScopeKey) {
-          resetConversationState(editorScopeKey);
-        } else if (!currentScopeKey) {
-          currentScopeKey = editorScopeKey;
-        }
-
-        // 本对话本轮已完成一次预测（含已生成、已采纳或已关闭）：严格锁定，不再重算也不误清
-        if (settledScopeKey === editorScopeKey) {
-          syncOverlays();
+        const users = getUserNodes(editor);
+        observeUserTurn(users, scope);
+        if ((currentSuggestion || inflight) && !isComposing && !isAccepting && !isEditorEmpty(editor)) {
+          dismiss();
           return;
         }
-
-        const turn = extractLatestTurn(targetEditor);
-        if (!turn) {
-          syncOverlays();
-          return;
+        if (!settled && !isComposing && visible(editor) && activePane() === pane && isEditorEmpty(editor)) {
+          const turn = extractLatestTurn(editor, users);
+          if (turn) requestSuggestion(turn);
         }
-
-        if (turn.fingerprint !== currentFingerprint && turn.fingerprint !== dismissedFingerprint) {
-          requestSuggestion(turn);
-        }
-        syncOverlays();
+        syncOverlay();
       }
 
       function scheduleTick(delayMs = 260, { forceReschedule = false } = {}) {
@@ -844,82 +826,53 @@
 
       function onKeyDown(e) {
         if (disposed) return;
-        const imeComposing = Boolean(e.isComposing || e.keyCode === 229);
-        if (imeComposing) return;
-        if (isComposing) {
-          // 防止 macOS 输入法偶发漏触发 compositionend 导致状态永久卡死
-          const activeCheck = document.activeElement;
-          const editorCheck =
-            activeCheck && activeCheck.closest ? activeCheck.closest('[data-lexical-editor="true"]') : null;
-          if (!editorCheck || isEditorEmpty(editorCheck)) {
-            isComposing = false;
-          } else {
-            return;
-          }
-        }
-        if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) {
-          if (e.key === 'Escape' && (currentSuggestion || inflightManual)) {
-            dismissedFingerprint = currentFingerprint;
-            currentSuggestion = '';
-            clearPendingTabState();
-            syncOverlays();
-          }
-          return;
-        }
-
-        if (e.key === 'Escape') {
-          if (currentSuggestion || inflightManual) {
-            dismissedFingerprint = currentFingerprint || inflightFingerprint;
-            settledScopeKey = currentScopeKey || settledScopeKey;
-            currentSuggestion = '';
-            clearPendingTabState();
-            syncOverlays();
-          }
-          return;
-        }
-
         const isTab = e.key === 'Tab' || e.code === 'Tab';
         const isRight = e.key === 'ArrowRight';
-        if (!isTab && !isRight) return;
-        if (hasOpenPopupMenu() || isNonChatEditableFocused(document.activeElement)) return;
-
-        const activeEl = document.activeElement;
-        const focusedEditor =
-          activeEl && activeEl.closest ? activeEl.closest('[data-lexical-editor="true"]') : null;
-        const targetEditor = focusedEditor || getTargetEditor();
-        if (!targetEditor || !isEditorEmpty(targetEditor)) return;
-        if (isGenerating(getScopeRoot(targetEditor))) return;
-
-        const hasReadySuggestion = Boolean(
-          currentSuggestion && currentFingerprint && currentFingerprint !== dismissedFingerprint
-        );
-
-        // ArrowRight 仅在焦点位于空输入框且已有提示时生效；Tab 允许在页面任意非输入焦点直接采纳可见提示
+        if (e.isComposing || e.keyCode === 229 || isNonChatEditableFocused(document.activeElement)) return;
+        const focusedEditor = chatEditor(document.activeElement);
+        const targetEditor = getTargetEditor();
+        if (!visible(targetEditor) || (focusedEditor && focusedEditor !== targetEditor)) return;
+        if (isComposing) {
+          // Some IMEs omit compositionend. An empty draft and a non-IME key recover.
+          if (!isEditorEmpty(targetEditor)) return;
+          isComposing = false;
+        }
+        const editorScopeKey = getEditorScopeKey(targetEditor);
+        if (!editorScopeKey || (currentScopeKey && editorScopeKey !== currentScopeKey)) {
+          tick();
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (currentSuggestion || inflight) dismiss();
+          return;
+        }
+        if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (hasOpenPopupMenu()) return;
+        if (!isEditorEmpty(targetEditor) || isGenerating(targetEditor)) return;
         if (isRight && !focusedEditor) return;
 
-        if (hasReadySuggestion) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          acceptSuggestion(targetEditor);
+        if (currentSuggestion) {
+          if (isAccepting || acceptSuggestion(targetEditor)) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation?.();
+          }
           return;
         }
 
         // 若本轮唯一一次自动预测仍在请求中，按 Tab 拦截焦点跳转并等其返回后自动填入（不重发第二句）
         if (isTab && focusedEditor) {
-          const editorScopeKey = getEditorScopeKey(focusedEditor);
-          if (inflightReqId && inflightScopeKey === editorScopeKey) {
+          if (inflight?.scopeKey === editorScopeKey) {
             e.preventDefault();
             e.stopPropagation();
             if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-            inflightManual = true;
             pendingTabEditor = focusedEditor;
             pendingTabAt = Date.now();
-            syncOverlays();
+            syncOverlay();
             return;
           }
           // 仅在本轮尚未锁定（尚未生成/采纳/关闭）时允许按 Tab 触发一次预测
-          if (settledScopeKey !== editorScopeKey) {
+          if (!settled) {
             const turn = extractLatestTurn(focusedEditor);
             if (!turn) return;
             e.preventDefault();
@@ -930,82 +883,129 @@
         }
       }
 
-      function onFocusIn(ev) {
-        if (disposed) return;
-        if (ev?.target?.closest?.('[data-lexical-editor="true"]')) {
-          syncOverlays();
+      function onMutation() {
+        // Mutation observers run before paint. Rebind a surviving prediction in
+        // the same frame as a React replacement, without waiting for the scan timer.
+        if (ownedEditor?.isConnected && currentScopeKey && getEditorScopeKey(ownedEditor) !== currentScopeKey) {
+          tick();
+          return;
         }
-      }
-
-      function onWindowBlur() {
-        if (isComposing) {
-          isComposing = false;
-          syncOverlays();
+        if ((currentSuggestion || pendingTabEditor) &&
+            (!ownedEditor?.isConnected || !overlay?.isConnected || overlay.parentElement !== ownedEditor.parentElement)) {
+          syncOverlay();
         }
-      }
-
-      function onCompositionStart() {
-        isComposing = true;
-        clearPendingTabState();
-        syncOverlays();
-      }
-
-      function onCompositionEnd() {
-        isComposing = false;
-        scheduleTick(60);
+        scheduleTick(260);
       }
 
       function onInput(ev) {
-        if (inflightManual && ev?.target?.closest?.('[data-lexical-editor="true"]')) {
-          clearPendingTabState();
+        if (isAccepting || isComposing || ev.isComposing || (!currentSuggestion && !inflight)) return;
+        if ((ev.data && (ev.type === 'compositionend' || ev.inputType?.startsWith('insert'))) ||
+            !isEditorEmpty(ownedEditor)) dismiss();
+        else scheduleTick(60);
+      }
+
+      const pane = {
+        onReply, onKeyDown, onMutation,
+        onNavigation() {
+          if (currentScopeKey && (!ownedEditor?.isConnected || getEditorScopeKey(ownedEditor) !== currentScopeKey)) {
+            resetConversationState();
+            wasGenerating = false;
+            postGenQuietUntil = 0;
+            isComposing = false;
+            hideOverlay();
+          }
+          scheduleTick(60, { forceReschedule: true });
+        },
+        onEvent(ev) {
+          if (chatEditor(ev.target) !== getTargetEditor()) return;
+          switch (ev.type) {
+            case 'focusin':
+              syncOverlay();
+              scheduleTick(60);
+              break;
+            case 'compositionstart':
+              isComposing = true;
+              clearPendingTabState();
+              syncOverlay();
+              break;
+            case 'compositionend':
+              isComposing = false;
+              if (ev.data) onInput(ev);
+              else scheduleTick(0);
+              break;
+            case 'input': onInput(ev); break;
+          }
+        },
+        onBlur() { isComposing = false; },
+        onAccountSwitched() {
+          resetConversationState();
+          wasGenerating = false;
+          postGenQuietUntil = 0;
+          localCache.clear();
+          hideOverlay();
+          scheduleTick(450);
+        },
+        dispose() {
+          disposed = true;
+          unsubscribeDraft?.();
+          resizeObserver?.disconnect();
+          if (scanTimer) clearTimeout(scanTimer);
+          hideOverlay();
+          overlay?.remove();
         }
-        syncOverlays();
-      }
-
-      function onAccountSwitched() {
-        resetConversationState('');
-        localCache.clear();
-        syncOverlays();
-        scheduleTick(450);
-      }
-
-      const observer =
-        typeof MutationObserver !== 'undefined'
-          ? new MutationObserver(() => scheduleTick(260))
-          : null;
-      if (observer && document.body) {
-        observer.observe(document.body, { childList: true, subtree: true });
-      }
-
-      window.addEventListener('keydown', onKeyDown, true);
-      window.addEventListener('blur', onWindowBlur);
-      window.addEventListener('isdou:account-switched', onAccountSwitched);
-      document.addEventListener('focusin', onFocusIn, true);
-      document.addEventListener('compositionstart', onCompositionStart, true);
-      document.addEventListener('compositionend', onCompositionEnd, true);
-      document.addEventListener('input', onInput, true);
-
+      };
       scheduleTick(400);
+      return pane;
+    }
 
-      window.__ag_cleanup_fns.push(() => {
-        disposed = true;
-        if (scanTimer) clearTimeout(scanTimer);
-        if (observer) observer.disconnect();
-        window.removeEventListener('keydown', onKeyDown, true);
-        window.removeEventListener('blur', onWindowBlur);
-        window.removeEventListener('isdou:account-switched', onAccountSwitched);
-        document.removeEventListener('focusin', onFocusIn, true);
-        document.removeEventListener('compositionstart', onCompositionStart, true);
-        document.removeEventListener('compositionend', onCompositionEnd, true);
-        document.removeEventListener('input', onInput, true);
-        for (const ov of createdOverlays) {
-          if (ov.parentElement) ov.parentElement.removeAttribute(HAS_SUGGESTION_ATTR);
-          ov.remove();
-        }
-        createdOverlays.clear();
-        cleanupPromptSuggestionsDom();
-      });
-    })();
+    const main = initPaneSuggestions(false);
+    const side = initPaneSuggestions(true);
+    function activePane() {
+      const focused = chatEditor(document.activeElement);
+      if (sidePanel(document.activeElement)) return side;
+      if (focused) return main;
+      return findEditor(false) ? main : side;
+    }
+    window.__ag_on_prompt_suggestion = (reqId, payload) => {
+      main.onReply(reqId, payload);
+      side.onReply(reqId, payload);
+    };
+    const onKeyDown = (ev) => {
+      if (ev.key === 'Tab' || ev.code === 'Tab' || ev.key === 'ArrowRight' || ev.key === 'Escape') {
+        activePane().onKeyDown(ev);
+      }
+    };
+    const onEditorEvent = (ev) => {
+      const editor = chatEditor(ev.target);
+      if (editor) (sidePanel(editor) ? side : main).onEvent(ev);
+    };
+    const onNavigation = () => { main.onNavigation(); side.onNavigation(); };
+    const onBlur = () => { main.onBlur(); side.onBlur(); };
+    const onAccount = () => { main.onAccountSwitched(); side.onAccountSwitched(); };
+    const observer = typeof MutationObserver === 'undefined' ? null :
+      new MutationObserver(() => { main.onMutation(); side.onMutation(); });
+    observer?.observe(document.body || document.documentElement, {
+      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-cascade-id', 'data-testid']
+    });
+    const editorEvents = ['focusin', 'compositionstart', 'compositionend', 'input'];
+    for (const event of editorEvents) document.addEventListener(event, onEditorEvent, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('popstate', onNavigation);
+    window.navigation?.addEventListener('currententrychange', onNavigation);
+    window.addEventListener('isdou:account-switched', onAccount);
+    window.__ag_cleanup_fns.push(() => {
+      observer?.disconnect();
+      main.dispose();
+      side.dispose();
+      for (const event of editorEvents) document.removeEventListener(event, onEditorEvent, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('popstate', onNavigation);
+      window.navigation?.removeEventListener('currententrychange', onNavigation);
+      window.removeEventListener('isdou:account-switched', onAccount);
+      cleanupPromptSuggestionsDom();
+    });
   } else {
     cleanupPromptSuggestionsDom();
   }

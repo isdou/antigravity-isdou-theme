@@ -64,11 +64,16 @@ test('DOM changes do not repeat automatic model requests, including after failur
     const timers = new Map();
     let next = 0;
     const prompts = [];
-    const view = { getBoundingClientRect: () => ({ width: 100, height: 20 }), closest: () => null };
-    const user = { ...view, innerText: 'u'.repeat(700), compareDocumentPosition: () => 4 };
-    const reply = { ...view, innerText: 'a'.repeat(1500) };
     const model = { getModelResponse: async ({ prompt }) => { prompts.push(prompt); throw new Error('test timeout'); } };
-    const composer = { __reactFiber$test: { dependencies: { firstContext: { memoizedValue: { core: { authService: { _lsClient: model } } } } } } };
+    const composer = { __reactFiber$test: { dependencies: { firstContext: { memoizedValue: { core: { authService: { _lsClient: model } } } } } }, querySelectorAll: () => [] };
+    const view = {
+      isConnected: true,
+      getBoundingClientRect: () => ({ width: 100, height: 20 }),
+      closest: s => s.includes('data-lexical-editor') ? view : s.includes('surface-composer') ? composer : null,
+      cloneNode: () => ({ querySelectorAll: () => [], textContent: '' })
+    };
+    const user = { isConnected: true, getBoundingClientRect: () => ({ width: 100, height: 20 }), closest: () => null, innerText: 'u'.repeat(700), compareDocumentPosition: () => 4 };
+    const reply = { isConnected: true, getBoundingClientRect: () => ({ width: 100, height: 20 }), closest: () => null, innerText: 'a'.repeat(1500) };
     const document = {
       title: 'fixture', body: {}, addEventListener() {}, getElementById: () => null,
       querySelector: s => s === '.surface-composer' ? composer : null,
@@ -77,6 +82,7 @@ test('DOM changes do not repeat automatic model requests, including after failur
     const MutationObserver = class { constructor(fn) { observerCallback = fn; } observe() {} };
     vm.runInNewContext(runtime('70-prompt-suggestions.js'), {
       window: { addEventListener() {}, __ag_cleanup_fns: [] }, document, location: { pathname: '/fixture' }, Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
+      getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1' }),
       IS_SWARM_PLUGIN_FRAME: false, ENABLED: true, MODULES: { promptSuggestions: enabled }, MutationObserver,
       setTimeout: fn => { timers.set(++next, fn); return next; }, clearTimeout: id => timers.delete(id)
     });
