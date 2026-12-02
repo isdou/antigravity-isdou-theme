@@ -156,6 +156,14 @@ function clone(value) {
   return structuredClone(value);
 }
 
+// DSH v1 keeps one physical image per hash. Additional project bookmarks share its original.
+const imageBookmarks = image => [image, ...(image.bookmarks || [])];
+const bookmarkId = bookmark => bookmark.bookmarkId || bookmark.id;
+function publicImage(bookmark) {
+  const { bookmarks, bookmarkId: alternateId, ...asset } = bookmark;
+  return { ...asset, id: alternateId || asset.id, kind: 'image' };
+}
+
 function validateIndex(value) {
   if (value?.version !== 1 || !Array.isArray(value.assets) || !Array.isArray(value.collections)) {
     throw fail('资产索引格式无效', 500, 'INVALID_INDEX');
@@ -186,6 +194,22 @@ function validateIndex(value) {
       if (ids.has(asset.id) || hashes.has(asset.sha256)) throw new Error('duplicate');
       ids.add(asset.id);
       hashes.add(asset.sha256);
+      if (asset.bookmarkId) {
+        validId(asset.bookmarkId);
+        if (ids.has(asset.bookmarkId)) throw new Error('duplicate');
+        ids.add(asset.bookmarkId);
+      }
+      const scopes = new Set([asset.projectId || '']);
+      for (const bookmark of asset.bookmarks || []) {
+        validId(bookmark.id);
+        if (ids.has(bookmark.id) || scopes.has(bookmark.projectId || '') ||
+            bookmark.sha256 !== asset.sha256 || bookmark.mimeType !== asset.mimeType || bookmark.size !== asset.size) throw new Error('invalid bookmark');
+        ids.add(bookmark.id);
+        scopes.add(bookmark.projectId || '');
+        cleanLabel(bookmark.name, '文件名');
+        cleanLabels(bookmark.tags);
+        cleanCollectionIds(bookmark.collectionIds, value);
+      }
       cleanLabels(asset.tags);
       cleanCollectionIds(asset.collectionIds, value);
     }
@@ -373,9 +397,13 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
   const assetPath = (asset) => path.join(originals, `${asset.id}.${EXTENSIONS[asset.mimeType]}`);
   const deliverablePath = (item) => path.join(deliverablesDir, `${item.id}.${DELIVERABLE_EXTS[item.kind] || 'txt'}`);
 
-  const findImage = (id) => {
+  const findImage = (id, index = state) => {
     validId(id);
-    return state.assets.find((item) => item.id === id) || null;
+    for (const original of index.assets) {
+      const bookmark = imageBookmarks(original).find(item => bookmarkId(item) === id);
+      if (bookmark) return { original, bookmark };
+    }
+    return null;
   };
   const findDeliverable = (id) => {
     validId(id);
@@ -383,7 +411,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
   };
   const findAny = (id) => {
     const img = findImage(id);
-    if (img) return { type: 'image', item: img };
+    if (img) return { type: 'image', item: publicImage(img.bookmark), original: img.original };
     const deliv = findDeliverable(id);
     if (deliv) return { type: 'deliverable', item: deliv };
     throw fail('资产不存在', 404, 'ASSET_NOT_FOUND');
@@ -461,7 +489,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         const query = search.trim().toLocaleLowerCase();
         const cleanPid = cleanOptionalText(projectId, 120);
         const allItems = [
-          ...state.assets.map((a) => normalizeEntry(a, 'image')),
+          ...state.assets.flatMap(image => imageBookmarks(image).map(publicImage)),
           ...deliverablesState.items.map((d) => normalizeEntry(d, d.kind || 'code'))
         ];
 
@@ -536,18 +564,15 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         const cleanCid = cleanOptionalText(sourceCid, 120);
         const sha256 = createHash('sha256').update(bytes).digest('hex');
         const next = clone(state);
-        const existing = next.assets.find((asset) => asset.sha256 === sha256);
+        const original = next.assets.find(asset => asset.sha256 === sha256);
+        const existing = original && imageBookmarks(original).find(item => (item.projectId || '') === cleanPid);
         if (existing) {
           existing.tags = cleanLabels([...new Set([...existing.tags, ...cleanTags])]);
           existing.collectionIds = [...new Set([...existing.collectionIds, ...cleanGroups])];
-          if (cleanPid && !existing.projectId) {
-            existing.projectId = cleanPid;
-            if (cleanPname) existing.projectName = cleanPname;
-          }
           if (cleanCid && !existing.sourceCid) existing.sourceCid = cleanCid;
           existing.updatedAt = new Date().toISOString();
           await saveImages(next);
-          return clone(normalizeEntry(existing, 'image'));
+          return clone(publicImage(existing));
         }
         const now = new Date().toISOString();
         const asset = {
@@ -563,6 +588,11 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
           ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {}),
           ...(cleanCid ? { sourceCid: cleanCid } : {})
         };
+        if (original) {
+          (original.bookmarks ||= []).push(asset);
+          await saveImages(next);
+          return clone(publicImage(asset));
+        }
         const file = assetPath(asset);
         await writeFile(file, bytes, { flag: 'wx', mode: 0o600 });
         next.assets.push(asset);
@@ -592,14 +622,10 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         const sha256 = createHash('sha256').update(bytes).digest('hex');
 
         const next = clone(deliverablesState);
-        const existing = next.items.find((item) => item.sha256 === sha256);
+        const existing = next.items.find(item => item.sha256 === sha256 && item.kind === kind && (item.projectId || '') === cleanPid);
         if (existing) {
           existing.tags = cleanLabels([...new Set([...existing.tags, ...cleanTags])]);
           existing.collectionIds = [...new Set([...existing.collectionIds, ...cleanGroups])];
-          if (cleanPid && !existing.projectId) {
-            existing.projectId = cleanPid;
-            if (cleanPname) existing.projectName = cleanPname;
-          }
           existing.updatedAt = new Date().toISOString();
           await saveDeliverables(next);
           return clone(existing);
@@ -640,10 +666,11 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
       });
     },
     readAsset(id) {
-      return run(() => {
+      return run(async () => {
         const img = findImage(id);
         if (!img) throw fail('资产原图不存在', 404, 'ASSET_FILE_NOT_FOUND');
-        return readOriginalFileLocked(img);
+        const read = await readOriginalFileLocked(img.original);
+        return { ...read, asset: publicImage(img.bookmark) };
       });
     },
     readDeliverable(id) {
@@ -660,12 +687,15 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         const found = findAny(id);
         if (found.type === 'image') {
           const next = clone(state);
-          const asset = next.assets.find((item) => item.id === id);
+          const { original, bookmark: asset } = findImage(id, next);
           if (Object.hasOwn(updates, 'name')) asset.name = cleanLabel(updates.name, '文件名');
           if (Object.hasOwn(updates, 'tags')) asset.tags = cleanLabels(updates.tags);
           if (Object.hasOwn(updates, 'collectionIds')) asset.collectionIds = cleanCollectionIds(updates.collectionIds, state);
           if (Object.hasOwn(updates, 'projectId')) {
             const pid = cleanOptionalText(updates.projectId, 120);
+            if (imageBookmarks(original).some(other => other !== asset && (other.projectId || '') === pid)) {
+              throw fail('目标项目已收藏这张图片', 409, 'BOOKMARK_EXISTS');
+            }
             if (pid) {
               asset.projectId = pid;
               asset.projectName = cleanOptionalText(updates.projectName, 120) || pid;
@@ -676,7 +706,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
           }
           asset.updatedAt = new Date().toISOString();
           await saveImages(next);
-          return clone(normalizeEntry(asset, 'image'));
+          return clone(publicImage(asset));
         }
         const next = clone(deliverablesState);
         const deliv = next.items.find((item) => item.id === id);
@@ -685,6 +715,9 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         if (Object.hasOwn(updates, 'collectionIds')) deliv.collectionIds = cleanCollectionIds(updates.collectionIds, state);
         if (Object.hasOwn(updates, 'projectId')) {
           const pid = cleanOptionalText(updates.projectId, 120);
+          if (next.items.some(other => other !== deliv && other.sha256 === deliv.sha256 && other.kind === deliv.kind && (other.projectId || '') === pid)) {
+            throw fail('目标项目已收藏这份产物', 409, 'BOOKMARK_EXISTS');
+          }
           if (pid) {
             deliv.projectId = pid;
             deliv.projectName = cleanOptionalText(updates.projectName, 120) || pid;
@@ -702,7 +735,20 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
       return run(async () => {
         const found = findAny(id);
         if (found.type === 'image') {
-          const asset = found.item;
+          const asset = found.original;
+          if (asset.bookmarks?.length) {
+            const next = clone(state);
+            const { original, bookmark } = findImage(id, next);
+            if (bookmark === original) {
+              const [promoted, ...rest] = original.bookmarks;
+              next.assets[next.assets.indexOf(original)] = { ...promoted, id: original.id, bookmarkId: promoted.id, bookmarks: rest };
+            } else {
+              original.bookmarks = original.bookmarks.filter(b => b.id !== id);
+            }
+            await saveImages(next);
+            await rm(path.join(thumbs, `${id}-${asset.sha256.slice(0, 12)}.jpg`), { force: true }).catch(() => {});
+            return { removed: true };
+          }
           const from = assetPath(asset);
           const destination = path.join(trash, path.basename(from));
           const metadata = path.join(trash, `${asset.id}.json`);
@@ -715,7 +761,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
             throw error;
           }
           const next = clone(state);
-          next.assets = next.assets.filter((item) => item.id !== id);
+          next.assets = next.assets.filter((item) => item.id !== asset.id);
           try {
             await saveImages(next);
           } catch (error) {
@@ -723,7 +769,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
             await unlink(metadata).catch(() => {});
             throw error;
           }
-          await rm(path.join(thumbs, `${asset.id}-${asset.sha256.slice(0, 12)}.jpg`), { force: true }).catch(() => {});
+          await rm(path.join(thumbs, `${id}-${asset.sha256.slice(0, 12)}.jpg`), { force: true }).catch(() => {});
           return { removed: true };
         }
         const deliv = found.item;
@@ -769,7 +815,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         if (!state.collections.some((item) => item.id === id)) throw fail('分组不存在', 404, 'COLLECTION_NOT_FOUND');
         const next = clone(state);
         next.collections = next.collections.filter((item) => item.id !== id);
-        for (const asset of next.assets) {
+        for (const asset of next.assets.flatMap(imageBookmarks)) {
           if (asset.collectionIds.includes(id)) {
             asset.collectionIds = asset.collectionIds.filter((value) => value !== id);
             asset.updatedAt = new Date().toISOString();

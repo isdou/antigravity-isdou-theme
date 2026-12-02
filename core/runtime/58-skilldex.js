@@ -496,7 +496,7 @@
                     `<div class="sdx-audit-row is-warn"><div class="sdx-audit-info">` +
                     `<div class="sdx-audit-title">${esc(g.name)}</div>` +
                     `<div class="sdx-audit-sub">${esc(g.reason)} · ${g.entries.map((e) => esc(e.source)).join(' + ')}</div>` +
-                    `</div><button type="button" class="sdx-mini-btn is-accent" data-sdx-dedup="${esc(g.id)}">安全去重</button></div>`
+                    `</div>${g.canDeduplicate ? `<button type="button" class="sdx-mini-btn is-accent" data-sdx-dedup="${esc(g.id)}">归档相同副本</button>` : ''}</div>`
                 )
                 .join('') +
               `</div>`
@@ -772,9 +772,9 @@
             const res = await callDaemon({ action: 'resolveDuplicate', groupId: dedupBtn.getAttribute('data-sdx-dedup') });
             if (res?.ok && res.snapshot) {
               snap = res.snapshot;
-              showToast(`已清理 ${res.removed || 0} 个重复副本`, 'ok');
+              showToast(`已归档 ${res.removed || 0} 个重复副本`, 'ok');
               renderModal();
-            }
+            } else { showToast(res?.error || '归档失败', 'error'); }
             return;
           }
           const archiveUnusedBtn = t.closest('[data-sdx-archive-unused]');

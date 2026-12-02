@@ -13,6 +13,7 @@ import {
 } from '../shared.mjs';
 import { ROOT_DIR, USER_DIR } from './paths.mjs';
 import { applyModuleConfigAction } from './module-config.mjs';
+import { ownsWorkbenchEndpoint } from './host-endpoint.mjs';
 import { createCdpRelaunchController } from './cdp-relaunch.mjs';
 import {
   inspectLatestUpdate,
@@ -118,6 +119,7 @@ export function createCdpManager({
   forkLineageEngine = null,
   assetLibraryEngine = null,
   extensionEngines = null,
+  verifyEndpoint = ownsWorkbenchEndpoint,
   hasSqlite,
   runOnce = false,
   safeMode = false
@@ -167,9 +169,6 @@ export function createCdpManager({
           expression: `window.__ag_host_theme_mode = ${JSON.stringify(mode)}; if (typeof window.__ag_set_host_theme_mode === 'function') window.__ag_set_host_theme_mode(${JSON.stringify(mode)});`,
           returnByValue: false
         });
-        if (entry.updateNewDocScript) {
-          await entry.updateNewDocScript();
-        }
       } catch {}
     }
   }
@@ -177,7 +176,7 @@ export function createCdpManager({
   function attachTarget(target, endpoint) {
     const wsUrl = target.webSocketDebuggerUrl;
     if (!wsUrl) return Promise.resolve(false);
-    const isSwarmIframe = target.type === 'iframe' && String(target.url || '').startsWith('plugin://swarm--');
+    const isSwarmIframe = sharedIsAllowedOrigin(target.url, ['plugin://swarm--']);
 
     return new Promise((resolveAttach) => {
       let settled = false;
@@ -187,15 +186,18 @@ export function createCdpManager({
           resolveAttach(ok);
         }
       };
-      const attachTimeout = setTimeout(() => finishAttach(false), 3000);
+      const attachTimeout = setTimeout(() => finishAttach(false), 8000);
 
       try {
         const ws = new WebSocket(wsUrl);
         let msgId = 1;
         let activeCascadeIds = [];
         const pushedSessions = new Map();
-        let evalScriptId = null;
-        let hostConfirmed = isSwarmIframe;
+        const contexts = new Map();
+        let documentContext = null;
+        let rootFrameId = null;
+        let invalidated = false;
+        let hostConfirmed = false;
         let currentTargetUrl = target.url || '';
         const pendingCallbacks = new Map();
 
@@ -226,7 +228,11 @@ export function createCdpManager({
 
         const send = (method, params = {}) =>
           new Promise((resolve) => {
-            if (ws.readyState !== WebSocket.OPEN) return resolve(null);
+            if (invalidated || ws.readyState !== WebSocket.OPEN) return resolve(null);
+            if (method === 'Runtime.evaluate') {
+              if (!documentContext?.uniqueId) return resolve(null);
+              params = { ...params, uniqueContextId: documentContext.uniqueId };
+            }
             const id = msgId++;
             const timer = setTimeout(() => {
               pendingCallbacks.delete(id);
@@ -258,9 +264,7 @@ export function createCdpManager({
                 (window.electronNative && (
                   typeof window.electronNative.setTitleBarOverlay === 'function' ||
                   typeof window.electronNative.getZoomLevel === 'function'
-                )) ||
-                (typeof document !== 'undefined' && document.querySelector &&
-                  document.querySelector('link[href*="/jetbox.css"], body[data-agy-theme], body[data-newux-theme], [id="antigravity.agentSidePanelInputBox"]'))
+                ))
               );
               return isHost;
             })()`,
@@ -269,20 +273,16 @@ export function createCdpManager({
           return probe?.result?.result?.value === true;
         };
 
-        const updateNewDocScript = async () => {
-          if (!hostConfirmed) return;
-          const { activeConfig } = bundleCtrl.getState();
-          if (evalScriptId) {
-            await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: evalScriptId });
-            evalScriptId = null;
-          }
-          if (activeConfig.enabled) {
-            const addRes = await send('Page.addScriptToEvaluateOnNewDocument', { source: buildEffectiveScript() });
-            if (addRes?.result?.identifier) {
-              evalScriptId = addRes.result.identifier;
-            }
-          }
-        };
+        // Each attachment owns exactly one verified document, including across reloads.
+        function revokeDocument() {
+          if (invalidated) return;
+          invalidated = true;
+          hostConfirmed = false;
+          documentContext = null;
+          const entry = attachedTargets.get(target.id);
+          if (entry) entry.hostConfirmed = false;
+          ws.close();
+        }
 
         const inject = async () => {
           if (!hostConfirmed) return false;
@@ -410,11 +410,32 @@ export function createCdpManager({
 
         ws.addEventListener('open', async () => {
           await send('Page.enable');
+          const tree = await send('Page.getFrameTree');
+          const frame = tree?.result?.frameTree?.frame;
+          if (!frame || !sharedIsAllowedOrigin(frame.url, bundleCtrl.getState().activeConfig.allowedOrigins) ||
+              getTargetOriginKey(frame.url) !== getTargetOriginKey(currentTargetUrl)) {
+            revokeDocument();
+            return;
+          }
+          rootFrameId = frame.id;
+          if (!await verifyEndpoint(Number(new URL(wsUrl).port), frame.url)) {
+            skippedNonHostTargets.set(target.id, { origin: getTargetOriginKey(frame.url), retryAt: Date.now() + 15000 });
+            revokeDocument();
+            return;
+          }
+          if (invalidated) return;
           await send('Runtime.enable');
+          documentContext = [...contexts.values()].find(context =>
+            context.auxData?.isDefault && context.auxData.frameId === rootFrameId &&
+            getTargetOriginKey(context.origin) === getTargetOriginKey(frame.url));
+          if (invalidated || !documentContext?.uniqueId) {
+            revokeDocument();
+            return;
+          }
 
           const isHost = await verifyHostTarget();
-          if (!isHost) {
-            skippedNonHostTargets.set(target.id, { origin: getTargetOriginKey(currentTargetUrl) });
+          if (!isHost || invalidated) {
+            skippedNonHostTargets.set(target.id, { origin: getTargetOriginKey(currentTargetUrl), retryAt: Date.now() + 15000 });
             try {
               ws.close();
             } catch {}
@@ -430,18 +451,13 @@ export function createCdpManager({
             `[Daemon] Attached ${isSwarmIframe ? 'swarm iframe' : 'target'}: ${target.id} (${target.title || 'Untitled'}) [${endpoint.channel}]`
           );
           if (!isSwarmIframe) {
-            await send('Runtime.addBinding', { name: '__agRequestMetrics' });
-            await send('Runtime.addBinding', { name: '__agSyncHostThemeMode' });
-            await send('Runtime.addBinding', { name: '__agRequestPromptSuggestion' });
-            await send('Runtime.addBinding', { name: '__agSkillDexRequest' });
-            await send('Runtime.addBinding', { name: '__agWorktreeRequest' });
-            await send('Runtime.addBinding', { name: '__agForkRequest' });
-            await send('Runtime.addBinding', { name: '__agUpdateRequest' });
-            await send('Runtime.addBinding', { name: '__agExtensionRequest' });
-            await send('Runtime.addBinding', { name: '__agConfigRequest' });
-            await send('Runtime.addBinding', { name: '__agAssetRequest' });
+            const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
+              '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
+              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest'];
+            const added = await Promise.all(bindings.map(name =>
+              send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
+            if (added.some(result => !result || result.error)) { revokeDocument(); return; }
           }
-          await updateNewDocScript();
           const ok = await inject();
           if (!isSwarmIframe) {
             const modeRes = await send('Runtime.evaluate', {
@@ -468,6 +484,29 @@ export function createCdpManager({
               cb(msg);
               return;
             }
+            if (msg.method === 'Runtime.executionContextCreated') {
+              const context = msg.params.context;
+              if (context.auxData?.isDefault && context.auxData.frameId === rootFrameId) contexts.set(context.id, context);
+              return;
+            }
+            if (msg.method === 'Runtime.executionContextDestroyed') {
+              contexts.delete(msg.params.executionContextId);
+              if (documentContext?.id === msg.params.executionContextId) revokeDocument();
+              return;
+            }
+            if (msg.method === 'Runtime.executionContextsCleared') {
+              contexts.clear();
+              if (documentContext) revokeDocument();
+              return;
+            }
+            if (msg.method === 'Page.frameNavigated' && rootFrameId &&
+                (msg.params.frame.id === rootFrameId || !msg.params.frame.parentId)) {
+              revokeDocument();
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && (
+              invalidated || isSwarmIframe || !hostConfirmed || !documentContext ||
+              msg.params.executionContextId !== documentContext.id)) return;
             if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agRequestMetrics') {
               const nextIds = parseCascadeIdList(msg.params.payload);
               activeCascadeIds = nextIds;
@@ -681,10 +720,10 @@ export function createCdpManager({
               void (async () => {
                 let out;
                 try {
-                  if (!extId || disabledSet.has(extId) || !extensionEngines.has(extId)) {
+                  if (!extId || disabledSet.has(extId)) {
                     out = { ok: false, error: `Extension "${extId}" not available` };
                   } else {
-                    out = await extensionEngines.get(extId).handleRequest(req);
+                    out = await extensionEngines.handleRequest(extId, req);
                   }
                 } catch (err) {
                   out = { ok: false, error: err?.message || String(err || 'Extension error') };
@@ -859,7 +898,6 @@ export function createCdpManager({
             }
             if (!initialAttachDone) return;
             if (
-              msg.method === 'Page.frameNavigated' ||
               msg.method === 'Page.loadEventFired' ||
               msg.method === 'Page.domContentEventFired'
             ) {
@@ -882,8 +920,11 @@ export function createCdpManager({
           }
           for (const [, cb] of pendingCallbacks) cb(null);
           pendingCallbacks.clear();
-          attachedTargets.delete(target.id);
-          targetThemeModes.delete(target.id);
+          if (attachedTargets.get(target.id)?.ws === ws) {
+            attachedTargets.delete(target.id);
+            targetThemeModes.delete(target.id);
+            lastTargetDiscoveryMs = 0;
+          }
           finishAttach(false);
         };
         ws.addEventListener('close', closeHandler);
@@ -891,8 +932,8 @@ export function createCdpManager({
 
         attachedTargets.set(target.id, {
           ws,
+          revokeDocument,
           send,
-          updateNewDocScript,
           inject,
           checkAndInject,
           syncMetricsForSession,
@@ -901,6 +942,7 @@ export function createCdpManager({
           parentId: target.parentId || null,
           hostConfirmed,
           updateTargetUrl: (u) => {
+            if (u && getTargetOriginKey(u) !== getTargetOriginKey(currentTargetUrl)) revokeDocument();
             if (u) currentTargetUrl = u;
           }
         });
@@ -922,6 +964,7 @@ export function createCdpManager({
       if (syncTickCount % 24 === 1) trimDaemonLogsIfNeeded(runOnce);
       const bundleChanged = bundleCtrl.rebuildBundleIfNeeded();
       const { activeConfig } = bundleCtrl.getState();
+      await extensionEngines?.sync(activeConfig);
       if (promptSuggester && (!activeConfig.enabled || !activeConfig.modules.promptSuggestions)) {
         promptSuggester.stop?.();
       }
@@ -981,14 +1024,14 @@ export function createCdpManager({
           seenRawTargetIds.add(t.id);
           targetMetaMap.set(t.id, { type: t.type, parentId: t.parentId || null, channel: endpoint.channel });
           const skipped = skippedNonHostTargets.get(t.id);
-          if (skipped && (!sharedIsAllowedOrigin(t.url, activeConfig.allowedOrigins) || getTargetOriginKey(t.url) !== skipped.origin)) {
+          if (skipped && (Date.now() >= skipped.retryAt || !sharedIsAllowedOrigin(t.url, activeConfig.allowedOrigins) || getTargetOriginKey(t.url) !== skipped.origin)) {
             skippedNonHostTargets.delete(t.id);
           }
         }
 
         const pages = targets.filter(
           (t) =>
-            (t.type === 'page' || (t.type === 'iframe' && String(t.url || '').startsWith('plugin://swarm--'))) &&
+            (t.type === 'page' || (t.type === 'iframe' && sharedIsAllowedOrigin(t.url, ['plugin://swarm--']))) &&
             t.webSocketDebuggerUrl &&
             !String(t.url || '').startsWith('devtools://') &&
             sharedIsAllowedOrigin(t.url, activeConfig.allowedOrigins) &&
@@ -1017,9 +1060,6 @@ export function createCdpManager({
             entry.parentId = page.parentId || entry.parentId || null;
             entry.updateTargetUrl?.(page.url);
             if (entry.hostConfirmed) {
-              if (bundleChanged && entry.updateNewDocScript) {
-                await entry.updateNewDocScript();
-              }
               if (shouldHeartbeatCheck && entry.checkAndInject) await entry.checkAndInject();
               if (entry.syncMetricsForSession) await entry.syncMetricsForSession(bundleChanged);
             }
@@ -1045,7 +1085,7 @@ export function createCdpManager({
       for (const [id, entry] of attachedTargets.entries()) {
         if (!activeTargetIds.has(id)) {
           try {
-            entry.ws.close();
+            entry.revokeDocument();
           } catch {}
           attachedTargets.delete(id);
           targetThemeModes.delete(id);
@@ -1071,12 +1111,13 @@ export function createCdpManager({
   }
 
   function closeAll() {
+    void extensionEngines?.sync({ enabled: false });
     if (promptSuggester && typeof promptSuggester.stop === 'function') {
       promptSuggester.stop();
     }
     for (const [, entry] of attachedTargets.entries()) {
       try {
-        entry.ws.close();
+        entry.revokeDocument();
       } catch {}
     }
     attachedTargets.clear();

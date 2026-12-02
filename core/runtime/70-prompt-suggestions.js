@@ -202,10 +202,8 @@
         const text =
           payload && payload.ok && payload.suggestion ? String(payload.suggestion).trim() : '';
 
-        if (!transient) {
-          currentFingerprint = fp;
-          currentSuggestion = text;
-        }
+        currentFingerprint = fp;
+        currentSuggestion = transient ? '' : text;
 
         if (
           text &&
@@ -367,6 +365,9 @@
           }
         }
 
+        // Reserve even failed or timed-out automatic requests. A deliberate Tab can retry.
+        if (localCache.size >= 80) localCache.delete(localCache.keys().next().value);
+        localCache.set(turn.fingerprint, '');
         const ls = findLsClient();
         if (ls) {
           const lead = force

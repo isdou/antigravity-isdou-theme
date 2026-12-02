@@ -23,7 +23,7 @@ jobs:
           version=$(node -p "require('./package.json').version")
           test "$GITHUB_REF_NAME" = "v$version"
           npm run check
-          node --test tests/appearance-updates.test.mjs
+          node --test tests/*.test.mjs
           node install.mjs pack
           git diff --exit-code -- core/manifest.json
       - name: Publish release and appearance assets

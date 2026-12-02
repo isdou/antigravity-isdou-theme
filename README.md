@@ -21,7 +21,7 @@
 ## ⚡ 10 秒一行命令安装（无需手动解压）
 
 > 信任即可直接开箱使用；默认订阅正式版静默更新（样式修改零重启热生效），不想自动检查可加 `--no-auto-update`。  
-> **安全边界**：本工具仅通过本机 Chrome DevTools Protocol（CDP）在渲染层热注入 CSS/JS，**不修改 Antigravity 已签名的应用二进制**、不上传任何对话或凭据、可随时一行 `uninstall` 还原。
+> **安全边界**：主题通过本机 Chrome DevTools Protocol（CDP）加载，工作台由本地守护进程提供。Tab 提示词联想默认关闭。单独开启后，会把最近一条用户消息末尾最多 600 个字符和助手回复末尾最多 1,400 个字符提交给 Antigravity 模型，可能消耗账号配额。升级用户也需在设置中开启。
 
 **macOS / Linux（`curl` 自动检测或引导 Node `22.13+`，直拉校验安装）：**
 
@@ -64,6 +64,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs relaunch
 # 随时无损卸载还原原生英语界面（保留用户配置，不删项目）
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
+
+卸载会根据本次安装记录还原启动参数和 Linux 启动器。旧版遗留且无法确认归属的配置会保留，安装后自行修改的设置也会保留。
 
 </details>
 

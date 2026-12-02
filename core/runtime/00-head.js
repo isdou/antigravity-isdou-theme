@@ -23,7 +23,7 @@
       composerBar: true,
       i18n: true,
       metrics: true,
-      promptSuggestions: true,
+      promptSuggestions: false,
       projectHider: true,
       assetLibrary: true,
       skillDex: true,

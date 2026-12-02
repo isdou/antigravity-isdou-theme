@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { createExtensionRegistry } from '../core/daemon/extensions.mjs';
+
+test('disabled and paused backends never initialize, and active workers stop on disable or removal', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-extensions-'));
+  const ext = path.join(dir, 'demo');
+  fs.mkdirSync(ext);
+  const file = path.join(ext, 'daemon.mjs');
+  const marker = path.join(dir, 'started');
+  const version = n => `import fs from 'node:fs';
+    fs.appendFileSync(${JSON.stringify(marker)}, String(${n}));
+    export async function createExtension() {
+      return { handleRequest(value) { return value.wait ? new Promise(() => {}) : { version: ${n} }; } };
+    }`;
+  fs.writeFileSync(file, version(1));
+  const registry = createExtensionRegistry(dir);
+  t.after(async () => { await registry.sync({ enabled: false }); fs.rmSync(dir, { recursive: true, force: true }); });
+  await registry.sync({ enabled: false });
+  await registry.sync({ enabled: true, disabledExtensions: ['demo'] });
+  assert.equal(fs.existsSync(marker), false);
+  await assert.rejects(registry.handleRequest('demo', {}));
+  await registry.sync({ enabled: true });
+  assert.deepEqual(await registry.handleRequest('demo', {}), { version: 1 });
+  const stopped = assert.rejects(registry.handleRequest('demo', { wait: true }));
+  await registry.sync({ enabled: true, disabledExtensions: ['demo'] });
+  await stopped;
+  fs.writeFileSync(file, version(22));
+  await registry.sync({ enabled: true });
+  assert.deepEqual(await registry.handleRequest('demo', {}), { version: 22 });
+  fs.writeFileSync(file, version(333));
+  await registry.sync({ enabled: true });
+  assert.deepEqual(await registry.handleRequest('demo', {}), { version: 333 });
+  fs.unlinkSync(file);
+  await registry.sync({ enabled: true });
+  await assert.rejects(registry.handleRequest('demo', {}));
+  assert.equal(fs.readFileSync(marker, 'utf8'), '122333');
+});

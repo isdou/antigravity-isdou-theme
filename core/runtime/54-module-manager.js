@@ -272,7 +272,7 @@
           `<div class="mm-row">` +
           `<div class="mm-row-meta">` +
           `<span class="mm-icon-box">${svgIcon(iconName, 14)}</span>` +
-          `<span class="mm-row-text"><span class="mm-row-name">${esc(item.label)}</span>${kbdHtml}</span>` +
+          `<span class="mm-row-text"><span class="mm-row-name">${esc(item.label)}</span>${kbdHtml}${item.id === 'promptSuggestions' ? '<small>开启后会将最近一轮对话片段发送到 Antigravity 模型，并使用账号配额。</small>' : ''}</span>` +
           `</div>` +
           `<div class="mm-row-right">${extraCtrl}${renderSwitch(`data-mm-toggle="${esc(item.id)}"`, checked, item.label)}</div>` +
           `</div>`
@@ -413,7 +413,7 @@
           `<div class="mm-head-actions">` +
           `<div class="mm-master-pill"><span>总开关</span>${renderSwitch('data-mm-master="1"', masterEnabled, '扩展总开关')}</div>` +
           `<span class="mm-head-sep" aria-hidden="true"></span>` +
-          `<button type="button" class="mm-btn" data-mm-bulk="all" ${busy ? 'disabled' : ''}>全部开启</button>` +
+          `<button type="button" class="mm-btn" data-mm-bulk="all" title="提示词联想沿用单项设置" ${busy ? 'disabled' : ''}>开启常规模块</button>` +
           `<button type="button" class="mm-btn" data-mm-bulk="core" ${busy ? 'disabled' : ''}>仅留核心</button>` +
           (typeof window.__isdouThemeUpdater?.check === 'function'
             ? `<button type="button" class="mm-btn mm-btn-ghost" data-mm-check-update="1">${svgIcon('rotate', 13)}<span>检查更新</span></button>`
