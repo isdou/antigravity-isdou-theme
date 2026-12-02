@@ -168,6 +168,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs rollback
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
 
+Use the project menu to hide a sidebar folder. It stays hidden across restarts of the same client profile. The hidden count opens the list for individual or bulk restore. Preferences are kept in `state/hidden-projects.sqlite` under the theme installation, with existing entries imported from the current window on upgrade.
+
 ### Build From Source
 
 ```bash

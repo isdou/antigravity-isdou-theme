@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.5.6",
-  "programHash": "2ce67bcb9558132ad3ab141c42a2c9fd3caa1597e98b30ce30fc6020e6289fc8",
+  "programHash": "d3d93819d3a2568eee586ca34f7cbfa64e288cd6447570056a4844f588fe08d7",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -14,8 +14,8 @@
       "bytes": 44167
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "99843cfa8f5077c1db6155c54a684bf8e7600d1714f29fe6e09ca040ea67740b",
-      "bytes": 46874
+      "sha256": "8a51f6dd39e6f07cbcf84f4aa9ac67ec0e547219e942cb2efdb51aae43965b52",
+      "bytes": 48333
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "51e9a4212942252547594c3294a6cccba426d081b5934a69fab3068aa21370c1",
@@ -32,6 +32,10 @@
     "daemon/fork-lineage.mjs": {
       "sha256": "08e3ca38bc150c1e2d7c666937e93a0537f0221cb84a9c13ef07a4436b45b629",
       "bytes": 10740
+    },
+    "daemon/hidden-projects.mjs": {
+      "sha256": "c7568b377715db224106d1505062fb3cf7ab7760267fc8aeb13fc9d5de70d2ca",
+      "bytes": 3812
     },
     "daemon/host-endpoint.mjs": {
       "sha256": "60759032113ea54384af5ce2865ce511778734e2aaa5a76d3d20ced3e5a286e0",
@@ -90,8 +94,8 @@
       "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "edbcd3c8553c3e8d4475382dfd8923a2ab257dc27cc3600a3b4ef69367d2130d",
-      "bytes": 7807
+      "sha256": "d7d0376cb6518967a1d398b52da5c44d3d54a471c587687e9be00f78d7e19984",
+      "bytes": 7845
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
@@ -142,8 +146,8 @@
       "bytes": 54745
     },
     "runtime/55-project-hider.js": {
-      "sha256": "3e5ee2ebec5e20ec2a5e4b9122d0c4cc9a483a6977bd517af4a8e3643fb916de",
-      "bytes": 26506
+      "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
+      "bytes": 28492
     },
     "runtime/57-asset-library.js": {
       "sha256": "516e202c839b43042d0e28593a693b9ec6da494323585b8a10cfbc210c8a0a59",
@@ -178,8 +182,8 @@
       "bytes": 30379
     },
     "runtime/80-folder-drop.js": {
-      "sha256": "1efb0b8b0cc21bcbbf2e0bebbd594a3f842a7d6ca2569701bc7cb32f36cebae1",
-      "bytes": 15066
+      "sha256": "784ed3e5c7d566b0f7597b63dae0caf585b7c3b818ad029f8521c3f35d5ca57e",
+      "bytes": 15072
     },
     "runtime/85-quota-resume.js": {
       "sha256": "177d92004e4146d732fc1b917f275700e083f28a8adabe07ab1f98762e52c44b",

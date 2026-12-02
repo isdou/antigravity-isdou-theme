@@ -4,7 +4,7 @@
  * - 在每个项目行的「三个点」/ 右键菜单内注入「在列表中隐藏」选项（位于删除项目之前）
  * - 通过包装 core.projectManagementService.projectsStateProvider 复用原生过滤与虚拟列表重排，零空白占位间隙
  * - 当存在被隐藏项目时，在「项目管理」标题右侧显示紧凑徽badge「隐藏 N」，点击可随时单个恢复或全部恢复
- * - 隐藏关系仅持久化在本地 localStorage（isdou.hiddenProjectsV1），不修改服务端/项目文件
+ * - 隐藏记录由主题守护进程按客户端配置持久化，升级时导入当前窗口可读的旧记录
  */
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.projectHider !== false) {
     (() => {
@@ -18,7 +18,8 @@
       let pmsRef = null;
       let pspRef = null;
       let rppRef = null;
-      let rppEmitterRef = null;
+      let fallbackRaw = null;
+      let fallbackView = null;
       let lastRawArr = null;
       let lastHiddenSig = '';
       let lastMappedArr = null;
@@ -56,21 +57,66 @@
         }, 2600);
       }
 
-      function readHiddenMap() {
+      let hiddenMap = Object.create(null);
+      let revision = -1;
+      let sequence = 0;
+      let loading = false;
+      let loadWarningShown = false;
+      const pending = new Map();
+      let legacy = [];
+      try {
+        const old = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (old && typeof old === 'object') legacy = Object.values(old);
+      } catch {}
+
+      window.__ag_on_hidden_projects = (reqId, reply) => {
+        if (disposed) return;
+        const finish = pending.get(reqId);
+        if (reply?.ok && finish) legacy = [];
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return {};
-          const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-          return {};
+          if (reply?.ok && Number.isSafeInteger(reply.revision) && reply.revision > revision && Array.isArray(reply.items)) {
+            const next = Object.create(null);
+            for (const item of reply.items) next[item.id] = item;
+            hiddenMap = next;
+            revision = reply.revision;
+            triggerSidebarRefresh();
+            syncHiddenBadge();
+          }
+        } finally {
+          finish?.(reply);
         }
+      };
+
+      function requestHiddenProjects(action, fields = {}) {
+        if (typeof window.__agHiddenProjectsRequest !== 'function') {
+          return Promise.resolve({ ok: false, error: '主题守护进程未连接' });
+        }
+        return new Promise(resolve => {
+          const reqId = 'hp_' + Date.now() + '_' + ++sequence;
+          const finish = reply => {
+            clearTimeout(timer);
+            pending.delete(reqId);
+            resolve(reply);
+          };
+          const timer = setTimeout(() => finish({ ok: false, error: '保存状态未确认，请重试' }), 8000);
+          pending.set(reqId, finish);
+          try { window.__agHiddenProjectsRequest(JSON.stringify({ reqId, action, ...fields, ...(legacy.length ? { legacy } : {}) })); }
+          catch { finish({ ok: false, error: '主题守护进程未连接' }); }
+        });
       }
 
-      function writeHiddenMap(map) {
+      async function loadHiddenProjects() {
+        if (loading || disposed) return;
+        loading = true;
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-        } catch {}
+          const reply = await requestHiddenProjects('load');
+          if (reply?.ok) loadWarningShown = false;
+          else if (!disposed && !loadWarningShown) {
+            loadWarningShown = true;
+            showToast('隐藏清单暂未载入，请检查主题守护进程。', 'warn');
+          }
+        }
+        finally { loading = false; }
       }
 
       function getHiddenSig(map) {
@@ -156,15 +202,10 @@
 
       function getRppEmitter(rpp) {
         if (!rpp || typeof rpp !== 'object') return null;
-        if (rppEmitterRef && typeof rppEmitterRef.fire === 'function') return rppEmitterRef;
         const emitterKey = Object.keys(rpp).find(
           (k) => k.endsWith('__onDidChange') && typeof rpp[k]?.fire === 'function'
         );
-        if (emitterKey) {
-          rppEmitterRef = rpp[emitterKey];
-          return rppEmitterRef;
-        }
-        return null;
+        return emitterKey ? rpp[emitterKey] : null;
       }
 
       function ensureProjectsProviderPatched() {
@@ -182,7 +223,7 @@
           const origGetState = psp.getState.bind(psp);
           psp.__isdouOrigGetState = origGetState;
           psp.__isdouPatched = true;
-          psp.getState = () => applyHiddenToArray(origGetState(), readHiddenMap());
+          psp.getState = () => applyHiddenToArray(origGetState(), hiddenMap);
         }
 
         // Antigravity 的 yl/Al hook 更新依赖 richProjectsProvider -> Fh emitter 推送的新数组，
@@ -196,13 +237,15 @@
           }
           rpp.__isdouPatched = true;
           rpp.setState = (nextRawMap) => {
-            const raw = nextRawMap instanceof Map ? nextRawMap : rpp.getState();
-            const hiddenMap = readHiddenMap();
+            const current = nextRawMap instanceof Map ? nextRawMap : rpp.getState();
+            const raw = current === fallbackView ? fallbackRaw : current;
             if (rpp.__isdouOrigFire) {
               rpp.state = raw;
               rpp.__isdouOrigFire(applyHiddenToMap(raw, hiddenMap));
             } else {
-              origSetState(applyHiddenToMap(raw, hiddenMap));
+              fallbackRaw = raw;
+              fallbackView = applyHiddenToMap(raw, hiddenMap);
+              origSetState(fallbackView);
             }
           };
         }
@@ -214,8 +257,9 @@
           pms.__isdouUpdatePatched = true;
           pms.updateProject = (proj, files) => {
             if (proj && proj.id && proj.archived === true) {
-              const hiddenMap = readHiddenMap();
-              const realProj = rpp?.getState?.()?.get?.(proj.id)?.project;
+              const current = pms.richProjectsProvider?.getState?.();
+              const raw = current === fallbackView ? fallbackRaw : current;
+              const realProj = raw?.get?.(proj.id)?.project;
               if (hiddenMap[proj.id] && (!realProj || !realProj.archived)) {
                 proj = { ...proj, archived: false };
               }
@@ -237,10 +281,11 @@
         const rpp = pms.richProjectsProvider;
         if (rpp && typeof rpp.getState === 'function') {
           try {
-            const cur = rpp.getState();
+            const current = rpp.getState();
+            const cur = current === fallbackView ? fallbackRaw : current;
             if (cur instanceof Map) {
               if (rpp.__isdouOrigFire) {
-                rpp.__isdouOrigFire(applyHiddenToMap(cur, readHiddenMap()));
+                rpp.__isdouOrigFire(applyHiddenToMap(cur, hiddenMap));
               } else if (typeof rpp.setState === 'function') {
                 rpp.setState(new Map(cur));
               }
@@ -250,7 +295,6 @@
       }
 
       function getHiddenList() {
-        const hiddenMap = readHiddenMap();
         const entries = Object.values(hiddenMap).filter((x) => x && x.id);
         if (entries.length === 0) return [];
         const pms = findProjectManagementService();
@@ -267,55 +311,32 @@
           .sort((a, b) => (b.hiddenAt || 0) - (a.hiddenAt || 0));
       }
 
+      async function changeHiddenProjects(action, fields, success) {
+        const reply = await requestHiddenProjects(action, fields);
+        if (disposed) return false;
+        if (!reply?.ok) {
+          showToast('隐藏清单未确认更新：' + (reply?.error || '请重试'), 'warn');
+          return false;
+        }
+        showToast(success, 'ok');
+        return true;
+      }
+
       function hideProject(projectId, projectName = '') {
         if (!projectId) return false;
-        const map = readHiddenMap();
-        if (map[projectId]) {
-          ensureProjectsProviderPatched();
-          triggerSidebarRefresh();
-          syncHiddenBadge();
-          return true;
-        }
-        map[projectId] = {
-          id: projectId,
-          name: projectName || projectId,
-          hiddenAt: Date.now()
-        };
-        writeHiddenMap(map);
-        ensureProjectsProviderPatched();
-        triggerSidebarRefresh();
-        syncHiddenBadge();
-        showToast(`已隐藏文件夹 · ${projectName || projectId}（点“隐藏”可随时恢复）`, 'info');
-        return true;
+        return changeHiddenProjects('hide', { id: projectId, name: projectName || projectId },
+          `已隐藏文件夹 · ${projectName || projectId}（点“隐藏”可随时恢复）`);
       }
 
       function unhideProject(projectId) {
-        if (!projectId) return false;
-        const map = readHiddenMap();
-        if (!Object.prototype.hasOwnProperty.call(map, projectId)) return false;
-        const name = map[projectId]?.name || projectId;
-        delete map[projectId];
-        writeHiddenMap(map);
-        ensureProjectsProviderPatched();
-        triggerSidebarRefresh();
-        syncHiddenBadge();
-        if (popoverOpen) {
-          if (getHiddenList().length === 0) closePopover();
-          else renderPopover();
-        }
-        showToast(`已恢复显示 · ${name}`, 'ok');
-        return true;
+        if (!projectId || (revision >= 0 && !hiddenMap[projectId])) return false;
+        return changeHiddenProjects('restore', { id: projectId }, `已恢复显示 · ${hiddenMap[projectId]?.name || projectId}`);
       }
 
       function unhideAllProjects() {
-        const list = getHiddenList();
-        if (list.length === 0) return;
-        writeHiddenMap({});
-        ensureProjectsProviderPatched();
-        triggerSidebarRefresh();
-        closePopover();
-        syncHiddenBadge();
-        showToast(`已恢复全部 ${list.length} 个隐藏文件夹`, 'ok');
+        const count = getHiddenList().length;
+        if (!count) return false;
+        return changeHiddenProjects('restoreAll', {}, `已恢复全部 ${count} 个隐藏文件夹`);
       }
 
       function resolveProjectFromContainer(containerEl) {
@@ -495,7 +516,10 @@
           }
           html += `</div>`;
         }
-        pop.innerHTML = html;
+        if (pop.__isdouListHtml !== html) {
+          pop.innerHTML = html;
+          pop.__isdouListHtml = html;
+        }
       }
 
       function openPopover(anchorEl) {
@@ -570,8 +594,10 @@
         if (disposed || syncTimer) return;
         syncTimer = setTimeout(() => {
           syncTimer = 0;
-          const patchedNow =
-            (!pspRef?.__isdouPatched || !rppRef?.__isdouPatched) && ensureProjectsProviderPatched();
+          const service = findProjectManagementService();
+          const patchedNow = service && (service.projectsStateProvider !== pspRef ||
+            service.richProjectsProvider !== rppRef || !pspRef?.__isdouPatched || !rppRef?.__isdouPatched) &&
+            ensureProjectsProviderPatched();
           if (patchedNow && getHiddenList().length > 0) {
             triggerSidebarRefresh();
           }
@@ -629,6 +655,9 @@
       }
       syncHiddenBadge();
 
+      void loadHiddenProjects();
+      window.addEventListener('focus', loadHiddenProjects);
+
       window.__isdouHiddenProjects = {
         hideProject,
         unhideProject,
@@ -639,6 +668,9 @@
 
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
+        window.removeEventListener('focus', loadHiddenProjects);
+        delete window.__ag_on_hidden_projects;
+        for (const finish of pending.values()) finish({ ok: false });
         document.removeEventListener('pointerdown', onCaptureMenuTrigger, true);
         document.removeEventListener('contextmenu', onCaptureMenuTrigger, true);
         document.removeEventListener('pointerdown', onDocPointerDown, true);
@@ -673,13 +705,8 @@
             delete rppRef.__isdouOrigSetState;
             delete rppRef.__isdouOrigFire;
             delete rppRef.__isdouPatched;
-            if (origFire && raw instanceof Map) {
-              origFire(raw);
-            }
-          } catch {}
-        } else if (pspRef) {
-          try {
-            triggerSidebarRefresh();
+            if (origFire && raw instanceof Map) origFire(raw);
+            else if (fallbackView && raw === fallbackView) rppRef.setState(fallbackRaw);
           } catch {}
         }
         if (window.__isdouHiddenProjects) {

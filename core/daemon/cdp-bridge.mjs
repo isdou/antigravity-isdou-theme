@@ -13,6 +13,7 @@ import {
 } from '../shared.mjs';
 import { ROOT_DIR, USER_DIR } from './paths.mjs';
 import { applyModuleConfigAction } from './module-config.mjs';
+import { applyHiddenProjectsAction, hiddenProjectsProfile } from './hidden-projects.mjs';
 import { ownsWorkbenchEndpoint } from './host-endpoint.mjs';
 import { createCdpRelaunchController } from './cdp-relaunch.mjs';
 import {
@@ -177,6 +178,7 @@ export function createCdpManager({
     const wsUrl = target.webSocketDebuggerUrl;
     if (!wsUrl) return Promise.resolve(false);
     const isSwarmIframe = sharedIsAllowedOrigin(target.url, ['plugin://swarm--']);
+    const projectProfile = hiddenProjectsProfile(endpoint);
 
     return new Promise((resolveAttach) => {
       let settled = false;
@@ -453,7 +455,7 @@ export function createCdpManager({
           if (!isSwarmIframe) {
             const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
               '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
-              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest'];
+              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agHiddenProjectsRequest'];
             const added = await Promise.all(bindings.map(name =>
               send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
             if (added.some(result => !result || result.error)) { revokeDocument(); return; }
@@ -507,6 +509,29 @@ export function createCdpManager({
             if (msg.method === 'Runtime.bindingCalled' && (
               invalidated || isSwarmIframe || !hostConfirmed || !documentContext ||
               msg.params.executionContextId !== documentContext.id)) return;
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agHiddenProjectsRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (!activeConfig.enabled || activeConfig.modules.projectHider === false) return;
+              let reqId = null;
+              let changed = false;
+              let snapshot;
+              try {
+                const req = JSON.parse(msg.params.payload);
+                reqId = String(req.reqId);
+                ({ changed, snapshot } = applyHiddenProjectsAction(ROOT_DIR, projectProfile, req));
+              } catch (error) {
+                snapshot = { ok: false, error: error.message };
+              }
+              for (const entry of attachedTargets.values()) {
+                if (!entry.hostConfirmed || entry.isSwarmIframe || entry.projectProfile !== projectProfile) continue;
+                const sender = entry.ws === ws;
+                if (!sender && !changed) continue;
+                void entry.send('Runtime.evaluate', {
+                  expression: `window.__ag_on_hidden_projects?.(${JSON.stringify(sender ? reqId : null)},${JSON.stringify(snapshot)})`
+                }).catch(() => {});
+              }
+              return;
+            }
             if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agRequestMetrics') {
               const nextIds = parseCascadeIdList(msg.params.payload);
               activeCascadeIds = nextIds;
@@ -938,6 +963,7 @@ export function createCdpManager({
           checkAndInject,
           syncMetricsForSession,
           endpoint,
+          projectProfile,
           isSwarmIframe,
           parentId: target.parentId || null,
           hostConfirmed,

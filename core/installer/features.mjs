@@ -17,6 +17,7 @@ export const BASE_SPARSE_PATHS = Object.freeze([
   '/core/installer',
   '/core/daemon/paths.mjs',
   '/core/daemon/module-config.mjs',
+  '/core/daemon/hidden-projects.mjs',
   '/core/daemon/extensions.mjs',
   '/core/daemon/extension-worker.mjs',
   '/core/daemon/cdp-bridge.mjs',
