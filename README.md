@@ -13,7 +13,7 @@
   <a href="README.md"><strong>简体中文</strong></a> ·
   <a href="README.en.md">English</a> ·
   <a href="https://isdou.github.io/antigravity-isdou-theme/"><strong>在线对比预览站</strong></a> ·
-  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">最新正式版 v0.5.6</a>
+  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">最新正式版 v0.6.0</a>
 </p>
 
 ---
