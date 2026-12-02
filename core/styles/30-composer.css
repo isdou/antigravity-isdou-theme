@@ -295,12 +295,13 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
 
 /* ----------------------------------------------------------------------------
  * 4. 关联弹出菜单（模型选择列表 / 权限菜单 / 上下文菜单）统一 Linear 质感
+ *    仅匹配非空容器，避免 Lexical 常驻空 div[role="listbox"] 被边框撑成 2x2 可见点
  * ---------------------------------------------------------------------------- */
-[role="menu"],
-[role="listbox"],
-[data-select-popup],
-[data-radix-menu-content],
-.agy-overlay {
+[role="menu"]:not(:empty),
+[role="listbox"]:not(:empty),
+[data-select-popup]:not(:empty),
+[data-radix-menu-content]:not(:empty),
+.agy-overlay:not(:empty) {
   border-radius: var(--isdou-radius-md) !important;
   border: 1px solid var(--isdou-code-border) !important;
   background-color: var(--isdou-composer-card) !important;
