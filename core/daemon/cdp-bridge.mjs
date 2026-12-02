@@ -117,6 +117,7 @@ export function createCdpManager({
   worktreeCleanerEngine = null,
   forkLineageEngine = null,
   assetLibraryEngine = null,
+  projectBoardEngine = null,
   extensionEngines = null,
   hasSqlite,
   runOnce = false,
@@ -440,6 +441,7 @@ export function createCdpManager({
             await send('Runtime.addBinding', { name: '__agExtensionRequest' });
             await send('Runtime.addBinding', { name: '__agConfigRequest' });
             await send('Runtime.addBinding', { name: '__agAssetRequest' });
+            await send('Runtime.addBinding', { name: '__agProjectBoardRequest' });
           }
           await updateNewDocScript();
           const ok = await inject();
@@ -812,13 +814,26 @@ export function createCdpManager({
             }
             if (
               msg.method === 'Runtime.bindingCalled' &&
-              (msg.params?.name === '__agConfigRequest' || msg.params?.name === '__agAssetRequest')
+              (msg.params?.name === '__agConfigRequest' ||
+                msg.params?.name === '__agAssetRequest' ||
+                msg.params?.name === '__agProjectBoardRequest')
             ) {
               const bindingName = msg.params.name;
               const { activeConfig } = bundleCtrl.getState();
               if (isSwarmIframe || !hostConfirmed) return;
               const isConfig = bindingName === '__agConfigRequest';
-              if (!isConfig && (!assetLibraryEngine || !activeConfig.enabled || activeConfig.modules.assetLibrary === false)) {
+              const isProjectBoard = bindingName === '__agProjectBoardRequest';
+              if (
+                !isConfig &&
+                !isProjectBoard &&
+                (!assetLibraryEngine || !activeConfig.enabled || activeConfig.modules.assetLibrary === false)
+              ) {
+                return;
+              }
+              if (
+                isProjectBoard &&
+                (!projectBoardEngine || !activeConfig.enabled || activeConfig.modules.projectBoard === false)
+              ) {
                 return;
               }
               let req = {};
@@ -826,7 +841,11 @@ export function createCdpManager({
                 req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
               } catch {}
               const reqId = String(req?.reqId || '');
-              const callbackName = isConfig ? 'window.__ag_on_config_response' : 'window.__ag_on_asset_response';
+              const callbackName = isConfig
+                ? 'window.__ag_on_config_response'
+                : isProjectBoard
+                  ? 'window.__ag_on_project_board_response'
+                  : 'window.__ag_on_asset_response';
               void (async () => {
                 let out;
                 try {
@@ -837,6 +856,8 @@ export function createCdpManager({
                       // 交由 sync() 统一触发 rebuildBundleIfNeeded，避免提前消费 bundleChanged 信号
                       void sync();
                     }
+                  } else if (isProjectBoard) {
+                    out = await projectBoardEngine.handleRequest(req);
                   } else {
                     out = await assetLibraryEngine.handleRequest(req);
                   }

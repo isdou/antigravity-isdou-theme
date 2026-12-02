@@ -2,3 +2,5 @@
 /docs/promo/
 /promo-video/
 /workers/
+node_modules/
+.DS_Store

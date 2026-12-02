@@ -39,6 +39,7 @@ const skillDexMod = await loadOptionalModule('daemon/skilldex.mjs');
 const worktreeCleanerMod = await loadOptionalModule('daemon/worktree-cleaner.mjs');
 const forkLineageMod = await loadOptionalModule('daemon/fork-lineage.mjs');
 const assetLibraryMod = await loadOptionalModule('daemon/asset-library.mjs');
+const projectBoardMod = await loadOptionalModule('daemon/project-board.mjs');
 
 const parseProto = protoMod?.parseProto || null;
 const parseGenMetadataRow = protoMod?.parseGenMetadataRow || null;
@@ -94,6 +95,9 @@ const assetLibraryEngine = assetLibraryMod
       getConfig: () => bundleCtrl.getState().activeConfig
     })
   : null;
+const projectBoardEngine = projectBoardMod
+  ? projectBoardMod.createThemeProjectBoardEngine()
+  : null;
 
 // 自动加载 user/extensions/<ext-id>/daemon.mjs 第三方/个人扩展后端（带禁用列表过滤）
 const extensionEngines = new Map();
@@ -125,6 +129,7 @@ const cdpManager = createCdpManager({
   worktreeCleanerEngine,
   forkLineageEngine,
   assetLibraryEngine,
+  projectBoardEngine,
   extensionEngines,
   hasSqlite: () => Boolean(DatabaseSync && sqliteMetricsMod),
   runOnce: cliOpts.runOnce,
