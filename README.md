@@ -44,7 +44,7 @@ brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme instal
 **npx（已安装 Node.js `>= 22.13.0` 时一行直装）：**
 
 ```bash
-npx -y github:isdou/antigravity-isdou-theme install --auto-update
+npx -y antigravity-isdou-theme install --auto-update
 ```
 
 <details>
