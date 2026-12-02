@@ -60,8 +60,23 @@ export function parsePosixEtimeSeconds(raw) {
 
 export function isAllowedOrigin(urlStr, allowedOrigins = DEFAULT_ALLOWED_ORIGINS) {
   if (!urlStr || typeof urlStr !== 'string') return false;
+  let url;
+  try { url = new URL(urlStr); } catch { return false; }
+  if (url.username || url.password || !url.hostname) return false;
   const origins = Array.isArray(allowedOrigins) ? allowedOrigins : DEFAULT_ALLOWED_ORIGINS;
-  return origins.some((prefix) => urlStr.startsWith(prefix));
+  return origins.some(rule => {
+    if (rule === 'vscode-file://') return url.protocol === 'vscode-file:' && url.host === 'vscode-app';
+    if (rule === 'plugin://swarm--') return url.protocol === 'plugin:' && /^swarm--[a-z0-9-]+$/i.test(url.host);
+    try {
+      const allowed = new URL(rule);
+      if (allowed.username || allowed.password || url.protocol !== allowed.protocol || url.hostname !== allowed.hostname) return false;
+      // The built-in HTTP(S) workbench uses an ephemeral loopback port.
+      const dynamicLoopback = DEFAULT_ALLOWED_ORIGINS.includes(rule);
+      if (!dynamicLoopback && url.port !== allowed.port) return false;
+      const prefix = allowed.pathname.replace(/\/$/, '');
+      return !prefix || url.pathname === prefix || url.pathname.startsWith(prefix + '/');
+    } catch { return false; }
+  });
 }
 
 export function readPortFromFile(portFile) {
@@ -82,7 +97,14 @@ export function fetchTargetsFromPort(port, timeoutMs = 450) {
       res.on('data', (c) => (data += c));
       res.on('end', () => {
         try {
-          resolve(JSON.parse(data));
+          const targets = JSON.parse(data);
+          resolve(Array.isArray(targets) ? targets.filter(target => {
+            try {
+              const ws = new URL(target.webSocketDebuggerUrl);
+              return ws.protocol === 'ws:' && ['127.0.0.1', 'localhost', '[::1]'].includes(ws.hostname) &&
+                Number(ws.port || 80) === port && !ws.username && !ws.password;
+            } catch { return false; }
+          }) : []);
         } catch {
           resolve([]);
         }
@@ -125,6 +147,8 @@ export function inspectJsoncRootObject(raw, targetProp = 'remote-debugging-port'
   let hasTopProps = false;
   let hasRemoteDebuggingPort = false;
   let targetIntValue = null;
+  let targetRange = null;
+  let precedingComma = -1;
 
   while (i < len) {
     const ch = raw[i];
@@ -142,6 +166,7 @@ export function inspectJsoncRootObject(raw, targetProp = 'remote-debugging-port'
       continue;
     }
     if (ch === '"') {
+      const keyStart = i;
       i++;
       let val = '';
       while (i < len) {
@@ -168,6 +193,11 @@ export function inspectJsoncRootObject(raw, targetProp = 'remote-debugging-port'
               const parsed = parseInt(numMatch[1], 10);
               if (Number.isFinite(parsed) && parsed > 0) {
                 targetIntValue = parsed;
+                const end = vStart + numMatch[0].length;
+                const nextToken = skipJsoncTrivia(raw, end);
+                if (raw[nextToken] === ',' || raw[nextToken] === '}') {
+                  targetRange = { start: keyStart, end, comma: raw[nextToken] === ',' ? nextToken : precedingComma };
+                }
               }
             }
           }
@@ -176,17 +206,18 @@ export function inspectJsoncRootObject(raw, targetProp = 'remote-debugging-port'
       continue;
     }
 
-    if (ch === '{') {
-      if (depth === 0 && openBraceIdx === -1) {
+    if (ch === '{' || ch === '[') {
+      if (ch === '{' && depth === 0 && openBraceIdx === -1) {
         openBraceIdx = i;
       }
       depth++;
-    } else if (ch === '}') {
+    } else if (ch === '}' || ch === ']') {
       depth--;
       if (depth === 0 && openBraceIdx !== -1 && closeBraceIdx === -1) {
         closeBraceIdx = i;
       }
     } else if (depth === 1 && openBraceIdx !== -1 && closeBraceIdx === -1 && !/\s/.test(ch)) {
+      if (ch === ',') precedingComma = i;
       hasTopProps = true;
     }
     i++;
@@ -197,7 +228,8 @@ export function inspectJsoncRootObject(raw, targetProp = 'remote-debugging-port'
     closeBraceIdx,
     hasTopProps,
     hasRemoteDebuggingPort,
-    targetIntValue
+    targetIntValue,
+    targetRange
   };
 }
 
@@ -288,7 +320,7 @@ export const BUILTIN_MODULES_CATALOG = Object.freeze([
 ]);
 
 export const DEFAULT_MODULES = Object.freeze(
-  Object.fromEntries(BUILTIN_MODULES_CATALOG.map((item) => [item.id, true]))
+  Object.fromEntries(BUILTIN_MODULES_CATALOG.map((item) => [item.id, item.id !== 'promptSuggestions']))
 );
 
 export const KNOWN_MODULE_KEYS = Object.freeze(BUILTIN_MODULES_CATALOG.map((item) => item.id));
@@ -308,9 +340,11 @@ export function normalizeModulesConfig(userCfg = {}, extraOverrides = {}) {
     } else if (typeof rawModules[key] === 'boolean') {
       normalized[key] = rawModules[key];
     } else {
-      normalized[key] = true;
+      normalized[key] = DEFAULT_MODULES[key];
     }
   }
+  // Prior installations shipped promptSuggestions=true without an explicit choice.
+  normalized.promptSuggestions = normalized.promptSuggestions && userCfg.promptSuggestionsOptIn === true;
   return normalized;
 }
 

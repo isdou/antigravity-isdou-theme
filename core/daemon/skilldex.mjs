@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { moveToTrash } from './trash.mjs';
 
 const HOME = os.homedir();
 const USAGE_CACHE_TTL_MS = 60_000;
@@ -476,20 +477,45 @@ function moveSafely(srcPath, destDir) {
   return dst;
 }
 
-function removeEntrySafely(folderPath) {
+// Only duplicate-name groups need to compare bundled scripts, assets and link targets.
+function skillTreeHash(root) {
+  const hash = crypto.createHash('sha256');
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  function visit(dir, relative = '') {
+    for (const name of fs.readdirSync(dir).sort()) {
+      const file = path.join(dir, name);
+      const key = relative + '/' + name;
+      const stat = fs.lstatSync(file);
+      const header = [key, stat.mode];
+      if (stat.isSymbolicLink()) header.push(fs.readlinkSync(file), fs.realpathSync(file));
+      else if (stat.isFile()) header.push(stat.size);
+      else if (!stat.isDirectory()) throw new Error('Unsupported skill entry');
+      hash.update(JSON.stringify(header) + '\0');
+      if (stat.isDirectory()) visit(file, key);
+      if (stat.isFile()) {
+        const fd = fs.openSync(file, 'r');
+        try {
+          let count;
+          while ((count = fs.readSync(fd, buffer)) > 0) hash.update(buffer.subarray(0, count));
+        } finally { fs.closeSync(fd); }
+      }
+    }
+  }
+  try {
+    visit(root);
+    return hash.digest('hex');
+  } catch { return null; }
+}
+
+async function removeEntrySafely(folderPath) {
   const lst = fs.lstatSync(folderPath, { throwIfNoEntry: false });
   if (!lst) return { removed: false };
   if (lst.isSymbolicLink()) {
     fs.unlinkSync(folderPath);
     return { removed: true, wasSymlink: true };
   }
-  if (process.platform === 'darwin') {
-    const trashDir = path.join(HOME, '.Trash');
-    moveSafely(folderPath, trashDir);
-    return { removed: true, wasSymlink: false, trashed: true };
-  }
-  fs.rmSync(folderPath, { recursive: true, force: true });
-  return { removed: true, wasSymlink: false };
+  await moveToTrash(folderPath);
+  return { removed: true, wasSymlink: false, trashed: true };
 }
 
 function openExternalPath(targetPath, reveal = false) {
@@ -658,10 +684,13 @@ export function createSkillDexEngine() {
     const duplicates = [];
     for (const [key, entries] of byName.entries()) {
       if (entries.length <= 1) continue;
-      const sameHash = new Set(entries.map((e) => e.contentHash)).size === 1;
+      const sameGuide = entries.every(e => e.contentHash === entries[0].contentHash);
+      const hashes = sameGuide ? entries.map(e => skillTreeHash(e.folderPath)) : [];
+      const sameHash = sameGuide && hashes.every(h => h && h === hashes[0]);
       duplicates.push({
         id: key,
         name: entries[0].dirName,
+        canDeduplicate: sameHash,
         reason: sameHash ? '内容完全一致的重复副本' : '同名技能在不同目录冲突',
         entries: entries.map((e) => ({
           id: e.id,
@@ -803,19 +832,32 @@ export function createSkillDexEngine() {
       if (action === 'remove') {
         const fp = path.resolve(String(req.folderPath || ''));
         if (!isManagedSkillPath(fp)) throw new Error('不允许移除非受管路径');
-        const res = removeEntrySafely(fp);
+        const res = await removeEntrySafely(fp);
         return { ok: true, ...res, snapshot: buildSnapshot() };
       }
       if (action === 'resolveDuplicate') {
         const snap = buildSnapshot();
         const group = snap.duplicates.find((g) => g.id === req.groupId);
         if (!group) return { ok: true, removed: 0, snapshot: snap };
+        if (!group.canDeduplicate) throw new Error('目录内容不同或无法完整比较，请手动选择要保留的技能。');
+        const linkedTargets = snap.activeSkills.filter(s => s.isSymlink).map(s => fs.realpathSync(s.folderPath));
         const prio = (src) => (src === 'AGY Plugin' ? 30 : src === 'Shared' ? 20 : 10);
-        const sorted = [...group.entries].sort((a, b) => prio(b.source) - prio(a.source));
+        const sorted = [...group.entries].sort((a, b) =>
+          Number(a.canArchive) - Number(b.canArchive) || Number(a.isSymlink) - Number(b.isSymlink) || prio(b.source) - prio(a.source));
+        const entryPath = item => path.join(fs.realpathSync(path.dirname(item.folderPath)), path.basename(item.folderPath));
+        const seenEntries = new Set([entryPath(sorted[0])]);
+        const keptRoot = fs.realpathSync(sorted[0].folderPath);
         let removed = 0;
         for (const item of sorted.slice(1)) {
+          const key = entryPath(item);
+          if (seenEntries.has(key)) continue;
+          seenEntries.add(key);
           if (item.canArchive && isManagedSkillPath(item.folderPath)) {
-            removeEntrySafely(item.folderPath);
+            const real = fs.realpathSync(item.folderPath);
+            if (!item.isSymlink && (real === keptRoot || linkedTargets.some(link => link === real || link.startsWith(real + path.sep)))) continue;
+            const original = skillTreeHash(sorted[0].folderPath);
+            if (!original || skillTreeHash(item.folderPath) !== original) throw new Error('技能内容已变化，请刷新后再试。');
+            moveSafely(item.folderPath, path.join(path.dirname(path.dirname(item.folderPath)), 'skills-archive'));
             removed++;
           }
         }

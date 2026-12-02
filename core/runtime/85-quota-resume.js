@@ -255,128 +255,77 @@
         return !(editor?.textContent || '').replace(/[\u200B-\u200D\uFEFF\n\r]/g, '').trim();
       }
 
-      async function insertAndSendPrompt(ctx, text) {
-        const editor =
-          ctx?.inputBoxRef?.current?.lexicalRef?.current?.getRootElement?.() ||
+      function resumeEditor(ctx) {
+        return ctx?.inputBoxRef?.current?.lexicalRef?.current?.getRootElement?.() ||
           document.querySelector('.surface-composer [data-lexical-editor="true"], .surface-composer [contenteditable="true"]');
+      }
+
+      function hasDraftAttachment(editor) {
+        const composer = editor.closest('.surface-composer');
+        return Boolean(editor.querySelector('[contenteditable="false"], img, [data-lexical-decorator]') ||
+          composer?.querySelector('[data-testid*="attachment-chip"], [data-testid*="remove-attachment"]') ||
+          Array.from(composer?.querySelectorAll('input[type="file"]') || []).some(input => input.files?.length));
+      }
+
+      async function insertAndSendPrompt(ctx, text, cid) {
+        const editor = resumeEditor(ctx);
         if (!editor) return false;
+        const stillCurrent = () => {
+          const snap = getSnapshot();
+          return snap.cid === cid && snap.isIdle && resumeEditor(snap.ctx) === editor && !hasDraftAttachment(editor);
+        };
+        const canInsert = () => stillCurrent() && isEditorTextEmpty(editor);
+        if (!canInsert()) return false;
 
         editor.focus();
-        if (isEditorTextEmpty(editor)) {
-          const lex = editor.__lexicalEditor || ctx?.inputBoxRef?.current?.lexicalRef?.current;
-          let insertCmd = null;
-          try {
-            if (lex?._commands && typeof lex._commands.keys === 'function') {
-              for (const k of lex._commands.keys()) {
-                if (k && k.type === 'CONTROLLED_TEXT_INSERTION_COMMAND') {
-                  insertCmd = k;
-                  break;
-                }
-              }
-            }
-          } catch {}
+        const lex = editor.__lexicalEditor || ctx?.inputBoxRef?.current?.lexicalRef?.current;
+        const command = Array.from(lex?._commands?.keys?.() || []).find(k => k.type === 'CONTROLLED_TEXT_INSERTION_COMMAND');
+        if (command && canInsert()) lex.dispatchCommand(command, text);
+        await new Promise(r => requestAnimationFrame(r));
 
-          if (lex && typeof lex.dispatchCommand === 'function' && insertCmd) {
-            try {
-              lex.focus?.(undefined, { defaultSelection: 'rootEnd' });
-            } catch {}
-            await new Promise((r) => requestAnimationFrame(r));
-            if (isEditorTextEmpty(editor)) {
-              try {
-                lex.dispatchCommand(insertCmd, text);
-              } catch {}
-              await new Promise((r) => setTimeout(r, 40));
-            }
+        if (canInsert()) {
+          // Keep the selection in this editor when Lexical has no registered insertion command.
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          range.collapse(false);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          const insert = new InputEvent('beforeinput', { inputType: 'insertText', data: text, bubbles: true, cancelable: true });
+          editor.dispatchEvent(insert);
+          await new Promise(r => requestAnimationFrame(r));
+          if (canInsert() && !insert.defaultPrevented) {
+            document.execCommand('insertText', false, text);
+            await new Promise(r => requestAnimationFrame(r));
           }
-
-          if (isEditorTextEmpty(editor)) {
-            try {
-              const sel = window.getSelection();
-              if (sel) {
-                const range = document.createRange();
-                const target = editor.querySelector('p') || editor;
-                range.selectNodeContents(target);
-                range.collapse(false);
-                sel.removeAllRanges();
-                sel.addRange(range);
-              }
-            } catch {}
-            let handled = false;
-            try {
-              const ev = new InputEvent('beforeinput', {
-                inputType: 'insertText',
-                data: text,
-                bubbles: true,
-                cancelable: true
-              });
-              editor.dispatchEvent(ev);
-              handled = Boolean(ev.defaultPrevented);
-            } catch {}
-
-            // 等待 Lexical 异步冲刷 DOM 后再决定是否走降级写入
-            await new Promise((r) => setTimeout(r, 35));
-            if (isEditorTextEmpty(editor) && !handled) {
-              try {
-                editor.focus();
-                document.execCommand('insertText', false, text);
-              } catch {}
-              await new Promise((r) => requestAnimationFrame(r));
-            }
-
-            if (isEditorTextEmpty(editor)) {
-              try {
-                const dt = new DataTransfer();
-                dt.setData('text/plain', text);
-                editor.dispatchEvent(
-                  new ClipboardEvent('paste', {
-                    clipboardData: dt,
-                    bubbles: true,
-                    cancelable: true
-                  })
-                );
-              } catch {}
-            }
+          if (canInsert()) {
+            const data = new DataTransfer();
+            data.setData('text/plain', text);
+            editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+            await new Promise(r => requestAnimationFrame(r));
           }
         }
-
-        let sendBtn = null;
         for (let i = 0; i < 6; i++) {
-          sendBtn = document.querySelector(
-            '.surface-composer :is(button[data-testid="send-button"], button[data-testid="input-send-button"], button.agy-send-button):not(:disabled)'
+          if (!stillCurrent() || (editor.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '') !== text) return false;
+          const button = editor.closest('.surface-composer')?.querySelector(
+            ':is(button[data-testid="send-button"], button[data-testid="input-send-button"], button.agy-send-button):not(:disabled)'
           );
-          if (sendBtn) break;
-          await new Promise((r) => setTimeout(r, 45));
+          if (button) {
+            button.click();
+            return true;
+          }
+          const box = ctx?.inputBoxRef?.current;
+          if (typeof box?.submit === 'function') {
+            await box.submit();
+            return true;
+          }
+          if (i === 5) {
+            editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true }));
+            return true;
+          }
+          await new Promise(r => setTimeout(r, 45));
         }
-
-        const submitFn = ctx?.inputBoxRef?.current?.submit;
-        if (sendBtn && !sendBtn.disabled) {
-          sendBtn.click();
-        } else if (typeof submitFn === 'function') {
-          try {
-            await submitFn();
-          } catch {}
-        }
-
-        await new Promise((r) => setTimeout(r, 180));
-        if (
-          getSnapshot().runStatus !== 2 &&
-          !document.querySelector('[data-testid="input-cancel-button"]')
-        ) {
-          try {
-            editor.focus();
-            editor.dispatchEvent(
-              new KeyboardEvent('keydown', {
-                key: 'Enter',
-                code: 'Enter',
-                keyCode: 13,
-                which: 13,
-                bubbles: true,
-                cancelable: true
-              })
-            );
-          } catch {}
-        }
-        return true;
+        return false;
       }
 
       function cancelAutoCountdown() {
@@ -388,11 +337,25 @@
         autoCountdownLeft = 0;
       }
 
-      async function resumeExecution() {
+      async function resumeExecution(expectedCid) {
         if (isResuming) return;
         cancelAutoCountdown();
         const snap = getSnapshot();
-        if (!snap.cid || !snap.isIdle) return;
+        if (!snap.cid || !snap.isIdle || (expectedCid && snap.cid !== expectedCid)) return;
+        const pauseForDraft = () => {
+          const state = readStateStore();
+          if (state.pendingByCid[snap.cid]) {
+            state.pendingByCid[snap.cid].autoResumeArmed = false;
+            writeStateStore(state);
+          }
+          showResumeToast('续跑已暂停，请检查当前会话和输入框中的草稿。', 'warn');
+        };
+        const editor = resumeEditor(snap.ctx);
+        if (!editor || !isEditorTextEmpty(editor) || hasDraftAttachment(editor)) {
+          pauseForDraft();
+          renderBar();
+          return;
+        }
 
         isResuming = true;
         renderBar();
@@ -415,12 +378,16 @@
 
           const after = getSnapshot();
           if (after.runStatus !== 2 && !document.querySelector('[data-testid="input-cancel-button"]')) {
-            await insertAndSendPrompt(after.ctx || snap.ctx, '继续');
+            if (after.cid !== snap.cid || !await insertAndSendPrompt(after.ctx || snap.ctx, '继续', snap.cid)) {
+              pauseForDraft();
+              return;
+            }
           }
 
           let started = false;
           for (let i = 0; i < 8; i++) {
             const cur = getSnapshot();
+            if (cur.cid !== snap.cid) { pauseForDraft(); return; }
             if (cur.runStatus === 2 || Boolean(document.querySelector('[data-testid="input-cancel-button"]'))) {
               started = true;
               break;
@@ -438,6 +405,8 @@
             }
             showResumeToast('当前模型暂未开始执行，请确认所选模型有可用配额后再试', 'warn');
           }
+        } catch {
+          pauseForDraft();
         } finally {
           isResuming = false;
           renderBar();
@@ -454,7 +423,7 @@
           autoCountdownLeft -= 1;
           if (autoCountdownLeft <= 0) {
             cancelAutoCountdown();
-            resumeExecution();
+            resumeExecution(cid);
           } else {
             renderBar();
           }
@@ -472,7 +441,7 @@
         const bar = btn.closest('#' + BAR_ID);
         const cid = bar?.dataset?.cid || getSnapshot().cid;
         if (act === 'go') {
-          resumeExecution();
+          resumeExecution(cid);
         } else if (act === 'cancel-auto') {
           const storeData = readStateStore();
           if (cid && storeData.pendingByCid[cid]) {
@@ -712,7 +681,7 @@
           if (bar) {
             e.preventDefault();
             e.stopPropagation();
-            resumeExecution();
+            resumeExecution(bar.dataset.cid);
           }
         }
       }

@@ -4,3 +4,4 @@
 /workers/
 node_modules/
 .DS_Store
+/state/hidden-projects.sqlite*

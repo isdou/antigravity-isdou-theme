@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { KNOWN_MODULE_KEYS, stripUtf8Bom } from './core/shared.mjs';
 import { sha256File, buildManifest, verifyCoreIntegrity, buildDistZip } from './core/installer/manifest.mjs';
-import { detectEnvironment, ensureArgvRemoteDebugging, inspectLiveWindow } from './core/installer/env.mjs';
+import { detectEnvironment, ensureArgvRemoteDebugging, restoreArgvRemoteDebugging, inspectLiveWindow } from './core/installer/env.mjs';
 import {
   ensureCdpLaunchers,
   removeCdpLaunchers,
@@ -528,6 +528,7 @@ async function runUninstall() {
 
   uninstallSystemService(targetDir);
   removeCdpLaunchers();
+  restoreArgvRemoteDebugging();
 
   if (fs.existsSync(userConfigPath) && fs.existsSync(realDaemon)) {
     try {

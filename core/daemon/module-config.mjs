@@ -98,7 +98,7 @@ export function buildModuleSnapshot({ userDir, activeConfig = null } = {}) {
   const diskCfg = readConfigObject(configPath);
   const enabled = activeConfig ? activeConfig.enabled !== false : diskCfg.enabled !== false;
   const modules = activeConfig?.modules
-    ? normalizeModulesConfig({ modules: activeConfig.modules })
+    ? normalizeModulesConfig({ ...diskCfg, modules: activeConfig.modules })
     : normalizeModulesConfig(diskCfg);
   const disabledExtensions = Array.isArray(diskCfg.disabledExtensions)
     ? diskCfg.disabledExtensions.map((x) => String(x || '').trim()).filter(Boolean)
@@ -145,13 +145,15 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
       throw new Error(`未知功能模块: ${key || '(empty)'}`);
     }
     const nextVal = typeof req?.value === 'boolean' ? req.value : !nextModules[key];
+    if (key === 'promptSuggestions') nextCfg.promptSuggestionsOptIn = nextVal;
     nextModules[key] = nextVal;
     nextCfg.modules = nextModules;
     changed = true;
   } else if (action === 'setModulesBulk') {
     const mode = String(req?.mode || '').trim();
     if (mode === 'all' || mode === 'reset') {
-      for (const k of KNOWN_MODULE_KEYS) nextModules[k] = true;
+      if (mode === 'reset') nextCfg.promptSuggestionsOptIn = false;
+      for (const k of KNOWN_MODULE_KEYS) nextModules[k] = k !== 'promptSuggestions' || nextCfg.promptSuggestionsOptIn === true;
       if (mode === 'reset') nextDisabledExt = [];
       nextCfg.enabled = true;
     } else if (mode === 'core') {

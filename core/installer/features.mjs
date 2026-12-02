@@ -17,7 +17,11 @@ export const BASE_SPARSE_PATHS = Object.freeze([
   '/core/installer',
   '/core/daemon/paths.mjs',
   '/core/daemon/module-config.mjs',
+  '/core/daemon/hidden-projects.mjs',
+  '/core/daemon/extensions.mjs',
+  '/core/daemon/extension-worker.mjs',
   '/core/daemon/cdp-bridge.mjs',
+  '/core/daemon/host-endpoint.mjs',
   '/core/daemon/cdp-relaunch.mjs',
   '/core/styles/44-module-manager.css',
   '/core/runtime/00-head.js',
@@ -117,6 +121,7 @@ export const FEATURE_GROUPS = Object.freeze({
       '/core/runtime/59-worktree-cleaner.js',
       '/core/styles/46-worktree-cleaner.css',
       '/core/daemon/worktree-cleaner.mjs',
+      '/core/daemon/trash.mjs',
       '/core/runtime/62-account-switcher.js',
       '/core/runtime/68-conversation-fork.js',
       '/core/styles/48-conversation-fork.css',
@@ -139,6 +144,7 @@ export const FEATURE_GROUPS = Object.freeze({
       'runtime/59-worktree-cleaner.js',
       'styles/46-worktree-cleaner.css',
       'daemon/worktree-cleaner.mjs',
+      'daemon/trash.mjs',
       'runtime/62-account-switcher.js',
       'runtime/68-conversation-fork.js',
       'styles/48-conversation-fork.css',
@@ -213,6 +219,7 @@ export function parseFeatureSelection({ onlyArg = null, withoutArg = null } = {}
     }
   }
 
+  if ((hasOnly || hasWithout) && !selected.fixes) modulesPatch.promptSuggestions = false;
   return {
     explicit: hasOnly || hasWithout,
     selected,

@@ -465,6 +465,12 @@ test('Transient failure does not permanently lock out prompt suggestions', () =>
   h.advanceTime(500);
   assert.equal(h.requestLog.length, 1);
 
+  // Further DOM changes after the cooldown must not spend quota on another automatic request.
+  h.advanceTime(11000);
+  h.triggerMutation();
+  h.advanceTime(500);
+  assert.equal(h.requestLog.length, 1);
+
   // 但用户主动按 Tab 可立即补触发一次预测并自动填入
   const ev = h.pressKey({ key: 'Tab', code: 'Tab' });
   assert.equal(ev.defaultPrevented, true);

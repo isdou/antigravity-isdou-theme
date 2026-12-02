@@ -273,6 +273,7 @@
           payload && payload.ok && payload.suggestion ? String(payload.suggestion).trim() : '';
 
         if (!transient) {
+          if (fp) localCache.set(fp, text);
           settledScopeKey = reqScope || currentScopeKey;
           retryCooldownUntil = 0;
           if (text || !currentSuggestion) {
@@ -280,7 +281,8 @@
             currentSuggestion = text;
           }
         } else {
-          // 瞬态失败（超时/网络抖动）不永久锁死，仅设短暂冷却防止反复刷请求
+          // Stop automatic retries for this turn while allowing a deliberate Tab to retry.
+          if (!currentSuggestion) currentFingerprint = fp;
           retryCooldownUntil = Date.now() + 10000;
         }
 
@@ -443,15 +445,18 @@
           if (cached || !force) {
             Promise.resolve().then(() => {
               window.__ag_on_prompt_suggestion?.(reqId, {
-                ok: true,
-                suggestion: cached,
-                transient: false
+                ok: cached !== null,
+                suggestion: cached || '',
+                transient: cached === null
               });
             });
             return;
           }
         }
 
+        // Reserve even failed or timed-out automatic requests. A deliberate Tab can retry.
+        if (localCache.size >= 80) localCache.delete(localCache.keys().next().value);
+        localCache.set(turn.fingerprint, null);
         const ls = findLsClient();
         if (ls) {
           const lead = force
@@ -470,12 +475,6 @@
             .then((res) => {
               if (disposed || reqId !== inflightReqId) return;
               const suggestion = cleanSuggestionText(res?.response || '');
-              if (turn.fingerprint) {
-                if (localCache.size >= 80) {
-                  localCache.delete(localCache.keys().next().value);
-                }
-                localCache.set(turn.fingerprint, suggestion);
-              }
               window.__ag_on_prompt_suggestion?.(reqId, {
                 ok: true,
                 suggestion,

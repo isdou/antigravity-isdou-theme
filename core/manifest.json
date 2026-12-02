@@ -1,37 +1,53 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.1",
-  "programHash": "b43000510338e9adca2e43d80feee16f6c917bbbbab34d048294b8312eccb1e0",
+  "programHash": "278015d3f6dfd94079e315946904cd67bb76dcc63c9c0f5f7feca24848595231",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
     "daemon.mjs": {
-      "sha256": "d220de7efc6e466ef2219bef8b41c41c7545d9dc625e6d0e37ef742e3e43ac50",
-      "bytes": 6793
+      "sha256": "a164b813927bc2a68a8767aaa4ed9347bb882bdb13f2d5070e1bf40fe2f9e7fa",
+      "bytes": 5933
     },
     "daemon/asset-library.mjs": {
-      "sha256": "e8b222ba201c780df628b81ecde9a9df672a0ba28c85d634642ca3bbf83811c2",
-      "bytes": 41516
+      "sha256": "5dc069d778ca054c83f4b0db2f9112446f2d891c184ee134fe984ec00a0c9192",
+      "bytes": 44167
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "611c6a183422f50ca1962539f010ccec4b1a873d90de01edfe786b40781a6520",
-      "bytes": 45714
+      "sha256": "16c36e2d717d6e6f8e78bafbc79c52c151a44d15589ff4f879568bee21e95e5e",
+      "bytes": 49100
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "51e9a4212942252547594c3294a6cccba426d081b5934a69fab3068aa21370c1",
       "bytes": 15048
     },
+    "daemon/extension-worker.mjs": {
+      "sha256": "072222f73e1bec8604586ec5b4fb3796d98b0961cad0a9e21af457810f3c7ff3",
+      "bytes": 636
+    },
+    "daemon/extensions.mjs": {
+      "sha256": "d9c24425ac8c70b3028063b58d2f6714f5680b443074b45ed08639435b21ba85",
+      "bytes": 3004
+    },
     "daemon/fork-lineage.mjs": {
       "sha256": "08e3ca38bc150c1e2d7c666937e93a0537f0221cb84a9c13ef07a4436b45b629",
       "bytes": 10740
+    },
+    "daemon/hidden-projects.mjs": {
+      "sha256": "c7568b377715db224106d1505062fb3cf7ab7760267fc8aeb13fc9d5de70d2ca",
+      "bytes": 3812
+    },
+    "daemon/host-endpoint.mjs": {
+      "sha256": "60759032113ea54384af5ce2865ce511778734e2aaa5a76d3d20ced3e5a286e0",
+      "bytes": 4093
     },
     "daemon/ls-log.mjs": {
       "sha256": "bc81e76d861392490903eede432ecc64913acb8617835cc7aa01b74fb0509834",
       "bytes": 2123
     },
     "daemon/module-config.mjs": {
-      "sha256": "4dec8a959ba2067df002a1d258bea9157913e7adb186a20fa329b3784766a1a3",
-      "bytes": 8676
+      "sha256": "a7568cc34a1d7e418e6dfed35d3c7dc6ae5b7fd9e06890a90e39051cae529e9c",
+      "bytes": 8899
     },
     "daemon/paths.mjs": {
       "sha256": "3e392e6968e31fb325130fc5e741b6cbe2848b23c8cd54ce9d13dce3ba64fba9",
@@ -42,16 +58,16 @@
       "bytes": 2972
     },
     "daemon/prompt-suggest.mjs": {
-      "sha256": "5475ade6307a16edc0d1748d87834c8fbccd87e1e1d5dfee184a278296988edb",
-      "bytes": 13886
+      "sha256": "89f44791a21b10e9c216bdd97cf193acd15ff0199db12c42e1ec13738b04571b",
+      "bytes": 14057
     },
     "daemon/protobuf.mjs": {
       "sha256": "9e1cff0e22d8361fc80a9b7d4076a0071b64bbab036386d644713e2d82cf3367",
       "bytes": 7375
     },
     "daemon/skilldex.mjs": {
-      "sha256": "f98803546d3190c8b97e1a37ba851881809fef1e1beadedafdc04a22dd3b124d",
-      "bytes": 30563
+      "sha256": "74e931a9cec3b7df25acd79a2fb95db89635427f3e3a14a8acbfe8a67ffa2bf7",
+      "bytes": 32946
     },
     "daemon/sqlite-metrics.mjs": {
       "sha256": "f39540f7c6caea4a9f3ad84954255fdca7f8a3bd500f9af873207426087a9592",
@@ -61,25 +77,33 @@
       "sha256": "186e438512a681e2eccbbdbc15f771ce30f7602af6a27f5d56ee6dda1d636ef7",
       "bytes": 19694
     },
+    "daemon/trash.mjs": {
+      "sha256": "3ce9ed3a3dcc9c4a25b9b7eded6648d61e873089ebb3c6747b6c75ba0d61063e",
+      "bytes": 2676
+    },
     "daemon/worktree-cleaner.mjs": {
-      "sha256": "607b8f910e2378b86b1eb421f61d2913e29109e7d0894ad2bdce3987f50fc5a3",
-      "bytes": 19952
+      "sha256": "c837d8b2b45c71bc14cd316022017ee50da72cfd6d0ad6c66a5c6efee4de00ef",
+      "bytes": 21504
     },
     "i18n.json": {
       "sha256": "71b67f807bbdfebc61bfd8099eca4e94e62c0681d5f16126c1e9c9848ac7c678",
       "bytes": 118455
     },
     "installer/cdp-launch.mjs": {
-      "sha256": "8b63ba4676bbca083fd154687c7784d6279a951c869de4d6fcaf19c56ce61e12",
-      "bytes": 28826
+      "sha256": "d4945186dc4eb389a02f8f3412d98f7188dd4b8f9954748758ab805d980c2b2d",
+      "bytes": 29682
     },
     "installer/env.mjs": {
-      "sha256": "0b9394917e972869bce0911340f30242227987850e7e4b5658f306fe123536e2",
-      "bytes": 12591
+      "sha256": "329e814a0efaf9795872c452f1f267ba9e7f291944dcb909309572331af88a3c",
+      "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "791a649cbf1dec91ba6019609636722726cd6ad85d5014c863587b5e703c4dfb",
-      "bytes": 7889
+      "sha256": "a24801569125e1368b8b0d21fc892e490e3f83b2455f924739ce76eeb4818b95",
+      "bytes": 8183
+    },
+    "installer/managed-file.mjs": {
+      "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
+      "bytes": 1410
     },
     "installer/manifest.mjs": {
       "sha256": "803178c1a71ef40639eba7b8f805c5407be223f0c9f16877f27d4932facf6c29",
@@ -94,8 +118,8 @@
       "bytes": 18508
     },
     "runtime/00-head.js": {
-      "sha256": "0baa48932466798bed72303c3f7fe7dc2d9d992f1d00454a0ae195645bce55b1",
-      "bytes": 19052
+      "sha256": "71c73b5faa0e94bb942e62d4b61c3caf86e316116ca1e6deafba6d051bde0209",
+      "bytes": 19053
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
@@ -122,12 +146,12 @@
       "bytes": 76569
     },
     "runtime/54-module-manager.js": {
-      "sha256": "2ff488e7bedce54169ee78872cf3f8dcce9c02a2d87486a0fec2e1b47940e250",
-      "bytes": 54868
+      "sha256": "4715e349d811664a78de0a4963fc04d7d9cb7399f4ab742c5f90acaf1ea0f916",
+      "bytes": 55069
     },
     "runtime/55-project-hider.js": {
-      "sha256": "3e5ee2ebec5e20ec2a5e4b9122d0c4cc9a483a6977bd517af4a8e3643fb916de",
-      "bytes": 26506
+      "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
+      "bytes": 28492
     },
     "runtime/56-project-board.js": {
       "sha256": "098e665f57ba02d8f07d848992ba9a2610865166765be3c3cb85603750857e69",
@@ -138,12 +162,12 @@
       "bytes": 89397
     },
     "runtime/58-skilldex.js": {
-      "sha256": "fb1da517f7f09f81e8cf39e33d2d69644599eb742e0da337dbb2539120ae474f",
-      "bytes": 45081
+      "sha256": "5364e7924a67aa23f80886825dd840598b9e2a7b2bac556c0dacf02a52e563c9",
+      "bytes": 45175
     },
     "runtime/59-worktree-cleaner.js": {
-      "sha256": "df546fd38d93ddea84a51be39992175b6e6c309c52659b51b197d2f2db4d7386",
-      "bytes": 24636
+      "sha256": "bb1d2c01712217a95f591a7ceebc8767764f188e2b2672f67b3037ec28ca1a92",
+      "bytes": 24819
     },
     "runtime/60-i18n-engine.js": {
       "sha256": "cd47a833fe2df838b3a33ab6fa967c71d70707fd175650c098e8e3d58f1f53d2",
@@ -162,24 +186,24 @@
       "bytes": 68449
     },
     "runtime/70-prompt-suggestions.js": {
-      "sha256": "fcd6653771526dab6567a597e9a370e70224b536cb85c27ebdaa9334fa62a860",
-      "bytes": 37080
+      "sha256": "85ecb2323777084eb9d85a0e2fa582d1729c75c324001d2f0ab35bcf1fd9b6e5",
+      "bytes": 37172
     },
     "runtime/80-folder-drop.js": {
-      "sha256": "1efb0b8b0cc21bcbbf2e0bebbd594a3f842a7d6ca2569701bc7cb32f36cebae1",
-      "bytes": 15066
+      "sha256": "784ed3e5c7d566b0f7597b63dae0caf585b7c3b818ad029f8521c3f35d5ca57e",
+      "bytes": 15072
     },
     "runtime/85-quota-resume.js": {
-      "sha256": "2e37de191b349c83c46a1a91a91072a96ed87bcd3f7062e6ad182b253bb5dbb1",
-      "bytes": 28753
+      "sha256": "177d92004e4146d732fc1b917f275700e083f28a8adabe07ab1f98762e52c44b",
+      "bytes": 28907
     },
     "runtime/90-tail.js": {
       "sha256": "9e9ab5e1219797d146d9c1cf62144aa629cf057a83796c0ddab64c3e47c858b3",
       "bytes": 2772
     },
     "shared.mjs": {
-      "sha256": "206df527688c7c022fb51ce9786fde6c7f5fe70c174a57e8546165cbb804d9d0",
-      "bytes": 10158
+      "sha256": "dbf16d9b10a01de9e17deb64f735c600dbc8613184ce9e9d16da0ced32223815",
+      "bytes": 12203
     },
     "styles/00-tokens.css": {
       "sha256": "9f4a8ef7736c362fe04cd9e73b1133aaacc4bf335557df510c35681d85b47c59",

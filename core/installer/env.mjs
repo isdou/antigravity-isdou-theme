@@ -9,6 +9,7 @@ import {
   fetchTargetsFromPort,
   inspectJsoncRootObject
 } from '../shared.mjs';
+import { writeManagedFile, restoreManagedFile } from './managed-file.mjs';
 import { readHostVersionAndProcesses } from './cdp-launch.mjs';
 
 export function resolveCdpStatus({ runningProcesses = [], channels = {}, portFileExists = false }) {
@@ -141,7 +142,7 @@ export function ensureArgvRemoteDebugging(channel = 'auto') {
     if (!fs.existsSync(argvDir)) continue;
     try {
       if (!fs.existsSync(argvPath)) {
-        fs.writeFileSync(argvPath, JSON.stringify({ 'remote-debugging-port': defaultPort }, null, 2) + '\n', 'utf8');
+        writeManagedFile(argvPath, null, JSON.stringify({ 'remote-debugging-port': defaultPort }, null, 2) + '\n');
         results.push({ path: argvPath, port: defaultPort, action: 'created' });
         continue;
       }
@@ -159,7 +160,7 @@ export function ensureArgvRemoteDebugging(channel = 'auto') {
           raw.slice(0, parsedInfo.openBraceIdx + 1) +
           `\n\t"remote-debugging-port": ${defaultPort}${comma}${trailingNl}` +
           afterOpen;
-        fs.writeFileSync(argvPath, patched, 'utf8');
+        writeManagedFile(argvPath, raw, patched);
         results.push({ path: argvPath, port: defaultPort, action: 'patched' });
       } else {
         results.push({ path: argvPath, action: 'skipped', error: 'root JSON object not found' });
@@ -169,6 +170,20 @@ export function ensureArgvRemoteDebugging(channel = 'auto') {
     }
   }
   return results;
+}
+
+export function restoreArgvRemoteDebugging() {
+  for (const [dir, port] of [['.antigravity', 9222], ['.antigravity-insiders', 9223]]) {
+    const file = path.join(os.homedir(), dir, 'argv.json');
+    restoreManagedFile(file, current => {
+      const { targetIntValue, targetRange } = inspectJsoncRootObject(current);
+      if (targetIntValue !== port || !targetRange) return current;
+      const { start, end, comma } = targetRange;
+      if (comma >= end) return current.slice(0, start) + current.slice(end, comma) + current.slice(comma + 1);
+      if (comma >= 0) return current.slice(0, comma) + current.slice(comma + 1, start) + current.slice(end);
+      return current.slice(0, start) + current.slice(end);
+    });
+  }
 }
 
 export async function inspectLiveWindow(portFileOrEnv, fallbackPort = 9222) {

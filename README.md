@@ -21,7 +21,7 @@
 ## ⚡ 10 秒一行命令安装（无需手动解压）
 
 > 信任即可直接开箱使用；默认订阅正式版静默更新（样式修改零重启热生效），不想自动检查可加 `--no-auto-update`。  
-> **安全边界**：本工具仅通过本机 Chrome DevTools Protocol（CDP）在渲染层热注入 CSS/JS，**不修改 Antigravity 已签名的应用二进制**、不上传任何对话或凭据、可随时一行 `uninstall` 还原。
+> **安全边界**：主题通过本机 Chrome DevTools Protocol（CDP）加载，工作台由本地守护进程提供。Tab 提示词联想默认关闭。单独开启后，会把最近一条用户消息末尾最多 600 个字符和助手回复末尾最多 1,400 个字符提交给 Antigravity 模型，可能消耗账号配额。升级用户也需在设置中开启。
 
 **macOS / Linux（`curl` 自动检测或引导 Node `22.13+`，直拉校验安装）：**
 
@@ -64,6 +64,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs relaunch
 # 随时无损卸载还原原生英语界面（保留用户配置，不删项目）
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
+
+卸载会根据本次安装记录还原启动参数和 Linux 启动器。旧版遗留且无法确认归属的配置会保留，安装后自行修改的设置也会保留。
 
 </details>
 
@@ -173,7 +175,9 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 | **SkillDex 技能图鉴** | `⌘⇧K` | 按真实日志调用频次排序技能画廊 + 一键填入；扫描 `always_on` Rules 与重复技能，安全移入收纳箱省 Token |
 | **Worktree 清理工作台** | `⌥⇧W` | 零 MCP 上下文占用，跨工具扫描遗留 Git Worktree、预览 Diff、备份 `.env` 回主仓、瘦身缓存并安全移入废纸篓 |
 | **对话开分支 Fork** | 每轮回答右下角分叉钮 | 从任意历史回答开出新分支探索方向，顶部显示三代血缘家族导航条并支持双栏对比 |
-| **项目管理 & 便捷工作流** | 项目 `···` / 拖入窗口 | 自定义项目头像图标、临时隐藏闲置项目、Finder 拖放文件夹直开项目、OAuth 验证卡死救援横幅、配额恢复自动续跑 |
+| **项目管理 & 便捷工作流** | 项目 `···` / 拖入窗口 | 自定义项目头像图标、隐藏闲置项目并在重启后保留、Finder 拖放文件夹直开项目、OAuth 验证卡死救援横幅、配额恢复自动续跑 |
+
+在项目的 `···` 菜单选择「在列表中隐藏」。同一客户端配置下，重启后仍会隐藏，点击「隐藏 N」可单独或全部恢复。主题在安装目录的 `state/hidden-projects.sqlite` 保存这项偏好，升级时会导入当前窗口仍可读取的旧记录。
 
 ---
 

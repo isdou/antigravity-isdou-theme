@@ -298,3 +298,38 @@ test('asset library supports project scoping and sidecar conversation deliverabl
     fs.rmSync(tmpHome, { recursive: true, force: true });
   }
 });
+
+test('the same content can be bookmarked, edited and removed independently in multiple projects', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-bookmarks-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let store = await createAssetStore({ directory: dir });
+  const bytes = makeSamplePng('shared image');
+  const image = projectId => store.importAsset({ bytes, name: 'image.png', projectId });
+  const code = projectId => store.importDeliverable({ content: 'shared code', name: 'notes', kind: 'code', projectId });
+  const bookmarks = {};
+  for (const pid of ['', 'A', 'B']) {
+    bookmarks[pid] = [await image(pid), await code(pid)];
+    assert.equal((await image(pid)).id, bookmarks[pid][0].id);
+    assert.equal((await code(pid)).id, bookmarks[pid][1].id);
+  }
+  store = await createAssetStore({ directory: dir });
+  assert.equal((await store.list()).total, 6);
+  assert.equal((await store.list({ scope: 'global' })).total, 2);
+  for (const pid of ['A', 'B']) assert.equal((await store.list({ projectId: pid, scope: 'project' })).total, 2);
+  assert.equal(fs.readdirSync(path.join(dir, 'originals')).length, 1);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))).assets.length, 1);
+  const [a, b] = [bookmarks.A[0], bookmarks.B[0]];
+  await store.updateAsset(a.id, { name: 'Alpha only' });
+  assert.equal((await store.getAsset(b.id)).name, 'image.png');
+  await assert.rejects(store.updateAsset(a.id, { projectId: 'B' }), { code: 'BOOKMARK_EXISTS' });
+  await store.removeAsset(bookmarks[''][0].id);
+  await store.removeAsset(bookmarks[''][1].id);
+  await store.removeAsset(a.id);
+  await store.removeAsset(bookmarks.A[1].id);
+  store = await createAssetStore({ directory: dir });
+  assert.deepEqual((await store.readAsset(b.id)).bytes, bytes);
+  assert.equal((await store.readDeliverable(bookmarks.B[1].id)).text, 'shared code');
+  assert.equal((await store.list({ projectId: 'B', scope: 'project' })).total, 2);
+  await store.removeAsset(b.id);
+  assert.equal(fs.readdirSync(path.join(dir, 'originals')).length, 0);
+});

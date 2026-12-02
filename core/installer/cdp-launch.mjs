@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
+import { writeManagedFile, restoreManagedFile } from './managed-file.mjs';
 import {
   NON_HOST_CMD_RE,
   isPidAlive,
@@ -382,12 +383,13 @@ export function ensureCdpLaunchers(channel = 'auto', options = {}) {
         let next = raw.replace(/^(Exec=.*)$/gm, (line) =>
           /--remote-debugging-port/.test(line) ? line : `${line} --remote-debugging-port=0`
         );
+        if (next === raw || raw.startsWith(LINUX_DESKTOP_MARKER)) continue;
         if (!next.includes(LINUX_DESKTOP_MARKER)) {
           next = `${LINUX_DESKTOP_MARKER}\n${next}`;
         }
         fs.mkdirSync(userApps, { recursive: true });
         const destPath = path.join(userApps, name);
-        fs.writeFileSync(destPath, next, 'utf8');
+        writeManagedFile(destPath, fs.existsSync(destPath) ? raw : null, next);
         updated.push(destPath);
       } catch {}
     }
@@ -465,14 +467,21 @@ export function removeCdpLaunchers() {
     const userApps = path.join(home, '.local', 'share', 'applications');
     for (const name of ['antigravity.desktop', 'antigravity-insiders.desktop']) {
       const p = path.join(userApps, name);
-      if (!fs.existsSync(p)) continue;
-      try {
-        const raw = fs.readFileSync(p, 'utf8');
-        if (raw.includes(LINUX_DESKTOP_MARKER)) {
-          fs.unlinkSync(p);
-          removed.push(p);
+      if (restoreManagedFile(p, (current, original, installed) => {
+        const owned = new Set();
+        function execGroups(raw, visit) {
+          let group = '';
+          return raw.split('\n').map(line => {
+            if (/^\[.*\]\r?$/.test(line)) group = line.trim();
+            return line.startsWith('Exec=') ? visit(group, line) : line;
+          }).join('\n');
         }
-      } catch {}
+        execGroups(installed, (group, line) => { if (line.includes(' --remote-debugging-port=0')) owned.add(group); return line; });
+        execGroups(original || '', (group, line) => { if (line.includes('--remote-debugging-port')) owned.delete(group); return line; });
+        const restored = execGroups(current, (group, line) => owned.has(group)
+          ? line.replace(/ --remote-debugging-port=0(?=\s|$)/, '') : line);
+        return restored.replace(LINUX_DESKTOP_MARKER + '\n', '');
+      })) removed.push(p);
     }
     return removed;
   }

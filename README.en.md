@@ -21,7 +21,7 @@
 ## ⚡ 10-Second One-Line Install
 
 > Just install and try it right away. Includes silent style hot-updates by default (pass `--no-auto-update` to disable, or `--without i18n` to keep native English labels).  
-> **Safety guarantee**: Injects only CSS & frontend scripts via local Chrome DevTools Protocol (CDP). **Never touches signed Antigravity binaries**, sends zero telemetry, and cleans up completely with `uninstall`.
+> **Safety guarantee**: The theme uses local CDP and a local daemon. Tab prompt suggestions are off by default, including after upgrading from older versions. Enabling this individual setting sends up to the last 600 characters of the user message and 1,400 characters of the assistant reply to the Antigravity model and may consume account quota.
 
 **macOS / Linux (`curl` — auto-detects or installs Node `22.13+` via Homebrew, verifies SHA-256):**
 
@@ -61,6 +61,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs relaunch
 # Full non-destructive uninstall (keeps your personal settings)
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
+
+Uninstall uses installation receipts to restore launch arguments and Linux desktop entries. Existing settings from an older installation without a receipt and subsequent user edits are preserved.
 
 </details>
 
@@ -165,6 +167,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs update --upgrade
 node ~/.gemini/antigravity/isdou-theme/install.mjs rollback
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
+
+Use the project menu to hide a sidebar folder. It stays hidden across restarts of the same client profile. The hidden count opens the list for individual or bulk restore. Preferences are kept in `state/hidden-projects.sqlite` under the theme installation, with existing entries imported from the current window on upgrade.
 
 ### Build From Source
 

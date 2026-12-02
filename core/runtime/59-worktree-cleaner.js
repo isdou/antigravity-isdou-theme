@@ -96,6 +96,7 @@
       }
 
       function statusMeta(st) {
+        if (st === 'unknown') return { label: '需人工核验', cls: 'is-dirty' };
         if (st === 'safe') return { label: '可安全清理', cls: 'is-safe' };
         if (st === 'dirty') return { label: '有未提交修改', cls: 'is-dirty' };
         if (st === 'unpushed') return { label: '未推送提交', cls: 'is-unpushed' };
@@ -299,7 +300,8 @@
           pendingConfirmKey = '';
           isLoading = true;
           render();
-          const res = await callBackend({ action: 'remove', paths: [val] });
+          const item = scanData?.items.find(it => it.path === val);
+          const res = await callBackend({ action: 'remove', paths: [val], expectedStatus: item?.status });
           isLoading = false;
           if (res?.ok) {
             scanData = res.scan;
@@ -323,13 +325,13 @@
           pendingConfirmKey = '';
           isLoading = true;
           render();
-          const res = await callBackend({ action: 'remove', paths: safePaths });
+          const res = await callBackend({ action: 'remove', paths: safePaths, safeOnly: true });
           isLoading = false;
           if (res?.ok) {
             scanData = res.scan;
             selectedPath = scanData.items[0]?.path || '';
             syncSidebarBadge();
-            showToast(`已批量移入废纸篓 ${res.removed} 个安全 Worktree，释放 ${formatBytes(res.reclaimedBytes)}`, 'ok');
+            showToast(`已移入废纸篓 ${res.removed} 个 Worktree，跳过 ${res.skipped?.length || 0} 个`, 'ok');
           } else {
             showToast(res?.error || '批量清理失败', 'err');
           }

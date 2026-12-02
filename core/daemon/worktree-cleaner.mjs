@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { moveToTrash } from './trash.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -265,6 +266,7 @@ function parsePorcelainWorktrees(stdout) {
       else if (line.startsWith('branch ')) item.branch = line.slice(7).trim().replace(/^refs\/heads\//, '');
       else if (line === 'detached') item.detached = true;
       else if (line === 'bare') item.bare = true;
+      else if (line === 'locked' || line.startsWith('locked ')) item.locked = true;
       else if (line.startsWith('prunable')) item.prunable = true;
     }
     if (item.path) out.push(item);
@@ -272,52 +274,41 @@ function parsePorcelainWorktrees(stdout) {
   return out;
 }
 
-// 将文件或目录安全移入系统废纸篓（绝不粗暴 rm -rf！）
-async function moveToTrash(targetPath) {
-  if (!targetPath || !fs.existsSync(targetPath)) return { ok: true, method: 'absent' };
-  const abs = path.resolve(targetPath);
-  if (abs === '/' || abs === os.homedir()) {
-    throw new Error('Refused to trash protected root directory');
+async function inspectGitState(entry) {
+  const [status, ahead] = await Promise.all([
+    runGit(['status', '--porcelain', '-z', '--untracked-files=normal'], entry.path, 5000),
+    entry.detached ? null : runGit(['rev-list', '--count', '@{u}..HEAD'], entry.path, 4000)
+  ]);
+  const reachable = ahead?.ok ? ahead : await runGit(['rev-list', '--count', 'HEAD', '--not', '--remotes'], entry.path, 4000);
+  const unpushedCount = reachable.ok && /^\d+$/.test(reachable.stdout.trim()) ? Number(reachable.stdout.trim()) : null;
+  let dirtyCount = 0;
+  let untrackedCount = 0;
+  const records = status.stdout.split('\0');
+  for (let i = 0; i < records.length && records[i]; i++) {
+    if (records[i].startsWith('??')) untrackedCount++;
+    else dirtyCount++;
+    if (/^[RC]|^.[RC]/.test(records[i])) i++;
   }
-  if (process.platform === 'darwin') {
-    try {
-      await execFileAsync(
-        'osascript',
-        ['-e', 'on run argv', '-e', 'tell application "Finder" to delete (POSIX file (item 1 of argv) as alias)', '-e', 'end run', abs],
-        { timeout: 15000 }
-      );
-      if (!fs.existsSync(abs)) return { ok: true, method: 'finder-trash' };
-    } catch {}
-    // 兜底：直接原子移动到 ~/.Trash
-    const trashDir = path.join(os.homedir(), '.Trash');
-    fs.mkdirSync(trashDir, { recursive: true });
-    let dest = path.join(trashDir, path.basename(abs));
-    if (fs.existsSync(dest)) {
-      dest = path.join(trashDir, `${path.basename(abs)}-${Date.now()}`);
-    }
-    fs.renameSync(abs, dest);
-    return { ok: true, method: 'trash-move', dest };
-  }
-  if (process.platform === 'win32') {
-    await execFileAsync(
-      'powershell.exe',
-      [
-        '-NoProfile',
-        '-Command',
-        `Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('${abs.replace(/'/g, "''")}', 'OnlyErrorDialogs', 'SendToRecycleBin')`
-      ],
-      { timeout: 15000 }
-    );
-    return { ok: true, method: 'recycle-bin' };
-  }
-  const xdgTrash = path.join(os.homedir(), '.local', 'share', 'Trash', 'files');
-  fs.mkdirSync(xdgTrash, { recursive: true });
-  let dest = path.join(xdgTrash, `${path.basename(abs)}-${Date.now()}`);
-  fs.renameSync(abs, dest);
-  return { ok: true, method: 'xdg-trash', dest };
+  let state = 'safe';
+  if (entry.locked || !status.ok || unpushedCount === null) state = 'unknown';
+  else if (dirtyCount || untrackedCount) state = 'dirty';
+  else if (unpushedCount) state = 'unpushed';
+  return { status: state, dirtyCount, untrackedCount, unpushedCount };
 }
 
-export function createWorktreeCleanerEngine() {
+async function cleanableCaches(worktree, candidates) {
+  if (!candidates.length) return [];
+  const paths = candidates.map(c => c.relPath.split(path.sep).join('/'));
+  const [index, committed] = await Promise.all([
+    runGit(['--literal-pathspecs', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths], worktree),
+    runGit(['--literal-pathspecs', 'ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], worktree)
+  ]);
+  if (!index.ok || !committed.ok) return [];
+  const protectedFiles = (index.stdout + committed.stdout).split('\0').filter(Boolean);
+  return candidates.filter((_, i) => !protectedFiles.some(file => file === paths[i] || file.startsWith(paths[i] + '/')));
+}
+
+export function createWorktreeCleanerEngine({ trash = moveToTrash } = {}) {
   let lastScan = null;
 
   async function scanAll() {
@@ -346,41 +337,15 @@ export function createWorktreeCleanerEngine() {
         const stat = exists ? safeStat(entry.path) : null;
         const mtimeMs = stat ? Math.round(stat.mtimeMs) : 0;
 
-        let dirtyCount = 0;
-        let untrackedCount = 0;
-        let unpushedCount = 0;
-        let lastCommitMsg = '';
-        let fsInfo = { totalBytes: 0, cacheBytes: 0, caches: [], precious: [] };
-
-        if (exists) {
-          fsInfo = inspectWorktreeFs(entry.path);
-          const stRes = await runGit(['status', '--porcelain'], entry.path, 5000);
-          if (stRes.ok && stRes.stdout.trim()) {
-            const lines = stRes.stdout.trim().split(/\r?\n/).filter(Boolean);
-            for (const l of lines) {
-              if (l.startsWith('??')) untrackedCount++;
-              else dirtyCount++;
-            }
-          }
-          // 检测是否有未推送 commit
-          const upRes = await runGit(['rev-list', '--count', '@{u}..HEAD'], entry.path, 4000);
-          if (upRes.ok) {
-            unpushedCount = Number.parseInt(upRes.stdout.trim(), 10) || 0;
-          } else if (entry.branch) {
-            // 若未设 upstream，对比 origin/<default> 或 origin/main
-            const fallbackRes = await runGit(['rev-list', '--count', `HEAD`, '--not', '--remotes'], entry.path, 4000);
-            if (fallbackRes.ok) {
-              unpushedCount = Number.parseInt(fallbackRes.stdout.trim(), 10) || 0;
-            }
-          }
-          const logRes = await runGit(['log', '-1', '--pretty=%s'], entry.path, 3500);
-          if (logRes.ok) lastCommitMsg = logRes.stdout.trim();
+        const safety = exists && !entry.prunable
+          ? await inspectGitState(entry)
+          : { status: 'missing', dirtyCount: 0, untrackedCount: 0, unpushedCount: 0 };
+        const fsInfo = inspectWorktreeFs(entry.path);
+        if (fsInfo.caches.length) {
+          fsInfo.caches = await cleanableCaches(entry.path, fsInfo.caches);
+          fsInfo.cacheBytes = fsInfo.caches.reduce((sum, c) => sum + c.bytes, 0);
         }
-
-        let status = 'safe';
-        if (!exists || entry.prunable) status = 'missing';
-        else if (dirtyCount > 0 || untrackedCount > 0) status = 'dirty';
-        else if (unpushedCount > 0) status = 'unpushed';
+        const log = exists ? await runGit(['log', '-1', '--pretty=%s'], entry.path, 3500) : null;
 
         items.push({
           id: normKey,
@@ -390,14 +355,12 @@ export function createWorktreeCleanerEngine() {
           repoName,
           source,
           branch: entry.branch || (entry.detached ? `detached@${entry.head.slice(0, 7)}` : '(unknown)'),
+          head: entry.head,
           headShort: entry.head.slice(0, 7),
           detached: entry.detached,
           exists,
-          status,
-          dirtyCount,
-          untrackedCount,
-          unpushedCount,
-          lastCommitMsg,
+          ...safety,
+          lastCommitMsg: log?.ok ? log.stdout.trim() : '',
           mtimeMs,
           totalBytes: fsInfo.totalBytes,
           cacheBytes: fsInfo.cacheBytes,
@@ -467,12 +430,15 @@ export function createWorktreeCleanerEngine() {
     const item = assertAllowedWorktree(targetPath);
     let reclaimed = 0;
     let count = 0;
-    for (const c of item.caches || []) {
-      if (fs.existsSync(c.fullPath)) {
-        await moveToTrash(c.fullPath);
-        reclaimed += c.bytes;
-        count++;
-      }
+    await liveEntry(item);
+    const preview = new Set(item.caches.map(c => c.relPath));
+    const current = inspectWorktreeFs(item.path).caches.filter(c => preview.has(c.relPath));
+    for (const c of current) {
+      if (!(await cleanableCaches(item.path, [c])).length || !safeStat(c.fullPath)?.isDirectory()) continue;
+      if (fs.realpathSync(c.fullPath) !== path.join(fs.realpathSync(item.path), c.relPath)) continue;
+      await trash(c.fullPath);
+      reclaimed += c.bytes;
+      count++;
     }
     const refreshed = await scanAll();
     return { ok: true, count, reclaimedBytes: reclaimed, scan: refreshed };
@@ -508,26 +474,55 @@ export function createWorktreeCleanerEngine() {
     return { ok: true, branch: item.branch, scan: refreshed };
   }
 
-  async function removeWorktrees(paths = []) {
+  async function liveEntry(item) {
+    const list = await runGit(['worktree', 'list', '--porcelain'], item.mainRepo);
+    const entries = list.ok ? parsePorcelainWorktrees(list.stdout) : [];
+    const entry = entries.slice(1).find(e => path.resolve(e.path) === path.resolve(item.path));
+    if (!entry || entry.locked || entry.bare || entry.prunable || !fs.existsSync(item.path)) {
+      throw new Error('Worktree 状态已变化或已锁定，请刷新列表。');
+    }
+    const root = await runGit(['rev-parse', '--show-toplevel'], item.path);
+    const common = await runGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], item.path);
+    const mainCommon = await runGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], item.mainRepo);
+    if (!root.ok || !common.ok || !mainCommon.ok || !fs.lstatSync(item.path).isDirectory() ||
+        fs.realpathSync(root.stdout.trim()) !== fs.realpathSync(item.path) ||
+        fs.realpathSync(common.stdout.trim()) !== fs.realpathSync(mainCommon.stdout.trim())) {
+      throw new Error('无法确认 Worktree 所属仓库，已停止操作。');
+    }
+    return entry;
+  }
+
+  async function removeWorktrees(paths = [], expectedStatus = 'safe', bulk = false) {
     const list = Array.isArray(paths) ? paths : [paths];
     let removed = 0;
     let reclaimed = 0;
-    const touchedRepos = new Set();
-
-    for (const p of list) {
-      const item = assertAllowedWorktree(p);
-      touchedRepos.add(item.mainRepo);
-      if (fs.existsSync(item.path)) {
-        reclaimed += item.totalBytes;
-        await moveToTrash(item.path);
+    const skipped = [];
+    for (const p of new Set(list)) {
+      try {
+        const item = assertAllowedWorktree(p);
+        const alreadyMissing = item.status === 'missing' && expectedStatus === 'missing' && !fs.existsSync(item.path);
+        if (!alreadyMissing) {
+          const entry = await liveEntry(item);
+          const current = await inspectGitState(entry);
+          if (current.status === 'unknown' || current.status !== expectedStatus || current.status !== item.status ||
+              entry.head !== item.head || (entry.detached && current.unpushedCount > 0)) {
+            throw new Error('Worktree 有未保护的提交或状态已变化，请刷新后再操作。');
+          }
+          await trash(item.path);
+          reclaimed += item.totalBytes;
+        }
+        if (fs.existsSync(item.path)) throw new Error('Worktree 目录仍存在，已保留 Git 记录。');
+        // Unregister only the selected missing path. Other missing trees may be on offline volumes.
+        const result = await runGit(['worktree', 'remove', '--', item.path], item.mainRepo);
+        if (!result.ok) throw new Error(result.stderr.trim() || '请检查 Git worktree 记录。');
+        removed++;
+      } catch (error) {
+        if (!bulk) throw error;
+        skipped.push({ path: p, reason: error.message });
       }
-      removed++;
-    }
-    for (const repo of touchedRepos) {
-      await runGit(['worktree', 'prune'], repo, 8000);
     }
     const refreshed = await scanAll();
-    return { ok: true, removed, reclaimedBytes: reclaimed, scan: refreshed };
+    return { ok: true, removed, skipped, reclaimedBytes: reclaimed, scan: refreshed };
   }
 
   async function pruneAll() {
@@ -559,7 +554,7 @@ export function createWorktreeCleanerEngine() {
     if (action === 'slim') return await slimCaches(req.path);
     if (action === 'copyPrecious') return await copyPrecious(req.path);
     if (action === 'push') return await pushBranch(req.path);
-    if (action === 'remove') return await removeWorktrees(req.paths || req.path);
+    if (action === 'remove') return await removeWorktrees(req.paths || req.path, req.safeOnly ? 'safe' : req.expectedStatus || 'safe', req.safeOnly === true);
     if (action === 'prune') return await pruneAll();
     if (action === 'reveal') return await revealPath(req.path);
     return { ok: false, error: `Unknown Worktree Cleaner action: ${action}` };

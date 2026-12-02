@@ -215,8 +215,7 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
     const warmupPrompt = `${PROMPT_SUGGEST_SYSTEM_INSTRUCTION}\n\n收到以上规则请只回复：OK`;
     const timer = setTimeout(() => {
       if (pending && pending.isWarmup) {
-        pending = null;
-        restart();
+        stop();
       }
     }, WARMUP_TIMEOUT_MS);
 
@@ -233,8 +232,7 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
       proc.stdin.write(JSON.stringify({ event: 'user', message: { content: warmupPrompt } }) + '\n');
     } catch {
       clearTimeout(timer);
-      pending = null;
-      restart();
+      stop();
     }
   }
 
@@ -253,7 +251,7 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
           cur.settled = true;
           item.resolve(null);
         }
-        restart();
+        stop();
       }
     }, TURN_TIMEOUT_MS);
 
@@ -272,7 +270,7 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
       clearTimeout(timer);
       pending = null;
       item.resolve(null);
-      restart();
+      stop();
     }
   }
 
@@ -343,6 +341,10 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
       child.stderr.resume();
     }
 
+    const initTimer = setTimeout(() => { if (proc === child && !ready) stop(); }, WARMUP_TIMEOUT_MS);
+    initTimer.unref?.();
+    child.once('exit', () => clearTimeout(initTimer));
+    child.once('error', () => clearTimeout(initTimer));
     child.stdout.on('data', (chunk) => {
       if (proc !== child) return;
       childBuf += chunk.toString('utf8');
@@ -358,6 +360,7 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
           continue;
         }
         if (evt.event === 'init') {
+          clearTimeout(initTimer);
           ready = true;
           sendWarmup();
         } else if (evt.event === 'step_update') {
@@ -386,7 +389,8 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
             turns += 1;
           }
           if (turns >= MAX_TURNS_PER_WORKER) {
-            restart();
+            if (queue.length) restart();
+            else stop();
             return;
           }
           drain();
@@ -413,9 +417,7 @@ export function createPromptSuggestionEngine({ getConfig, runOnce = false, resol
           cur.resolve(null);
         }
       }
-      if (queue.length > 0 && isEnabled()) {
-        setTimeout(() => ensureStarted(), 800);
-      }
+      stop();
     });
 
     return true;
