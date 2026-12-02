@@ -117,6 +117,13 @@ npm run check && node --test tests/*.test.mjs
 node install.mjs install
 ```
 
+### Maintainer One-Line Release Sync
+
+```bash
+npm run release -- --dry-run patch   # Preview version bump & run full verification
+npm run release -- patch             # Bump -> test -> GitHub Release -> Homebrew Tap -> npm -> local sync
+```
+
 ### Repository Structure
 
 - `core/styles/` — Layered design tokens, card sidebar, inset-compatible topbar, chat bubbles, composer quota HUD, Settings pane, SkillDex, Worktree Cleaner, Asset Library & Fork styles

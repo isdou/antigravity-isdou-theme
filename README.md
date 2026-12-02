@@ -147,6 +147,13 @@ npm run check && node --test tests/*.test.mjs
 node install.mjs install
 ```
 
+### 一键全渠道发版（维护者）
+
+```bash
+npm run release -- --dry-run patch   # 预演发版计划与全部检查
+npm run release -- patch             # 升级版本 -> 构建校验 -> 推送 Release -> 同步 Homebrew Tap -> npm -> 本机重装
+```
+
 ### 目录结构
 
 - `core/styles/` — 样式分层令牌、侧边栏、顶栏、对话区、输入栏、设置工作台、SkillDex、Worktree Cleaner、UI 资产库与对话分叉样式

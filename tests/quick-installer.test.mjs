@@ -24,7 +24,7 @@ test('quick install scripts stay syntax-valid and mirrored in docs/', () => {
 
 test('package.json defines CLI bin and excludes heavy docs assets from npm tarball', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.bin?.['antigravity-isdou-theme'], './install.mjs');
+  assert.equal(pkg.bin?.['antigravity-isdou-theme'], 'install.mjs');
   assert.ok(Array.isArray(pkg.files));
   for (const required of ['install.mjs', 'core/', 'user/', 'README.md', 'README.en.md']) {
     assert.ok(pkg.files.includes(required), `package.json files 缺少 ${required}`);
