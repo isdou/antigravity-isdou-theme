@@ -43,7 +43,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const args = process.argv.slice(2);
-const subcommand = args.find((a) => !a.startsWith('-')) || 'help';
 const hasFlag = (f) => args.some((a) => a === f || a.startsWith(f + '='));
 function getArg(flag, fallback = null) {
   for (let i = 0; i < args.length; i++) {
@@ -52,6 +51,27 @@ function getArg(flag, fallback = null) {
   }
   return fallback;
 }
+
+const INSTALL_INTENT_FLAGS = [
+  '--auto-update',
+  '--no-auto-update',
+  '--preset',
+  '--dark',
+  '--light',
+  '--channel',
+  '--only',
+  '--features',
+  '--without',
+  '--skip',
+  '--minimal',
+  '--with-launcher',
+  '--sync-user',
+  '--target-dir'
+];
+const explicitSubcommand = args.find((a) => !a.startsWith('-'));
+const subcommand =
+  explicitSubcommand ||
+  (!hasFlag('--help') && !hasFlag('-h') && INSTALL_INTENT_FLAGS.some((f) => hasFlag(f)) ? 'install' : 'help');
 
 function resolveDefaultTargetDir() {
   const installed = path.join(os.homedir(), '.gemini', 'antigravity', SERVICE_IDS.installDirName);
@@ -131,7 +151,7 @@ async function runDoctor() {
 async function runInstall() {
   const cliChannel = getArg('--channel', null);
   const channel = cliChannel || 'auto';
-  const presetArg = getArg('--preset', null);
+  const presetArg = getArg('--preset', hasFlag('--dark') ? 'linear-dark' : hasFlag('--light') ? 'linear-light' : null);
   const onlyArg = getArg('--only', getArg('--features', null));
   const withoutArg = getArg('--without', getArg('--skip', null));
   const minimalMode = hasFlag('--minimal');
@@ -149,9 +169,23 @@ async function runInstall() {
   }
 
   if (hasFlag('--auto-update') && hasFlag('--no-auto-update')) throw new Error('请选择一种自动更新设置。');
-  const sourceManifest = buildManifest(__dirname);
 
   const srcCore = path.join(__dirname, 'core');
+  const srcManifestPath = path.join(srcCore, 'manifest.json');
+  let sourceManifest = null;
+  // 在 Homebrew Cellar / 全局 npm 目录等只读源码位置，若现有清单校验完整则直接复用，避免无谓写操作报错
+  if (fs.existsSync(srcManifestPath)) {
+    try {
+      const candidate = JSON.parse(fs.readFileSync(srcManifestPath, 'utf8'));
+      if (verifyCoreIntegrity(__dirname).ok) {
+        sourceManifest = candidate;
+      }
+    } catch {}
+  }
+  if (!sourceManifest) {
+    sourceManifest = buildManifest(__dirname);
+  }
+
   const srcUser = path.join(__dirname, 'user');
   const targetCore = path.join(targetDir, 'core');
   const targetPrev = path.join(targetDir, 'core.prev');
@@ -207,7 +241,7 @@ async function runInstall() {
       }
     }
 
-    for (const docFile of ['package.json', 'install.mjs', 'SKILL.md', 'README.md', 'LICENSE']) {
+    for (const docFile of ['package.json', 'install.mjs', 'SKILL.md', 'README.md', 'README.en.md', 'LICENSE']) {
       const s = path.join(__dirname, docFile);
       const d = path.join(targetDir, docFile);
       if (fs.existsSync(s)) fs.copyFileSync(s, d);
@@ -575,15 +609,20 @@ switch (subcommand) {
   }
   default:
     console.log(`antigravity-isdou-theme CLI Usage:
-  node install.mjs install        [--channel auto|stable|insiders] [--preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--auto-update | --no-auto-update]
-  node install.mjs relaunch       [--channel auto|stable|insiders] [--force]
-  node install.mjs doctor         [--channel auto|stable|insiders]
-  node install.mjs update         [--check | --rollback] [--target-dir <dir>]
-  node install.mjs verify         [--safe-mode] [--channel auto|stable|insiders]
-  node install.mjs rollback
-  node install.mjs uninstall
-  node install.mjs sparse-paths   [--only theme,i18n,metrics,fixes] [--without <list>] [--json]
-  node install.mjs build-manifest
-  node install.mjs pack`);
+  Quick install:
+    npx antigravity-isdou-theme install --auto-update
+    antigravity-isdou-theme install --auto-update   (via Homebrew / global npm)
+
+  Commands (node install.mjs <cmd> or antigravity-isdou-theme <cmd>):
+    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--auto-update | --no-auto-update]
+    relaunch       [--channel auto|stable|insiders] [--force]
+    doctor         [--channel auto|stable|insiders]
+    update         [--check | --upgrade | --rollback] [--target-dir <dir>]
+    verify         [--safe-mode] [--channel auto|stable|insiders]
+    rollback
+    uninstall
+    sparse-paths   [--only theme,i18n,metrics,fixes] [--without <list>] [--json]
+    build-manifest
+    pack`);
     break;
 }

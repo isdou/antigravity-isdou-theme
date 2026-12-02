@@ -1,10 +1,41 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.5.4",
-  "description": "Minimalist UI theme, pluggable module workbench, project asset library, localization, and smart prompt suggestions for Google Antigravity.",
+  "version": "0.5.5",
+  "description": "Minimalist UI theme, pluggable module workbench, dual-window quota HUD, project asset library, and localization for Google Antigravity.",
   "type": "module",
   "author": "isdou",
   "license": "MIT",
+  "homepage": "https://isdou.github.io/antigravity-isdou-theme/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/isdou/antigravity-isdou-theme.git"
+  },
+  "bugs": {
+    "url": "https://github.com/isdou/antigravity-isdou-theme/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "theme",
+    "localization",
+    "chinese",
+    "quota-hud",
+    "cdp",
+    "developer-tools"
+  ],
+  "bin": {
+    "antigravity-isdou-theme": "./install.mjs"
+  },
+  "files": [
+    "install.mjs",
+    "install.sh",
+    "install.ps1",
+    "core/",
+    "user/",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },

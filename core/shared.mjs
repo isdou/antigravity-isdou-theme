@@ -247,7 +247,12 @@ export function resolveStableNodeExecPath() {
   if (process.platform === 'darwin') {
     try {
       const realCurrent = fs.realpathSync(process.execPath);
-      for (const candidate of ['/opt/homebrew/bin/node', '/usr/local/bin/node']) {
+      for (const candidate of [
+        '/opt/homebrew/bin/node',
+        '/opt/homebrew/opt/node@22/bin/node',
+        '/usr/local/bin/node',
+        '/usr/local/opt/node@22/bin/node'
+      ]) {
         if (fs.existsSync(candidate) && fs.realpathSync(candidate) === realCurrent) {
           return candidate;
         }
