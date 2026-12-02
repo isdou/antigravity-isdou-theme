@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "project-board": {
+      "command": "${PLUGIN_ROOT}/bin/project-board-mcp",
+      "args": [],
+      "env": {
+        "PROJECT_BOARD_APP_HTML": "${PLUGIN_ROOT}/dist/project-board-app.html"
+      }
+    }
+  }
+}

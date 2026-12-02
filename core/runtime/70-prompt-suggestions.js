@@ -24,13 +24,16 @@
       const HAS_SUGGESTION_ATTR = 'data-ag-has-suggestion';
       const MANUAL_AUTO_FILL_WINDOW_MS = 6000;
       const INFLIGHT_STALE_MS = 18000;
+      const POST_GEN_STABLE_MS = 650;
 
       let disposed = false;
       let currentSuggestion = '';
       let currentFingerprint = '';
       let currentScopeKey = '';
+      let settledScopeKey = '';
       let dismissedFingerprint = '';
       let inflightFingerprint = '';
+      let inflightScopeKey = '';
       let inflightReqId = '';
       let inflightStartedAt = 0;
       let inflightManual = false;
@@ -40,7 +43,10 @@
       let isComposing = false;
       let isAccepting = false;
       let wasGenerating = false;
+      let postGenQuietUntil = 0;
+      let retryCooldownUntil = 0;
       let scanTimer = null;
+      let scanTimerDueAt = 0;
       const createdOverlays = new Set();
       const localCache = new Map();
 
@@ -72,11 +78,37 @@
         return false;
       }
 
+      function isVisibleOpenPopup(el) {
+        if (!el || el.hidden) return false;
+        if (el.getAttribute && (el.getAttribute('aria-hidden') === 'true' || el.getAttribute('data-state') === 'closed')) {
+          return false;
+        }
+        // 忽略空的 Typeahead / Portal 占位容器（例如 Lexical 常驻的空 div[role="listbox"]）
+        const hasInteractiveOrText = Boolean(
+          (el.textContent && el.textContent.trim().length > 0) ||
+            (typeof el.querySelector === 'function' &&
+              el.querySelector(
+                '[role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], input, textarea, button, li, a'
+              ))
+        );
+        if (!hasInteractiveOrText) return false;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 12 || rect.height < 12) return false;
+        if (typeof getComputedStyle === 'function') {
+          const cs = getComputedStyle(el);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0)) {
+            return false;
+          }
+        }
+        return true;
+      }
+
       function hasOpenPopupMenu() {
-        const menus = document.querySelectorAll('[role="listbox"], [role="menu"], .agy-fastpick');
+        const menus = document.querySelectorAll(
+          '[role="listbox"], [role="menu"], .agy-fastpick, #isdou-assetlib-mention'
+        );
         for (const m of menus) {
-          const rect = m.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0) return true;
+          if (isVisibleOpenPopup(m)) return true;
         }
         return false;
       }
@@ -130,15 +162,26 @@
         return (h >>> 0).toString(36);
       }
 
+      function getEditorScopeKey(editor) {
+        const inSide = isSideQuestionEl(editor);
+        return `${inSide ? 'side' : 'main'}|${location.pathname || ''}`;
+      }
+
       function extractLatestTurn(editor = getTargetEditor()) {
         if (!editor) return null;
         const inSide = isSideQuestionEl(editor);
         const scopeRoot = getScopeRoot(editor) || document;
         const belongsToPane = (el) => (inSide ? isSideQuestionEl(el) : !isSideQuestionEl(el));
 
-        const userNodes = Array.from(
-          scopeRoot.querySelectorAll('[data-testid="user-message-content"], .agy-user-bubble')
+        const primaryUserNodes = Array.from(
+          scopeRoot.querySelectorAll('[data-testid="user-message-content"]')
         ).filter((el) => belongsToPane(el) && el.getBoundingClientRect().height > 0);
+        const userNodes =
+          primaryUserNodes.length > 0
+            ? primaryUserNodes
+            : Array.from(scopeRoot.querySelectorAll('.agy-user-bubble')).filter(
+                (el) => belongsToPane(el) && el.getBoundingClientRect().height > 0
+              );
 
         const assistantNodes = Array.from(scopeRoot.querySelectorAll('[data-markdown-root]')).filter((el) => {
           if (!belongsToPane(el)) return false;
@@ -169,8 +212,12 @@
         const lastUser = lastUserEl ? (lastUserEl.innerText || '').trim() : '';
         if (!lastAssistantFull) return null;
 
-        const scopeKey = `${inSide ? 'side' : 'main'}|${location.pathname || ''}|${document.title || ''}`;
-        const fingerprint = `${hashText(scopeKey)}_${hashText(lastUser.slice(-200) + '||' + lastAssistantFull.slice(-300))}`;
+        // 仅按会话路径与面板区分作用域，避免切换右侧文件或对话改标题导致已生成提示被清空重算
+        const scopeKey = getEditorScopeKey(editor);
+        const stableTurnSig = lastUser
+          ? `${userNodes.length}|${lastUser.slice(-200)}`
+          : `0|${lastAssistantFull.slice(0, 160)}`;
+        const fingerprint = `${hashText(scopeKey)}_${hashText(stableTurnSig)}`;
         return {
           scopeKey,
           fingerprint,
@@ -185,25 +232,59 @@
         inflightManual = false;
       }
 
+      function resetConversationState(nextScopeKey = '') {
+        currentSuggestion = '';
+        currentFingerprint = '';
+        dismissedFingerprint = '';
+        inflightReqId = '';
+        inflightFingerprint = '';
+        inflightScopeKey = '';
+        inflightStartedAt = 0;
+        settledScopeKey = '';
+        retryCooldownUntil = 0;
+        currentScopeKey = nextScopeKey;
+        clearPendingTabState();
+      }
+
       window.__ag_on_prompt_suggestion = (reqId, payload) => {
         if (disposed || !reqId || reqId !== inflightReqId) return;
         const fp = inflightFingerprint;
+        const reqScope = inflightScopeKey;
         const wasManual = inflightManual;
         const tabEditor = pendingTabEditor;
         const tabAt = pendingTabAt;
 
         inflightReqId = '';
         inflightFingerprint = '';
+        inflightScopeKey = '';
+        inflightStartedAt = 0;
         inflightManual = false;
         pendingTabEditor = null;
         pendingTabAt = 0;
+
+        // 会话已切走时直接忽略过期回调，避免污染新会话
+        if (reqScope && currentScopeKey && reqScope !== currentScopeKey) {
+          syncOverlays();
+          return;
+        }
 
         const transient = Boolean(payload && payload.transient);
         const text =
           payload && payload.ok && payload.suggestion ? String(payload.suggestion).trim() : '';
 
-        currentFingerprint = fp;
-        currentSuggestion = transient ? '' : text;
+        if (!transient) {
+          if (fp) localCache.set(fp, text);
+          settledScopeKey = reqScope || currentScopeKey;
+          retryCooldownUntil = 0;
+          if (text || !currentSuggestion) {
+            currentFingerprint = fp;
+            currentSuggestion = text;
+          }
+        } else {
+          // Stop automatic retries for this turn while allowing a deliberate Tab to retry.
+          if (!currentSuggestion) currentFingerprint = fp;
+          retryCooldownUntil = Date.now() + 10000;
+        }
 
         if (
           text &&
@@ -317,6 +398,7 @@
         if (inflightReqId && inflightStartedAt && Date.now() - inflightStartedAt > INFLIGHT_STALE_MS) {
           inflightReqId = '';
           inflightFingerprint = '';
+          inflightScopeKey = '';
           inflightStartedAt = 0;
           clearPendingTabState();
         }
@@ -332,10 +414,16 @@
         }
 
         if (!force) {
-          if (turn.fingerprint === currentFingerprint || turn.fingerprint === dismissedFingerprint) {
+          if (
+            turn.scopeKey === settledScopeKey ||
+            turn.fingerprint === currentFingerprint ||
+            turn.fingerprint === dismissedFingerprint ||
+            (retryCooldownUntil && Date.now() < retryCooldownUntil)
+          ) {
             return;
           }
         } else {
+          retryCooldownUntil = 0;
           if (dismissedFingerprint === turn.fingerprint) dismissedFingerprint = '';
           if (autoAcceptEditor) {
             inflightManual = true;
@@ -348,6 +436,7 @@
         const reqId = `ps-${Date.now()}-${reqSeq}`;
         inflightReqId = reqId;
         inflightFingerprint = turn.fingerprint;
+        inflightScopeKey = turn.scopeKey || '';
         inflightStartedAt = Date.now();
         currentScopeKey = turn.scopeKey || '';
 
@@ -356,9 +445,9 @@
           if (cached || !force) {
             Promise.resolve().then(() => {
               window.__ag_on_prompt_suggestion?.(reqId, {
-                ok: true,
-                suggestion: cached,
-                transient: false
+                ok: cached !== null,
+                suggestion: cached || '',
+                transient: cached === null
               });
             });
             return;
@@ -367,7 +456,7 @@
 
         // Reserve even failed or timed-out automatic requests. A deliberate Tab can retry.
         if (localCache.size >= 80) localCache.delete(localCache.keys().next().value);
-        localCache.set(turn.fingerprint, '');
+        localCache.set(turn.fingerprint, null);
         const ls = findLsClient();
         if (ls) {
           const lead = force
@@ -386,12 +475,6 @@
             .then((res) => {
               if (disposed || reqId !== inflightReqId) return;
               const suggestion = cleanSuggestionText(res?.response || '');
-              if (turn.fingerprint) {
-                if (localCache.size >= 80) {
-                  localCache.delete(localCache.keys().next().value);
-                }
-                localCache.set(turn.fingerprint, suggestion);
-              }
               window.__ag_on_prompt_suggestion?.(reqId, {
                 ok: true,
                 suggestion,
@@ -412,6 +495,7 @@
         if (typeof window.__agRequestPromptSuggestion !== 'function') {
           inflightReqId = '';
           inflightFingerprint = '';
+          inflightScopeKey = '';
           inflightStartedAt = 0;
           clearPendingTabState();
           return;
@@ -431,6 +515,7 @@
         } catch {
           inflightReqId = '';
           inflightFingerprint = '';
+          inflightScopeKey = '';
           inflightStartedAt = 0;
           clearPendingTabState();
         }
@@ -662,12 +747,22 @@
 
       function acceptSuggestion(editor) {
         const text = currentSuggestion;
+        const fp = currentFingerprint;
+        const scopeAtAccept = currentScopeKey;
         if (!editor || !text || isAccepting || !isEditorEmpty(editor)) return false;
-        dismissedFingerprint = currentFingerprint;
+        dismissedFingerprint = fp;
         currentSuggestion = '';
         clearPendingTabState();
         syncOverlays();
-        return insertTextIntoLexical(editor, text, () => {
+        return insertTextIntoLexical(editor, text, (inserted) => {
+          // 若 Lexical 写入失败，立即恢复原提示，避免点击/按 Tab 后提示凭空消失
+          if (!inserted && !disposed && currentScopeKey === scopeAtAccept) {
+            if (dismissedFingerprint === fp) dismissedFingerprint = '';
+            if (!currentSuggestion) {
+              currentFingerprint = fp;
+              currentSuggestion = text;
+            }
+          }
           syncOverlays();
         });
       }
@@ -675,35 +770,52 @@
       function tick() {
         if (disposed) return;
         const targetEditor = getTargetEditor();
+        if (!targetEditor) return;
+        const editorScopeKey = getEditorScopeKey(targetEditor);
         const generating = isGenerating(getScopeRoot(targetEditor));
         if (generating) {
           if (!wasGenerating) {
             wasGenerating = true;
-            currentSuggestion = '';
-            clearPendingTabState();
+            postGenQuietUntil = 0;
+            resetConversationState(editorScopeKey);
             syncOverlays();
           }
           return;
         }
 
-        wasGenerating = false;
-        const turn = extractLatestTurn(targetEditor);
-        if (!turn) {
-          if (currentSuggestion || inflightManual) {
-            currentSuggestion = '';
-            currentFingerprint = '';
-            clearPendingTabState();
-          }
+        if (wasGenerating) {
+          // 刚结束回复时等待短暂稳定期，避免流式输出或工具调用间隙抢跑生成半截预测
+          wasGenerating = false;
+          postGenQuietUntil = Date.now() + POST_GEN_STABLE_MS;
+          scheduleTick(POST_GEN_STABLE_MS + 30, { forceReschedule: true });
           syncOverlays();
           return;
         }
 
-        if (currentScopeKey && turn.scopeKey !== currentScopeKey) {
-          currentSuggestion = '';
-          currentFingerprint = '';
-          clearPendingTabState();
+        if (postGenQuietUntil && Date.now() < postGenQuietUntil) {
+          scheduleTick(Math.max(40, postGenQuietUntil - Date.now() + 20), { forceReschedule: true });
+          syncOverlays();
+          return;
         }
-        currentScopeKey = turn.scopeKey;
+        postGenQuietUntil = 0;
+
+        if (currentScopeKey && editorScopeKey !== currentScopeKey) {
+          resetConversationState(editorScopeKey);
+        } else if (!currentScopeKey) {
+          currentScopeKey = editorScopeKey;
+        }
+
+        // 本对话本轮已完成一次预测（含已生成、已采纳或已关闭）：严格锁定，不再重算也不误清
+        if (settledScopeKey === editorScopeKey) {
+          syncOverlays();
+          return;
+        }
+
+        const turn = extractLatestTurn(targetEditor);
+        if (!turn) {
+          syncOverlays();
+          return;
+        }
 
         if (turn.fingerprint !== currentFingerprint && turn.fingerprint !== dismissedFingerprint) {
           requestSuggestion(turn);
@@ -711,17 +823,40 @@
         syncOverlays();
       }
 
-      function scheduleTick(delayMs = 260) {
+      function scheduleTick(delayMs = 260, { forceReschedule = false } = {}) {
         if (disposed) return;
+        const now = Date.now();
+        const minRemain = postGenQuietUntil > now ? postGenQuietUntil - now + 20 : 0;
+        const waitMs = Math.max(delayMs, minRemain);
+        const targetDueAt = now + waitMs;
+        // 已有未到期定时器且满足稳定期要求时直接复用，避免高频 DOM 变动把定时器饿死或提前打断稳定期
+        if (scanTimer && !forceReschedule && scanTimerDueAt >= postGenQuietUntil) {
+          return;
+        }
         if (scanTimer) clearTimeout(scanTimer);
+        scanTimerDueAt = targetDueAt;
         scanTimer = setTimeout(() => {
           scanTimer = null;
+          scanTimerDueAt = 0;
           tick();
-        }, delayMs);
+        }, waitMs);
       }
 
       function onKeyDown(e) {
-        if (disposed || e.isComposing || isComposing) return;
+        if (disposed) return;
+        const imeComposing = Boolean(e.isComposing || e.keyCode === 229);
+        if (imeComposing) return;
+        if (isComposing) {
+          // 防止 macOS 输入法偶发漏触发 compositionend 导致状态永久卡死
+          const activeCheck = document.activeElement;
+          const editorCheck =
+            activeCheck && activeCheck.closest ? activeCheck.closest('[data-lexical-editor="true"]') : null;
+          if (!editorCheck || isEditorEmpty(editorCheck)) {
+            isComposing = false;
+          } else {
+            return;
+          }
+        }
         if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) {
           if (e.key === 'Escape' && (currentSuggestion || inflightManual)) {
             dismissedFingerprint = currentFingerprint;
@@ -734,7 +869,8 @@
 
         if (e.key === 'Escape') {
           if (currentSuggestion || inflightManual) {
-            dismissedFingerprint = currentFingerprint;
+            dismissedFingerprint = currentFingerprint || inflightFingerprint;
+            settledScopeKey = currentScopeKey || settledScopeKey;
             currentSuggestion = '';
             clearPendingTabState();
             syncOverlays();
@@ -742,7 +878,9 @@
           return;
         }
 
-        if (e.key !== 'Tab' && e.key !== 'ArrowRight') return;
+        const isTab = e.key === 'Tab' || e.code === 'Tab';
+        const isRight = e.key === 'ArrowRight';
+        if (!isTab && !isRight) return;
         if (hasOpenPopupMenu() || isNonChatEditableFocused(document.activeElement)) return;
 
         const activeEl = document.activeElement;
@@ -757,7 +895,7 @@
         );
 
         // ArrowRight 仅在焦点位于空输入框且已有提示时生效；Tab 允许在页面任意非输入焦点直接采纳可见提示
-        if (e.key === 'ArrowRight' && !focusedEditor) return;
+        if (isRight && !focusedEditor) return;
 
         if (hasReadySuggestion) {
           e.preventDefault();
@@ -767,14 +905,42 @@
           return;
         }
 
-        // 在空输入框内直接按 Tab：即使尚无提示或上次被跳过，也立即触发按需预测并在就绪后填入
-        if (e.key === 'Tab' && focusedEditor) {
-          const turn = extractLatestTurn(focusedEditor);
-          if (!turn) return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          requestSuggestion(turn, { force: true, autoAcceptEditor: focusedEditor });
+        // 若本轮唯一一次自动预测仍在请求中，按 Tab 拦截焦点跳转并等其返回后自动填入（不重发第二句）
+        if (isTab && focusedEditor) {
+          const editorScopeKey = getEditorScopeKey(focusedEditor);
+          if (inflightReqId && inflightScopeKey === editorScopeKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            inflightManual = true;
+            pendingTabEditor = focusedEditor;
+            pendingTabAt = Date.now();
+            syncOverlays();
+            return;
+          }
+          // 仅在本轮尚未锁定（尚未生成/采纳/关闭）时允许按 Tab 触发一次预测
+          if (settledScopeKey !== editorScopeKey) {
+            const turn = extractLatestTurn(focusedEditor);
+            if (!turn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            requestSuggestion(turn, { force: true, autoAcceptEditor: focusedEditor });
+          }
+        }
+      }
+
+      function onFocusIn(ev) {
+        if (disposed) return;
+        if (ev?.target?.closest?.('[data-lexical-editor="true"]')) {
+          syncOverlays();
+        }
+      }
+
+      function onWindowBlur() {
+        if (isComposing) {
+          isComposing = false;
+          syncOverlays();
         }
       }
 
@@ -797,14 +963,8 @@
       }
 
       function onAccountSwitched() {
-        currentSuggestion = '';
-        currentFingerprint = '';
-        dismissedFingerprint = '';
-        inflightReqId = '';
-        inflightFingerprint = '';
-        inflightStartedAt = 0;
+        resetConversationState('');
         localCache.clear();
-        clearPendingTabState();
         syncOverlays();
         scheduleTick(450);
       }
@@ -818,7 +978,9 @@
       }
 
       window.addEventListener('keydown', onKeyDown, true);
+      window.addEventListener('blur', onWindowBlur);
       window.addEventListener('isdou:account-switched', onAccountSwitched);
+      document.addEventListener('focusin', onFocusIn, true);
       document.addEventListener('compositionstart', onCompositionStart, true);
       document.addEventListener('compositionend', onCompositionEnd, true);
       document.addEventListener('input', onInput, true);
@@ -830,7 +992,9 @@
         if (scanTimer) clearTimeout(scanTimer);
         if (observer) observer.disconnect();
         window.removeEventListener('keydown', onKeyDown, true);
+        window.removeEventListener('blur', onWindowBlur);
         window.removeEventListener('isdou:account-switched', onAccountSwitched);
+        document.removeEventListener('focusin', onFocusIn, true);
         document.removeEventListener('compositionstart', onCompositionStart, true);
         document.removeEventListener('compositionend', onCompositionEnd, true);
         document.removeEventListener('input', onInput, true);

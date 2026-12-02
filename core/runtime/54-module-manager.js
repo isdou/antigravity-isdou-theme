@@ -62,7 +62,9 @@
         arrowUpRight: '<path d="M7 17 17 7"/><path d="M7 7h10v10"/>',
         density: '<line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="15" y1="12" y2="12"/><line x1="3" x2="18" y1="18" y2="18"/>',
         database:
-          '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>'
+          '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+        columns:
+          '<rect x="3" y="3" width="5" height="18" rx="1.4"/><rect x="9.5" y="3" width="5" height="12" rx="1.4"/><rect x="16" y="3" width="5" height="15" rx="1.4"/>'
       };
 
       const MODULE_ICON = {
@@ -71,6 +73,7 @@
         i18n: 'globe',
         metrics: 'gauge',
         assetLibrary: 'grid',
+        projectBoard: 'columns',
         skillDex: 'book',
         worktreeCleaner: 'gitBranch',
         conversationFork: 'gitFork',
@@ -177,6 +180,7 @@
           { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
           { id: 'metrics', group: 'appearance', label: '底部状态胶囊', shortcut: '' },
           { id: 'assetLibrary', group: 'productivity', label: '项目 UI 资产库', shortcut: '⌥⇧A · @@' },
+          { id: 'projectBoard', group: 'productivity', label: '项目进度看板', shortcut: '⌥⇧B' },
           { id: 'skillDex', group: 'productivity', label: 'SkillDex 技能图鉴', shortcut: '⌘⇧K' },
           { id: 'worktreeCleaner', group: 'productivity', label: 'Worktree 清理工作台', shortcut: '⌥⇧W' },
           { id: 'conversationFork', group: 'productivity', label: '对话分支 Fork', shortcut: '' },

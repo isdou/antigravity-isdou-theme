@@ -255,6 +255,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasAssetLibraryFiles =
       fs.existsSync(path.join(RUNTIME_DIR, '57-asset-library.js')) &&
       fs.existsSync(path.join(CORE_DIR, 'daemon', 'asset-library.mjs'));
+    const hasProjectBoardFiles =
+      fs.existsSync(path.join(RUNTIME_DIR, '56-project-board.js')) &&
+      fs.existsSync(path.join(CORE_DIR, 'daemon', 'project-board.mjs'));
     const hasSkillDexFile = fs.existsSync(path.join(RUNTIME_DIR, '58-skilldex.js'));
     const hasWorktreeCleanerFile = fs.existsSync(path.join(RUNTIME_DIR, '59-worktree-cleaner.js'));
     const hasAccountSwitcherFile = fs.existsSync(path.join(RUNTIME_DIR, '62-account-switcher.js'));
@@ -268,6 +271,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     if (!hasPromptSuggestionsFile) modules.promptSuggestions = false;
     if (!hasProjectHiderFile) modules.projectHider = false;
     if (!hasAssetLibraryFiles) modules.assetLibrary = false;
+    if (!hasProjectBoardFiles) modules.projectBoard = false;
     if (!hasSkillDexFile) modules.skillDex = false;
     if (!hasWorktreeCleanerFile) modules.worktreeCleaner = false;
     if (!hasAccountSwitcherFile) modules.accountSwitcher = false;
@@ -352,6 +356,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;
         if (name === '47-asset-library.css') return modules.assetLibrary !== false;
         if (name === '48-conversation-fork.css') return modules.conversationFork !== false;
+        if (name === '49-project-board.css') return modules.projectBoard !== false;
         return modules.theme !== false;
       })
       .map((name) => (bundle ? bundle.styles[name] || '' : readTextSafe(path.join(STYLES_DIR, name), '')))

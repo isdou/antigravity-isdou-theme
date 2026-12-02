@@ -40,6 +40,7 @@ const skillDexMod = await loadOptionalModule('daemon/skilldex.mjs');
 const worktreeCleanerMod = await loadOptionalModule('daemon/worktree-cleaner.mjs');
 const forkLineageMod = await loadOptionalModule('daemon/fork-lineage.mjs');
 const assetLibraryMod = await loadOptionalModule('daemon/asset-library.mjs');
+const projectBoardMod = await loadOptionalModule('daemon/project-board.mjs');
 
 const parseProto = protoMod?.parseProto || null;
 const parseGenMetadataRow = protoMod?.parseGenMetadataRow || null;
@@ -95,6 +96,9 @@ const assetLibraryEngine = assetLibraryMod
       getConfig: () => bundleCtrl.getState().activeConfig
     })
   : null;
+const projectBoardEngine = projectBoardMod
+  ? projectBoardMod.createThemeProjectBoardEngine()
+  : null;
 
 const extensionEngines = cliOpts.safeMode || cliOpts.runOnce ? null :
   createExtensionRegistry(path.join(USER_DIR, 'extensions'));
@@ -107,6 +111,7 @@ const cdpManager = createCdpManager({
   worktreeCleanerEngine,
   forkLineageEngine,
   assetLibraryEngine,
+  projectBoardEngine,
   extensionEngines,
   hasSqlite: () => Boolean(DatabaseSync && sqliteMetricsMod),
   runOnce: cliOpts.runOnce,

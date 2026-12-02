@@ -159,6 +159,16 @@ export function buildDistZip(baseDir) {
     for (const optional of ['SKILL.md', 'assets']) {
       if (fs.existsSync(path.join(baseDir, optional))) fs.cpSync(path.join(baseDir, optional), path.join(src, optional), { recursive: true });
     }
+    const pbRoot = path.join(baseDir, 'plugins', 'project-board');
+    if (fs.existsSync(pbRoot)) {
+      const pbDest = path.join(src, 'plugins', 'project-board');
+      for (const entry of ['plugin.json', 'mcp_config.json', 'SPEC.md', 'assets', 'bin', 'dist', 'skills', 'src']) {
+        const fromPath = path.join(pbRoot, entry);
+        if (fs.existsSync(fromPath)) {
+          fs.cpSync(fromPath, path.join(pbDest, entry), { recursive: true });
+        }
+      }
+    }
     if (JSON.stringify(buildManifest(src)) !== JSON.stringify(manifest)) throw new Error('打包期间源码发生变化，请重试。');
     writePresentationAsset(src, manifest, work);
     const include = fs.readdirSync(src);

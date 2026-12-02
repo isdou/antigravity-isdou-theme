@@ -1545,8 +1545,10 @@
                   target.id === TOAST_ID ||
                   target.id === 'isdou-skilldex-backdrop' ||
                   target.id === 'isdou-wtc-backdrop' ||
+                  target.id === 'isdou-projectboard-backdrop' ||
+                  target.id === 'isdou-projectboard-sidebar-row' ||
                   target.closest?.(
-                    `#${HEADER_ID}, #${FOOTER_ID}, #${ICON_INPUT_ID}, #${TOAST_ID}, #isdou-skilldex-backdrop, #isdou-wtc-backdrop, [data-testid="${ICON_SET_MENU_TESTID}"], [data-testid="${ICON_RESET_MENU_TESTID}"], .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-proj-trailing`
+                    `#${HEADER_ID}, #${FOOTER_ID}, #${ICON_INPUT_ID}, #${TOAST_ID}, #isdou-skilldex-backdrop, #isdou-wtc-backdrop, #isdou-projectboard-backdrop, #isdou-projectboard-sidebar-row, [data-testid="${ICON_SET_MENU_TESTID}"], [data-testid="${ICON_RESET_MENU_TESTID}"], .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-proj-trailing`
                   )
                 ) {
                   continue;

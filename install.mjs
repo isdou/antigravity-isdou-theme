@@ -218,6 +218,20 @@ async function runInstall() {
     fs.rmSync(targetCore, { recursive: true, force: true });
     copyDirRecursive(srcCore, targetCore);
 
+    const srcPbPlugin = path.join(__dirname, 'plugins', 'project-board');
+    if (fs.existsSync(srcPbPlugin)) {
+      const targetPbPlugin = path.join(targetDir, 'plugins', 'project-board');
+      fs.rmSync(targetPbPlugin, { recursive: true, force: true });
+      for (const entry of ['plugin.json', 'mcp_config.json', 'SPEC.md', 'assets', 'bin', 'dist', 'skills', 'src']) {
+        const s = path.join(srcPbPlugin, entry);
+        const d = path.join(targetPbPlugin, entry);
+        if (!fs.existsSync(s)) continue;
+        fs.mkdirSync(path.dirname(d), { recursive: true });
+        if (fs.statSync(s).isDirectory()) copyDirRecursive(s, d);
+        else fs.copyFileSync(s, d);
+      }
+    }
+
     if (minimalMode && featureSel.explicit) {
       for (const rel of getExcludedCoreRelPaths(featureSel.selected)) {
         const prunePath = path.join(targetCore, rel);

@@ -103,11 +103,15 @@ export const FEATURE_GROUPS = Object.freeze({
   },
   fixes: {
     id: 'fixes',
-    label: '设置死锁修复、侧栏项目隐藏、UI 资产库、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
-    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'skillDex', 'worktreeCleaner', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
+    label: '设置死锁修复、侧栏项目隐藏、UI 资产库、项目进度看板、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
+    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'projectBoard', 'skillDex', 'worktreeCleaner', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
     sparsePaths: [
       '/core/runtime/10-guards.js',
       '/core/runtime/55-project-hider.js',
+      '/core/runtime/56-project-board.js',
+      '/core/styles/49-project-board.css',
+      '/core/daemon/project-board.mjs',
+      '/plugins/project-board',
       '/core/runtime/57-asset-library.js',
       '/core/styles/47-asset-library.css',
       '/core/daemon/asset-library.mjs',
@@ -128,6 +132,9 @@ export const FEATURE_GROUPS = Object.freeze({
     coreRelPaths: [
       'runtime/10-guards.js',
       'runtime/55-project-hider.js',
+      'runtime/56-project-board.js',
+      'styles/49-project-board.css',
+      'daemon/project-board.mjs',
       'runtime/57-asset-library.js',
       'styles/47-asset-library.css',
       'daemon/asset-library.mjs',
@@ -145,7 +152,7 @@ export const FEATURE_GROUPS = Object.freeze({
       'runtime/80-folder-drop.js',
       'runtime/85-quota-resume.js'
     ],
-    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'asset', 'assets', 'assetlibrary', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'resume']
+    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'board', 'projectboard', 'kanban', 'asset', 'assets', 'assetlibrary', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'resume']
   }
 });
 

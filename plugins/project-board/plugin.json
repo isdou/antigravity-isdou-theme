@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "project-board",
+  "displayName": "Project Board",
+  "version": "1.0.0",
+  "description": "Local-first Kanban & List project workbench for all Antigravity workspaces with drag-and-drop launch status columns, Linny-style product details & records (Features / Ideas / Next Actions), and two-way Linny MCP sync.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开项目看板，按当前状态整理我的所有 Antigravity 项目",
+    "列出所有正在开发中的项目，以及它们未完成的下一步行动",
+    "把刚才讨论的这个灵感记录到当前项目的 Idea 里，并同步给 Linny"
+  ],
+  "author": {
+    "name": "isdou",
+    "url": "https://isdou.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "kanban",
+    "project-board",
+    "linny",
+    "mcp-app",
+    "local-first",
+    "antigravity"
+  ]
+}
