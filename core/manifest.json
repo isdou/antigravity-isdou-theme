@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.3",
-  "programHash": "a84b33575e4a5a317aaedd8708b30b8d81104246eaec4d01e856563b4a3a8fec",
+  "programHash": "6ca123b07dad5be40577c8ce4c00ee805404cb863a1ea2f3ef1e01878391a2bb",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -10,8 +10,8 @@
       "bytes": 5933
     },
     "daemon/asset-library.mjs": {
-      "sha256": "5dc069d778ca054c83f4b0db2f9112446f2d891c184ee134fe984ec00a0c9192",
-      "bytes": 44167
+      "sha256": "755a63330698764858e0773ed16883bfbbb8460672e4483a09504b6da2809988",
+      "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
       "sha256": "16c36e2d717d6e6f8e78bafbc79c52c151a44d15589ff4f879568bee21e95e5e",
@@ -81,6 +81,10 @@
       "sha256": "3ce9ed3a3dcc9c4a25b9b7eded6648d61e873089ebb3c6747b6c75ba0d61063e",
       "bytes": 2676
     },
+    "daemon/ui-reviews.mjs": {
+      "sha256": "b4ab020e0963f7590fc5dad1e41b24be7e1d804b17edd43127a46db44cd7bed0",
+      "bytes": 11450
+    },
     "daemon/worktree-cleaner.mjs": {
       "sha256": "c837d8b2b45c71bc14cd316022017ee50da72cfd6d0ad6c66a5c6efee4de00ef",
       "bytes": 21504
@@ -98,8 +102,8 @@
       "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "a24801569125e1368b8b0d21fc892e490e3f83b2455f924739ce76eeb4818b95",
-      "bytes": 8183
+      "sha256": "f3d5d1770fc1500d792f2776b3eb02f16841eb776f82b902fe376f1a09ee2f22",
+      "bytes": 8325
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
@@ -158,8 +162,12 @@
       "bytes": 14673
     },
     "runtime/57-asset-library.js": {
-      "sha256": "516e202c839b43042d0e28593a693b9ec6da494323585b8a10cfbc210c8a0a59",
-      "bytes": 89397
+      "sha256": "62dded3e25ca72bd9fdc12bdf5c3e2bed5590cd17ca24a264f5f151ce84283bf",
+      "bytes": 90514
+    },
+    "runtime/57-ui-reviews.js": {
+      "sha256": "533a0e9bad75b9f8225592c4537d7474dce2c174702a2bd01519451b13f0ff47",
+      "bytes": 19997
     },
     "runtime/58-skilldex.js": {
       "sha256": "5364e7924a67aa23f80886825dd840598b9e2a7b2bac556c0dacf02a52e563c9",
@@ -250,8 +258,8 @@
       "bytes": 12564
     },
     "styles/47-asset-library.css": {
-      "sha256": "638b34e7691506e2575db3ce976991d123121ff11601b6b865baf8894dff2c4d",
-      "bytes": 26293
+      "sha256": "693a3de603ea20e55318d40b7479c69600440fc954ede6d764c5eaff57ad101e",
+      "bytes": 29089
     },
     "styles/48-conversation-fork.css": {
       "sha256": "e874120c7e5f2112e589222b88cb7c28da690c66867d75504bbc8522f6fa7b04",

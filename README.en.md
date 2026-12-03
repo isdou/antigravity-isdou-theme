@@ -196,3 +196,7 @@ npm run release -- patch             # Bump -> test -> GitHub Release -> Homebre
 - `user/extensions/` — Drop-in extension plugins with live CSS/JS/Daemon hot-reload
 
 </details>
+
+### Reviewing a UI in the asset library
+
+In the source project conversation, open **UI Asset Library → 审阅** and import the JSON bundle or offline HTML from [UI Audit Board](https://github.com/isdou/ui-audit-board). A conversation link named `<boardId>.ui-audit.json` exposes an Open review card. Decisions and screenshots stay local to the project. Fill selected changes and constraints into the original conversation as an unsent draft. Attach a capture from the running implementation to accept an issue or request another change.

@@ -244,10 +244,9 @@
         const urlPid = new URLSearchParams(location.search).get('project') || '';
         const { store, pms } = resolveAppRefs();
         const st = store?.getState?.();
-        const sums = st?.conversationSummaries || {};
-        const convSum = cid ? sums[cid] : null;
+        const convSum = cid ? st?.trajectorySummaries?.summaries?.[cid] || st?.conversationSummaries?.[cid] : null;
         const pidFromConv = convSum?.projectId || convSum?.trajectoryMetadata?.projectId || '';
-        let projectId = pidFromConv || urlPid || '';
+        let projectId = pidFromConv || urlPid || st?.newConvoWorkspace?.projectIdsByCascadeId?.[cid] || '';
         if (projectId === 'outside-of-project' || projectId === 'standalone') projectId = '';
 
         let projectName = '';
@@ -1109,7 +1108,11 @@
         );
       }
 
+      const review = createAssetReviewPanel({ callAsset, context: resolveActiveProject, openLibrary: openModal,
+        back: renderModal, closeLibrary: closeModal, insert: insertTextIntoEditor, toast: showToast, esc });
+
       function renderModal() {
+        if (review.active) return;
         const modal = document.getElementById(MODAL_ID);
         if (!modal) return;
         const proj = resolveActiveProject();
@@ -1284,6 +1287,7 @@
           `<div class="al-brand"><span class="al-logo">${LIBRARY_SVG}</span><span>UI 资产库</span>${sharedWithDsh ? '<span class="al-shared-pill">DSH 共用</span>' : ''}</div>` +
           `<div class="al-toolbar">` +
           `<label class="al-search">${ICONS.search}<input class="al-raw-input" type="search" value="${esc(search)}" placeholder="搜索名称、标签、项目…" data-al-search="1" /></label>` +
+          `<button type="button" class="al-btn" data-al-reviews>审阅</button>` +
           `<button type="button" class="al-btn al-btn-primary" data-al-import="1" ${progress ? 'disabled' : ''}>${ICONS.upload}<span>导入图片</span></button>` +
           `<button type="button" class="al-icon-btn" data-al-refresh="1" title="刷新">${ICONS.refresh}</button>` +
           `<button type="button" class="al-icon-btn" data-al-close="1" aria-label="关闭">${ICONS.close}</button>` +
@@ -1306,6 +1310,7 @@
           if (typeof selStart === 'number') searchEl.setSelectionRange(selStart, selStart);
         }
 
+        modal.querySelector('[data-al-reviews]')?.addEventListener('click', () => void review.open());
         const fileInput = modal.querySelector('[data-al-file-input]');
         fileInput?.addEventListener('change', (e) => {
           void importFiles(e.target.files);
@@ -1509,6 +1514,7 @@
       }
 
       function closeModal() {
+        review.stop();
         isOpen = false;
         dragDepth = 0;
         dragging = false;
@@ -1792,6 +1798,7 @@
       }
 
       function onDocKeyDown(e) {
+        if (document.querySelector("dialog.rv-zoom[open]")) return;
         if (e.isComposing) return;
         if (lightboxAsset && e.key === 'Escape') {
           e.preventDefault();
@@ -1910,6 +1917,14 @@
       document.addEventListener('mouseover', onConversationHover, true);
       document.addEventListener('scroll', hideHoverPillsNow, true);
 
+      review.discover(document);
+      const reviewObserver = new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) {
+          review.discover(node.closest?.('pre') || node.parentElement?.closest('pre') || node);
+        }
+      });
+      if (document.body) reviewObserver.observe(document.body, {subtree:true,childList:true});
+      setTimeout(() => { if (!disposed) review.resume(); }, 350);
       window.__isdouAssetLibrary = {
         open: openModal,
         close: closeModal,
@@ -1918,6 +1933,8 @@
 
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
+        reviewObserver.disconnect();
+        review.destroy();
         if (searchTimer) clearTimeout(searchTimer);
         if (mentionTimer) clearTimeout(mentionTimer);
         if (composerSyncTimer) clearTimeout(composerSyncTimer);

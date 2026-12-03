@@ -5,6 +5,7 @@
  * - 扩展支持项目归属 (projectId / projectName / sourceCid) 与跨项目通用作用域过滤
  * - 通过旁路 deliverables.json / deliverables/ 无缝收纳对话产出的 SVG / HTML / Markdown / 代码资产
  */
+import { reviewAction } from './ui-reviews.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
@@ -922,6 +923,7 @@ export function createAssetLibraryEngine({ userDir, getConfig = () => ({}) } = {
 
   async function handleRequest(req = {}) {
     const action = String(req?.action || 'list').trim();
+    if (action.startsWith('review.')) return reviewAction(path.join(userDir, '..', 'state'), req, inspectImageBytes);
     const { store, dir, source, sharedWithDsh } = await ensureStore();
 
     switch (action) {
