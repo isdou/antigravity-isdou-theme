@@ -227,3 +227,9 @@ npm run release -- patch             # 升级版本 -> 构建校验 -> 推送 Re
 - `user/extensions/` — 用户轻量扩展插拔目录，支持 `style.css`、`runtime.js` 与 `daemon.mjs` 热重载
 
 </details>
+
+### 在 UI 资产库审阅界面
+
+在项目对话里打开 **UI 资产库 → 审阅 → 导入并关联当前对话**，选择 [ui-audit-board](https://github.com/isdou/ui-audit-board) 生成的便携 JSON 或离线 HTML。使用 `<boardId>.ui-audit.json` 作为对话产物链接时，消息旁会出现「打开审阅」卡片，首次选择本地文件，之后按 ID 打开项目内的记录。
+
+逐项选择「按方案改」「保留现状」「另改」，然后点「填入原对话」检查草稿并自行发送。回填内容只包括看板与问题 ID、选中的改动和保留约束。为已选问题填写修后说明、上传运行截图，查看实拍后可选择「验收通过」或「继续调整」。同一张图按内容去重，决定和验收结果保存在主题安装目录的 `state/ui-reviews.sqlite`。后续只需补充有变化的页面或截图。
