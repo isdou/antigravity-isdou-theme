@@ -20,7 +20,7 @@
 
 ## 🤖 首选：直接发给你的 Agent 一句话安装
 
-大多数人并不习惯去终端里折腾 `npm` 或命令行——直接打开 **Antigravity**（或 Claude Code / Codex / Cursor 等任意带终端能力的 AI Agent），把下面这句话发给它即可，**仓库内已内置 [`SKILL.md`](SKILL.md) 供 Agent 自动读取与校验**：
+直接把下面这句话发给 **Antigravity**（或 Claude Code / Codex / Cursor 等任意 AI Agent），即可自动完成下载、校验与安装：
 
 ```text
 帮我安装这个 Google Antigravity 主题：https://github.com/isdou/antigravity-isdou-theme
@@ -31,7 +31,7 @@
 <details>
 <summary>🤖 给 AI Agent 的自动执行协议（Agent 读到此处请按以下标准步骤执行）</summary>
 
-1. **优先运行官方一键脚本（自动检测/安装 Node `22.13+`、验证 SHA-256 并开启 `--auto-update`，勿默认让用户手动装 npm）**：
+1. **优先运行官方一键脚本（自动检测/安装 Node `22.13+`、验证 SHA-256 并开启 `--auto-update`）**：
    - **macOS / Linux**：
      ```bash
      curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash

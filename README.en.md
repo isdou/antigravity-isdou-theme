@@ -20,7 +20,7 @@
 
 ## 🤖 Recommended: Just Ask Your AI Agent to Install It
 
-Most users don't want to mess with `npm` or terminal flags. Simply paste the prompt below into **Antigravity** (or Claude Code, Codex, Cursor, or any terminal-capable AI Agent) — the repository ships a built-in [`SKILL.md`](SKILL.md) so your Agent handles everything automatically:
+Paste this into **Antigravity** (or Claude Code, Codex, Cursor, or any AI Agent) to install and verify automatically:
 
 ```text
 Install this Google Antigravity theme for me (keep native English UI): https://github.com/isdou/antigravity-isdou-theme
@@ -31,7 +31,7 @@ Install this Google Antigravity theme for me (keep native English UI): https://g
 <details>
 <summary>🤖 Execution Protocol for AI Agents (follow these exact steps when installing for a user)</summary>
 
-1. **Prefer the official non-interactive installer (auto-installs/detects Node `22.13+`, verifies SHA-256, enables `--auto-update`; do not force users through manual npm setup)**:
+1. **Prefer the official non-interactive installer (auto-installs/detects Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
    - **macOS / Linux**:
      ```bash
      curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
