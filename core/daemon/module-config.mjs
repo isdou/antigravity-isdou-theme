@@ -14,6 +14,11 @@ import {
   normalizeModulesConfig,
   stripUtf8Bom
 } from '../shared.mjs';
+import {
+  buildCompanionCatalogSummary,
+  normalizeCompanionId,
+  normalizeCompanionOffset
+} from './companion.mjs';
 
 const CORE_ONLY_PRESET_SET = new Set([
   'theme',
@@ -93,7 +98,7 @@ export function discoverUserExtensions(userDir, disabledExtensions = []) {
     });
 }
 
-export function buildModuleSnapshot({ userDir, activeConfig = null } = {}) {
+export function buildModuleSnapshot({ userDir, activeConfig = null, codexPetsDir = null } = {}) {
   const configPath = path.join(userDir, 'config.json');
   const diskCfg = readConfigObject(configPath);
   const enabled = activeConfig ? activeConfig.enabled !== false : diskCfg.enabled !== false;
@@ -105,6 +110,17 @@ export function buildModuleSnapshot({ userDir, activeConfig = null } = {}) {
     : Array.isArray(activeConfig?.disabledExtensions)
     ? activeConfig.disabledExtensions
     : [];
+  const companionId = normalizeCompanionId(diskCfg.companionId || activeConfig?.companionId);
+  const companionOffsetRatio = normalizeCompanionOffset(
+    diskCfg.companionOffsetRatio ?? activeConfig?.companionOffsetRatio
+  );
+  const companionRoaming =
+    typeof diskCfg.companionRoaming === 'boolean'
+      ? diskCfg.companionRoaming
+      : typeof activeConfig?.companionRoaming === 'boolean'
+        ? activeConfig.companionRoaming
+        : true;
+  const companions = buildCompanionCatalogSummary({ userDir, companionId, codexPetsDir });
 
   return {
     ok: true,
@@ -117,6 +133,10 @@ export function buildModuleSnapshot({ userDir, activeConfig = null } = {}) {
         ? diskCfg.promptSuggestionModel.trim()
         : activeConfig?.promptSuggestionModel || 'gemini-3.8-flash-low',
     autoUpdate: Boolean(diskCfg.autoUpdate),
+    companionId: companions.activeId,
+    companionOffsetRatio,
+    companionRoaming,
+    companions,
     modules,
     disabledExtensions,
     extensions: discoverUserExtensions(userDir, disabledExtensions),
@@ -124,12 +144,12 @@ export function buildModuleSnapshot({ userDir, activeConfig = null } = {}) {
   };
 }
 
-export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null } = {}) {
+export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null, codexPetsDir = null } = {}) {
   const action = String(req?.action || 'getSnapshot').trim();
   const configPath = path.join(userDir, 'config.json');
 
   if (action === 'getSnapshot') {
-    return { changed: false, snapshot: buildModuleSnapshot({ userDir, activeConfig }) };
+    return { changed: false, snapshot: buildModuleSnapshot({ userDir, activeConfig, codexPetsDir }) };
   }
 
   const nextCfg = readConfigObject(configPath);
@@ -209,6 +229,14 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
       nextCfg.autoUpdate = Boolean(val);
     } else if (key === 'preset') {
       nextCfg.preset = val === 'linear-dark' ? 'linear-dark' : 'linear-light';
+    } else if (key === 'companionId') {
+      const cid = String(val || '').trim();
+      if (!cid || cid.length > 120) throw new Error('无效的伴侣角色标识');
+      nextCfg.companionId = cid;
+    } else if (key === 'companionOffsetRatio') {
+      nextCfg.companionOffsetRatio = normalizeCompanionOffset(val);
+    } else if (key === 'companionRoaming') {
+      nextCfg.companionRoaming = Boolean(val);
     } else {
       throw new Error(`不支持的偏好设置项: ${key || '(empty)'}`);
     }
@@ -225,6 +253,10 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
     ? {
         enabled: nextCfg.enabled !== false,
         preset: nextCfg.preset || activeConfig?.preset || 'linear-light',
+        companionId: nextCfg.companionId || activeConfig?.companionId,
+        companionOffsetRatio: nextCfg.companionOffsetRatio ?? activeConfig?.companionOffsetRatio,
+        companionRoaming:
+          typeof nextCfg.companionRoaming === 'boolean' ? nextCfg.companionRoaming : activeConfig?.companionRoaming,
         modules: normalizeModulesConfig(nextCfg),
         disabledExtensions: Array.isArray(nextCfg.disabledExtensions) ? nextCfg.disabledExtensions : []
       }
@@ -232,6 +264,6 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
 
   return {
     changed,
-    snapshot: buildModuleSnapshot({ userDir, activeConfig: effectiveActive })
+    snapshot: buildModuleSnapshot({ userDir, activeConfig: effectiveActive, codexPetsDir })
   };
 }

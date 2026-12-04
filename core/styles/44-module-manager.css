@@ -922,6 +922,113 @@
   cursor: not-allowed;
 }
 
+/* 伴侣形象选择画廊 */
+.mm-pet-gallery {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--mm-divider);
+  background: var(--mm-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mm-pet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mm-pet-bar-hint {
+  font-size: 11.5px;
+  color: var(--mm-muted);
+  line-height: 1.4;
+}
+
+.mm-pet-bar-hint code {
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--mm-pill-bg);
+  color: var(--mm-fg);
+}
+
+.mm-pet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+}
+
+.mm-pet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-border-subtle);
+  background: var(--mm-card);
+  color: var(--mm-fg);
+  cursor: pointer;
+  transition: transform 140ms ease-out, border-color 140ms ease, background-color 140ms ease;
+}
+
+.mm-pet-card:hover:not(:disabled) {
+  border-color: var(--mm-border);
+  background: var(--mm-row-hover);
+}
+
+.mm-pet-card:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.mm-pet-card.is-active {
+  border-color: var(--mm-accent);
+  box-shadow: 0 0 0 1px var(--mm-accent);
+}
+
+.mm-pet-thumb {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.mm-pet-thumb img,
+.mm-pet-thumb canvas {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.mm-pet-name {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mm-pet-tag {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 14px;
+  background: var(--mm-pill-bg);
+  color: var(--mm-muted);
+}
+
 /* 无系统设置对话框时的兜底弹窗 */
 #isdou-modmgr-backdrop {
   position: fixed !important;

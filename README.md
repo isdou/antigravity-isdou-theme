@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/images/logo.png" width="92" alt="antigravity-isdou-theme logo" />
+  <img src="docs/images/logo.png" width="88" alt="antigravity-isdou-theme logo" />
 </p>
 
 <h1 align="center">antigravity-isdou-theme</h1>
 
 <p align="center">
-  <strong>Google Antigravity 极简工作区主题 · 中文汉化 · 双窗口配额看板 · 效率增强工作台</strong><br />
+  <strong>Google Antigravity 效率增强套件 · 极简工作区重构 · 双窗口配额透视 · 安全中文汉化</strong><br />
   零改官方签名主程序 · 本地 CDP 毫秒热加载 · 零遥测隐私透明 · 随时一行无损还原
 </p>
 
@@ -18,87 +18,26 @@
 
 ---
 
-## 🤖 首选：直接发给你的 Agent 一句话安装
+## 🤖 把这句话直接发给你的 Agent
 
-直接把下面这句话发给 **Antigravity**（或 Claude Code / Codex / Cursor 等任意 AI Agent），即可自动完成下载、校验与安装：
+复制下面这句话发给 **Antigravity**（或 Claude Code / Codex / Cursor 等任意 AI Agent），自动完成环境检测、SHA-256 校验与热加载：
 
 ```text
 帮我安装这个 Google Antigravity 主题：https://github.com/isdou/antigravity-isdou-theme
 ```
 
-> 也可以用自然语言顺带提要求，例如：**「帮我装成深色模式」**、**「保留原生英文界面」**、**「帮我诊断一下为什么没生效」**、**「帮我升级到最新版」** 或 **「帮我无损卸载还原」**。
+日常调整也只需直接对 Agent 说人话：
+- `帮我把主题切成深色模式` · `帮我保留原生英文界面`
+- `帮我升级主题到最新版` · `帮我无损卸载还原这个主题`
 
 <details>
-<summary>🤖 给 AI Agent 的自动执行协议（Agent 读到此处请按以下标准步骤执行）</summary>
+<summary>🤖 Agent 自动执行协议（供 AI 读取，人类用户无需展开）</summary>
 
-1. **优先运行官方一键脚本（自动检测/安装 Node `22.13+`、验证 SHA-256 并开启 `--auto-update`）**：
-   - **macOS / Linux / WSL**：
-     ```bash
-     curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
-     ```
-     （深色加 `-s -- --dark`；保留原生英文界面加 `-s -- --without i18n`；关闭自动更新加 `--no-auto-update`）
-   - **Windows (PowerShell)**：
-     ```powershell
-     irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
-     ```
-     （传参通过 `$env:ISDOU_THEME_ARGS="--dark --without i18n"`）
-   - **当前目录已克隆本仓库时**：可直接运行 `node install.mjs install --auto-update`。
-2. **校验安装与 CDP 注入状态**：
-   ```bash
-   node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
-   ```
-   （Windows：`node "$env:USERPROFILE\.gemini\antigravity\isdou-theme\install.mjs" doctor`）
-   - 若 `cdpStatus === "ready"` 且 `liveWindow.reachable === true`：已完成实时热加载，无需重启。
-   - 若 `cdpStatus === "missing_opt_in_flag"`：安装器已自动写入 `argv.json` 与桌面启动器参数。**安全约束**：如果当前 Agent 正运行在 Antigravity 内部对话中，**禁止执行 `relaunch --force`**（会杀掉宿主进程中断当前对话），请先完成回复并提醒用户手动重启一次 Antigravity 即可生效；仅在外部终端 Agent 或用户明确要求时执行 `relaunch`。
-3. **常见后续口令对应命令**：`verify`（校验）、`update --upgrade`（升级）、`rollback`（回滚）、`uninstall`（无损卸载还原）。详细规范见 [`SKILL.md`](SKILL.md)。
-
-</details>
-
-> **安全边界**：主题通过本机 Chrome DevTools Protocol（CDP）加载，工作台由本地守护进程提供；默认订阅正式版静默更新（样式修改零重启热生效），不想自动检查可加 `--no-auto-update`。Tab 提示词联想默认关闭；单独开启后，会把最近一条用户消息末尾最多 600 个字符和助手回复末尾最多 1,400 个字符提交给 Antigravity 模型，可能消耗账号配额。升级用户也需在设置中开启。
-
----
-
-## ⌨️ 手动终端安装（备用）
-
-如果你更习惯自己打开终端执行，也可以用以下一行脚本直接安装（无需手动解压）：
-
-**macOS / Linux / WSL（`curl` 自动检测或引导 Node `22.13+`，WSL 自动桥接 Windows 宿主客户端）：**
-
-```bash
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
-```
-
-**Windows（PowerShell 一键拉取校验安装）：**
-
-```powershell
-irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
-```
-
-<details>
-<summary>Homebrew / npx 安装方式与常用快捷参数（深色预设 / 保留英文 / 彻底还原）</summary>
-
-```bash
-# Homebrew（macOS / Linux，自动托管 node@22 依赖）
-brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update
-
-# npx（仅当本机已安装 Node.js >= 22.13.0 时）
-npx -y antigravity-isdou-theme install --auto-update
-
-# macOS / Linux：安装时顺手切换深色模式，或保留原生英文界面
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --dark
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
-
-# Windows PowerShell 传参示例（例如深色模式）
-$env:ISDOU_THEME_ARGS="--dark"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
-
-# 如果 Antigravity 尚未带调试端口启动，只需执行一次自动重启重连
-node ~/.gemini/antigravity/isdou-theme/install.mjs relaunch
-
-# 随时无损卸载还原原生英语界面（保留用户配置，不删项目）
-node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
-```
-
-卸载会根据本次安装记录还原启动参数和 Linux 启动器。旧版遗留且无法确认归属的配置会保留，安装后自行修改的设置也会保留。
+1. **运行官方一键脚本（自动检测/安装 Node `22.13+`、校验 SHA-256 并开启 `--auto-update`）**：
+   - **macOS / Linux / WSL**：`curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash`（深色追加 `-s -- --dark`；保留英文追加 `-s -- --without i18n`）
+   - **Windows (PowerShell)**：`irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`（传参设 `$env:ISDOU_THEME_ARGS="--dark"`）
+   - **已克隆源码目录**：`node install.mjs install --auto-update`
+2. **校验状态**：运行 `node ~/.gemini/antigravity/isdou-theme/install.mjs doctor`（Windows 对应 `%USERPROFILE%\.gemini\antigravity\isdou-theme\install.mjs`）。若 `cdpStatus === "ready"` 且 `liveWindow.reachable === true` 已实时热生效；若在 Antigravity 内部会话中遇到 `missing_opt_in_flag`，**严禁执行 `relaunch --force`**，请结束回复并提醒用户手动重启一次客户端即可。详见 [`SKILL.md`](SKILL.md)。
 
 </details>
 
@@ -110,160 +49,157 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 
 ---
 
-## 🎯 全功能可视化宣传图鉴
+## 🚀 核心功能全景
+
+### 1. 侧边栏重构与多项目高效调度
+
+解决项目越攒越多、侧边栏被塞满、新开对话找不到、多仓进度难追踪的高频痛点：
+
+- **全局时间流 & 实时消息提醒（顶栏铃铛 / `⌥⇧R`）**：实时聚合后台会话状态——琥珀色角标提示「待确认 / 待输入」、翠绿色角标提示「后台已完成未读」、蓝点提示「后台运行中」。点击一键切换**全局按最近活跃时间倒序对话流**，无论项目列表有多长，刚开启的独立对话与深层项目会话始终置顶第一行直达，支持 `[全部 | 提醒]` 筛选与一键已读。
+- **项目进度看板（`⌥⇧B`）**：侧边栏直达本地优先看板与列表工作台，按 `想法中 / 开发中 / 测试中 / 已上线 / 已暂停` 拖拽归类全部项目，自动异步探测本地 Git 分支、未提交脏文件与 README 摘要，支持记录后续待办并与 Linny 双向同步。
+- **高清自定义项目图标 · 闲置隐匿 · 拖入直开**：
+  - `Alt + 点击` 项目图标（或菜单选择「自定义图标」）即可换上 `96×96` 高清 App 图标，自动同步至会话卡片与项目看板。
+  - 在项目 `···` 菜单点击「在列表中隐藏」收起闲置目录（SQLite 持久化跨重启保留，点 `隐藏 N` 随时恢复）。
+  - 直接从 Finder / 桌面把文件夹拖进窗口任意位置，立即作为项目打开并聚焦。
+
+### 2. 双窗口配额透视、安全切号与中断续跑
+
+把藏在深层菜单里的模型状态、额度余量与恢复操作全部提炼到顺手处：
+
+- **5 小时 + 本周双池配额看板**：输入栏底部直看当前模型池 **5h 窗口与周配额剩余百分比**，同池模型智能折叠不重复刷屏；同屏内联切换 `低 / 中 / 高 / 极高` 推理强度，实时显示 `tok/s` 速率、上下文占用与缓存命中率。
+- **原生安全切号 & 余量快照**：一键调起多账号切换，切号前直接预览各账号上次记录的剩余额度快照，免去盲切试错。
+- **配额恢复自动续跑 & OAuth 救援**：会话因额度耗尽或异常中断时，切号或等待额度恢复后自动浮现一键续跑横幅，完整保留输入框草稿与附件；遇到浏览器 OAuth 登录回调卡死时自动提供救援重试入口。
+
+### 3. 四大内置零损耗工作台（不占半个 MCP Token）
+
+全部由本地守护进程驱动，**零常驻工具 Schema 注入**，不挤占模型宝贵的上下文窗口：
+
+- **项目 UI 资产库与 UI 审计闭环（`⌥⇧A` · 输入 `@@`）**：
+  - 对话流中的生成图、HTML/SVG 原型、代码块悬停一键收录归档；在输入框敲 `@@`（或 `@图`）毫秒级检索插入参考附件，按项目自动隔离。
+  - 支持导入 [ui-audit-board](https://github.com/isdou/ui-audit-board) 审计报告，逐项勾选「按方案改 / 保留现状 / 另改」精准回填原对话，上传修复后实拍图完成可视化验收。
+- **SkillDex 技能图鉴与省额度体检（`⌘⇧K`）**：
+  - 扫描本地真实调用日志，按使用频次排行展示几百个技能，点击直接把触发口令填入对话框，告别死记技能名。
+  - 一键体检揪出每轮对话都在暗中消耗 Token 的 `always_on` 常驻 Rules 与跨目录重复技能副本，无痛归档至收纳箱并可随时恢复。
+- **Worktree 可视化清理台（`⌥⇧W`）**：跨 Antigravity / Claude Code / Codex / Cursor 扫描散落的 Git Worktree，直观查看未提交与未推送状态、在线预览 Diff、一键把 `.env` 密钥备份回主仓库、单独瘦身 `node_modules` 等构建缓存，安全移入系统废纸篓。
+- **对话任意节点开分支 Fork**：在任意一轮历史 AI 回答右下角一键开出新分支（支持在当前目录或自动新建独立 Git Worktree 并行探索），顶部自动生成三代血缘家族导航条，支持左右双栏对比不同方案走向。
+
+### 4. 原生级极简设计、安全汉化与热插拔架构
+
+- **Daylight 浅色 / Obsidian 深色双模 & 系统设置直嵌（`⌥⇧M`）**：直接嵌入 Antigravity 原生 `设置 -> isdou 主题`，完美适配 `.agy-inset-shell` 圆角容器、宿主自定义主强调色、Windows 横向标题栏与 `1366×768` 小屏，全部 20 项模块支持实时热开关。
+- **小豆工作台伴侣（右键秒换 · 兼容 Codex 宠物包）**：输入框窗台栖息默认像素风虎头帽小豆与全部 13 款「小豆换图标」家族形象，实时联动思考执行、跨会话待确认点击直达、OpenCode 腹部 5h 配额液位与空闲 `0fps` 休眠，并原生自动加载 `~/.codex/pets` 与 `user/pets` 宠物包。
+- **`WeakMap` 零污染中文汉化**：覆盖 1,900+ 界面词条，严格豁免代码块、Markdown 正文、Monaco 编辑器、终端与用户输入，绝不误翻代码与对话内容（偏好英文可加 `--without i18n`）。
+- **按需 Tab 提示词联想（默认关闭）**：手动在设置开启后，根据刚结束的一轮对话预测下一步简短指令，按 `Tab` 键瞬间上屏（会向当前模型发送末尾少量上下文，按需自选）。
+- **客户端内一键热升级 & 轻量扩展**：侧栏底栏一键检查 SHA-256 签名更新并原地热重载；开放 `user/extensions/<id>/` 插件目录，放入 `style.css` / `runtime.js` / `daemon.mjs` 即可免编译热插拔个人扩展。
+
+---
+
+## 🖼️ 功能实景图鉴
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/promo/10-native-settings-logo.png" alt="原生系统设置集成与 18 项热插拔" />
-      <p align="center"><strong>原生设置面板 · 18 项模块热插拔（<code>⌥⇧M</code>）</strong><br />直接嵌入系统设置左栏，昼夜双卡预览，跟随宿主主强调色自动同步。</p>
+      <img src="docs/images/promo/10-native-settings-logo.png" alt="原生系统设置集成与模块热插拔" />
+      <p align="center"><strong>原生设置嵌入 · 模块自由热插拔（<code>⌥⇧M</code>）</strong></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/promo/01-overview-theme.png" alt="极简全中文重构与思考档位" />
-      <p align="center"><strong>极简工作区重构 · 输入栏直调思考强度与双配额</strong><br />卡片式项目侧栏、<code>WeakMap</code> 安全中文汉化，保留英原文与代码框不误翻。</p>
+      <img src="docs/images/promo/01-overview-theme.png" alt="极简工作区重构与思考档位" />
+      <p align="center"><strong>极简侧栏卡片 · 直调思考档位与双配额</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/promo/07-quota-accounts-resume.png" alt="5h 与本周双配额、原生切号及自动续跑" />
-      <p align="center"><strong>5h + 本周双配额 · 原生安全切号 · 自动续跑</strong><br />切号前预览上次剩余额度，配额恢复或切号后无缝一键继续中断任务。</p>
+      <img src="docs/images/promo/07-quota-accounts-resume.png" alt="双配额、原生切号与自动续跑" />
+      <p align="center"><strong>5h + 本周双配额 · 切号快照 · 自动续跑</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/promo/09-asset-library.png" alt="项目 UI 资产库与 @@ 直插" />
-      <p align="center"><strong>项目 UI 资产库与交付物一键收藏（<code>⌥⇧A</code> · <code>@@</code>）</strong><br />悬停收藏对话设计图、HTML/SVG/代码块，输入 <code>@@</code> 毫秒级引用附件。</p>
+      <p align="center"><strong>项目 UI 资产库与审计验收（<code>⌥⇧A</code> · <code>@@</code>）</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/promo/04-skilldex-gallery.png" alt="SkillDex 技能图鉴画廊" />
-      <p align="center"><strong>SkillDex 技能图鉴（<code>⌘⇧K</code>）</strong><br />按本地真实调用频次排行展示，一键把口令填入对话框，免记几百个技能名。</p>
+      <p align="center"><strong>SkillDex 高频技能图鉴（<code>⌘⇧K</code>）</strong></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/promo/05-skilldex-audit.png" alt="SkillDex 省额度体检雷达" />
-      <p align="center"><strong>省额度体检雷达与无痛收纳箱</strong><br />揪出每轮偷吃 Token 的常驻 Rules 与重复技能副本，一键去重安全归档。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/promo/06-worktree-cleaner.png" alt="Worktree 清理与缓存瘦身工作台" />
-      <p align="center"><strong>Worktree 可视化清理台（<code>⌥⇧W</code> · 零 MCP 占用）</strong><br />跨工具扫描冗余 Worktree，预览 Diff、<code>.env</code> 备份回主仓、瘦身缓存安全移入废纸篓。</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/promo/03-conversation-fork.png" alt="对话任意节点 Fork 与三代家族树" />
-      <p align="center"><strong>对话任意节点开分支 Fork 与左右双栏对比</strong><br />不破坏原对话上下文，自动保留草稿，支持原目录或独立 Worktree 并行探索。</p>
+      <img src="docs/images/promo/05-skilldex-audit.png" alt="省额度体检雷达" />
+      <p align="center"><strong>常驻 Rules 省额度体检与去重收纳箱</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/promo/02-sidebar-icons-hide.png" alt="自定义项目图标、隐藏与 Finder 拖入直开" />
-      <p align="center"><strong>自定义项目 APP 图标 · 一键隐匿 · Finder 拖入直开</strong><br /><code>Alt+点击</code> 换高清 <code>96×96</code> 图标，本地隐匿闲置目录，文件夹拖入窗口即切换。</p>
+      <img src="docs/images/promo/06-worktree-cleaner.png" alt="Worktree 清理台" />
+      <p align="center"><strong>Worktree 清理与缓存瘦身台（<code>⌥⇧W</code>）</strong></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/promo/08-updater-extensions.png" alt="客户端内热升级与 user/extensions 插件机制" />
-      <p align="center"><strong>客户端内 SHA-256 热升级与轻量扩展机制</strong><br />底栏一键检查更新热重载；支持 <code>user/extensions/</code> 三文件热插拔扩展。</p>
+      <img src="docs/images/promo/03-conversation-fork.png" alt="对话开分支 Fork 与双栏对比" />
+      <p align="center"><strong>历史节点开分支 Fork 与双栏对比</strong></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/02-sidebar-icons-hide.png" alt="自定义项目图标与拖入直开" />
+      <p align="center"><strong>自定义项目图标 · 隐匿目录 · 拖放直开</strong></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/promo/08-updater-extensions.png" alt="热升级与轻量扩展" />
+      <p align="center"><strong>SHA-256 客户端热升级与 <code>user/extensions/</code></strong></p>
     </td>
   </tr>
 </table>
 
-<details>
-<summary>🖼️ 查看完整工作区实景图（浅色 / 深色 / 配额切号三视图 / 细节总览）</summary>
+---
 
-<br />
+## ⌨️ 快捷键速查
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/01-workspace-light.png" alt="Daylight 浅色工作区全景" />
-      <p align="center"><strong>Daylight 浅色工作区</strong></p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/02-workspace-dark.png" alt="Obsidian 深色工作区与续跑条" />
-      <p align="center"><strong>Obsidian 深色工作区与配额自动续跑条</strong></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/03-usage-and-accounts.png" alt="双窗口额度与切号三视图" />
-      <p align="center"><strong>同池配额折叠 / 会话实时遥测 / 切号余量快照</strong></p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/04-workflow-highlights.png" alt="高频效率增强细节" />
-      <p align="center"><strong>隐藏列表浮窗 / 每轮明细 / 拖拽直开 / OAuth 验证救援</strong></p>
-    </td>
-  </tr>
-</table>
-
-</details>
+| 快捷键（macOS / Win） | 功能入口 |
+| --- | --- |
+| `⌥⇧R` / `Alt+Shift+R` | 切换侧栏「全局最近活跃时间流」与「项目分组视图」（顶栏铃铛） |
+| `⌥⇧B` / `Alt+Shift+B` | 打开「项目进度看板」工作台 |
+| `⌥⇧A` / `Alt+Shift+A`（或输入 `@@`） | 打开「项目 UI 资产库」或快速插入参考图附件 |
+| `⌘⇧K` / `Ctrl+Shift+K` | 打开「SkillDex 技能图鉴与省额度体检」 |
+| `⌥⇧W` / `Alt+Shift+W` | 打开「Worktree 可视化清理工作台」 |
+| `⌥⇧M` / `Alt+Shift+M` | 打开「isdou 主题」模块控制中心（亦位于 `⌘,` 系统设置左栏） |
 
 ---
 
-## 🧩 全部内置功能清单
+## 🛠️ 手动安装与卸载（备用）
 
-| 模块 | 快捷键 / 入口 | 解决什么痛点 |
-| --- | --- | --- |
-| **极简双模与 Inset 适配** | `⌘,` -> `isdou 主题` / `⌥⇧M` | 收拢杂乱占高导航，完美融合原生 `.agy-inset-shell` 圆角卡片与宿主强调色，兼容 Windows 标题栏与 `1366×768` 小屏 |
-| **全局时间流 & 消息提醒** | 侧栏顶栏铃铛 / `⌥⇧R` | 实时聚合后台会话「待确认 / 运行中 / 已完成未读」提醒角标；一键切换全局按最近时间倒序对话流，项目再多新开对话也始终置顶直达 |
-| **双配额 + 思考档位 + 遥测** | 输入栏底部 | 内联调节 `低/中/高/极高` 推理档位、直看 **5 小时 + 本周双池额度**、`tok/s` 速率与缓存命中率，精简模型重复前缀 |
-| **中文界面本地化** | `--without i18n` 可关闭 | `WeakMap` 隔离安全翻译引擎，不误改代码块、聊天正文与输入内容（`26`+ 测试覆盖） |
-| **项目 UI 资产库** | `⌥⇧A` · 输入 `@@` / `@图` | 对话生成图/代码块/HTML/SVG 悬停一键收录；输入 `@@` 毫秒插入参考图，按项目隔离并兼容 DSH 目录 |
-| **SkillDex 技能图鉴** | `⌘⇧K` | 按真实日志调用频次排序技能画廊 + 一键填入；扫描 `always_on` Rules 与重复技能，安全移入收纳箱省 Token |
-| **Worktree 清理工作台** | `⌥⇧W` | 零 MCP 上下文占用，跨工具扫描遗留 Git Worktree、预览 Diff、备份 `.env` 回主仓、瘦身缓存并安全移入废纸篓 |
-| **对话开分支 Fork** | 每轮回答右下角分叉钮 | 从任意历史回答开出新分支探索方向，顶部显示三代血缘家族导航条并支持双栏对比 |
-| **项目管理 & 便捷工作流** | 项目 `···` / 拖入窗口 | 自定义项目头像图标、隐藏闲置项目并在重启后保留、Finder 拖放文件夹直开项目、OAuth 验证卡死救援横幅、配额恢复自动续跑 |
-
-在项目的 `···` 菜单选择「在列表中隐藏」。同一客户端配置下，重启后仍会隐藏，点击「隐藏 N」可单独或全部恢复。主题在安装目录的 `state/hidden-projects.sqlite` 保存这项偏好，升级时会导入当前窗口仍可读取的旧记录。
-
----
-
-<details>
-<summary>🛠️ 进阶运维命令、源码安装与扩展目录结构</summary>
-
-### 常用维护命令
-
-安装完成后源码与配置位于 `~/.gemini/antigravity/isdou-theme/`（Windows 为 `%USERPROFILE%\.gemini\antigravity\isdou-theme\`）：
+习惯手动敲终端的话，一行命令即可完成安装或无损还原：
 
 ```bash
-# 仅提取外观或按模块裁剪安装（theme / i18n / metrics / fixes）
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --only theme,metrics
+# macOS / Linux / WSL 一键安装（深色加 -s -- --dark，保留英文加 -s -- --without i18n）
+curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
+```
 
-# 常用管理子命令（Homebrew / 全局 npm 可直接替换为 antigravity-isdou-theme <子命令>）
-node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
-node ~/.gemini/antigravity/isdou-theme/install.mjs verify
-node ~/.gemini/antigravity/isdou-theme/install.mjs update --check
-node ~/.gemini/antigravity/isdou-theme/install.mjs update --upgrade
-node ~/.gemini/antigravity/isdou-theme/install.mjs rollback
+```powershell
+# Windows PowerShell 一键安装
+irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+```
+
+```bash
+# 随时一行无损卸载，恢复原生界面（保留个人配置与项目数据）
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
 
-### 从源码开发安装
+<details>
+<summary>Homebrew / npx、诊断运维与源码开发命令</summary>
 
 ```bash
+# Homebrew（macOS / Linux）或 npx（需已装 Node.js >= 22.13.0）
+brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update
+npx -y antigravity-isdou-theme install --auto-update
+
+# 常用运维子命令
+node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
+node ~/.gemini/antigravity/isdou-theme/install.mjs update --upgrade
+node ~/.gemini/antigravity/isdou-theme/install.mjs rollback
+
+# 源码开发调试
 git clone https://github.com/isdou/antigravity-isdou-theme.git
 cd antigravity-isdou-theme
-node install.mjs build-manifest
-npm run check && node --test tests/*.test.mjs
+node install.mjs build-manifest && npm run check && node --test tests/*.test.mjs
 node install.mjs install
 ```
 
-### 一键全渠道发版（维护者）
-
-```bash
-npm run release -- --dry-run patch   # 预演发版计划与全部检查
-npm run release -- patch             # 升级版本 -> 构建校验 -> 推送 Release -> 同步 Homebrew Tap -> npm -> 本机重装
-```
-
-### 目录结构
-
-- `core/styles/` — 样式分层令牌、侧边栏、顶栏、对话区、输入栏、设置工作台、SkillDex、Worktree Cleaner、UI 资产库与对话分叉样式
-- `core/runtime/` — 前端运行时模块与共享 DOM 工具函数
-- `core/daemon/` — 本地 Node.js CDP 守护进程、资产库引擎、SkillDex 审计、Worktree 扫描、SQLite 血缘树与增量更新服务
-- `core/installer/` — 跨平台环境探测、CDP 启动修复、LaunchAgent/计划任务注册与更新包校验
-- `user/extensions/` — 用户轻量扩展插拔目录，支持 `style.css`、`runtime.js` 与 `daemon.mjs` 热重载
-
 </details>
-
-### 在 UI 资产库审阅界面
-
-在项目对话里打开 **UI 资产库 → 审阅 → 导入并关联当前对话**，选择 [ui-audit-board](https://github.com/isdou/ui-audit-board) 生成的便携 JSON 或离线 HTML。使用 `<boardId>.ui-audit.json` 作为对话产物链接时，消息旁会出现「打开审阅」卡片，首次选择本地文件，之后按 ID 打开项目内的记录。
-
-逐项选择「按方案改」「保留现状」「另改」，然后点「填入原对话」检查草稿并自行发送。回填内容只包括看板与问题 ID、选中的改动和保留约束。为已选问题填写修后说明、上传运行截图，查看实拍后可选择「验收通过」或「继续调整」。同一张图按内容去重，决定和验收结果保存在主题安装目录的 `state/ui-reviews.sqlite`。后续只需补充有变化的页面或截图。

@@ -15,6 +15,12 @@ import {
 } from '../shared.mjs';
 import { presentationDbPath, readPresentation, releasePage } from '../installer/updates.mjs';
 import { readPersistedWslDistro, resolveWslUncConversationsDirs } from '../installer/wsl.mjs';
+import {
+  buildCompanionCatalogSummary,
+  normalizeCompanionId,
+  normalizeCompanionOffset,
+  resolveActiveCompanion
+} from './companion.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -215,6 +221,20 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
             ];
           })()
         : [];
+    const userPetsDir = path.join(USER_DIR, 'pets');
+    const userPetFiles = !safeMode && fs.existsSync(userPetsDir)
+      ? fs
+          .readdirSync(userPetsDir, { withFileTypes: true })
+          .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .flatMap((e) => [
+            path.join(userPetsDir, e.name, 'pet.json'),
+            path.join(userPetsDir, e.name, 'spritesheet.webp'),
+            path.join(userPetsDir, e.name, 'spritesheet.png'),
+            path.join(userPetsDir, e.name, 'pet.webp'),
+            path.join(userPetsDir, e.name, 'pet.png')
+          ])
+      : [];
     const userFiles = safeMode
       ? wslStateFiles
       : [
@@ -224,7 +244,8 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
           path.join(USER_DIR, 'i18n.override.json'),
           path.join(USER_DIR, 'custom.js'),
           ...wslStateFiles,
-          ...extensionFiles
+          ...extensionFiles,
+          ...userPetFiles
         ];
 
     const sig =
@@ -265,6 +286,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       fs.existsSync(path.join(STYLES_DIR, '00-tokens.css')) ||
       fs.existsSync(path.join(STYLES_DIR, '10-sidebar.css'));
     const hasComposerBarFiles = fs.existsSync(path.join(RUNTIME_DIR, '65-composer-bar.js'));
+    const hasCompanionFiles = fs.existsSync(path.join(RUNTIME_DIR, '66-companion.js'));
     const hasI18nFiles =
       fs.existsSync(path.join(CORE_DIR, 'i18n.json')) &&
       fs.existsSync(path.join(RUNTIME_DIR, '60-i18n-engine.js'));
@@ -288,6 +310,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasQuotaResumeFile = fs.existsSync(path.join(RUNTIME_DIR, '85-quota-resume.js'));
     if (!hasThemeFiles) modules.theme = false;
     if (!hasComposerBarFiles) modules.composerBar = false;
+    if (!hasCompanionFiles) modules.companion = false;
     if (!hasI18nFiles) modules.i18n = false;
     if (!hasSqlite || !hasMetricsFiles) modules.metrics = false;
     if (!hasPromptSuggestionsFile) modules.promptSuggestions = false;
@@ -348,6 +371,18 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       })
       .filter(Boolean);
 
+    const companionId = normalizeCompanionId(userCfg.companionId);
+    const companionOffsetRatio = normalizeCompanionOffset(userCfg.companionOffsetRatio);
+    const companionRoaming = typeof userCfg.companionRoaming === 'boolean' ? userCfg.companionRoaming : true;
+    const activeCompanion =
+      enabled && modules.companion !== false && !safeMode
+        ? resolveActiveCompanion({ userDir: USER_DIR, companionId })
+        : null;
+    const companionCatalog =
+      activeCompanion
+        ? buildCompanionCatalogSummary({ userDir: USER_DIR, companionId }).items
+        : [];
+
     activeConfig = {
       enabled,
       channel,
@@ -358,6 +393,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       manualContextLimit,
       fallbackContextLimit,
       promptSuggestionModel,
+      companionId,
+      companionOffsetRatio,
+      companionRoaming,
       modules,
       disabledExtensions,
       themeVars,
@@ -374,6 +412,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         if (name === '90-telemetry.css') return modules.metrics;
         if (name === '31-composer-bar.css') return modules.composerBar !== false;
         if (name === '32-prompt-suggestions.css') return modules.promptSuggestions !== false;
+        if (name === '33-companion.css') return modules.companion !== false;
         if (name === '44-module-manager.css') return true;
         if (name === '45-skilldex.css') return modules.skillDex !== false;
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;
@@ -408,6 +447,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
           preset,
           telemetryLayout,
           telemetryCacheMode,
+          companionId: activeCompanion ? activeCompanion.id : '',
+          companionOffsetRatio,
+          companionRoaming,
           modules,
           themeVars,
           selectors: activeConfig.selectors
@@ -434,6 +476,14 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       themeVars,
       i18nDict: mergedDict,
       modules,
+      companion: activeCompanion
+        ? {
+            active: activeCompanion,
+            catalog: companionCatalog,
+            offsetRatio: companionOffsetRatio,
+            roaming: companionRoaming
+          }
+        : null,
       selectors: activeConfig.selectors,
       userConfig: {
         enabled,
@@ -442,6 +492,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         telemetryLayout,
         telemetryCacheMode,
         promptSuggestionModel,
+        companionId,
+        companionOffsetRatio,
+        companionRoaming,
         autoUpdate: Boolean(userCfg.autoUpdate),
         contextLimit,
         modules,

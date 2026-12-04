@@ -1,6 +1,9 @@
 /dist/
 /docs/promo/
 /promo-video/
+/promo-video-board/
+/animation-replica/
+/xiaodou-icon-promo/
 /workers/
 node_modules/
 .DS_Store

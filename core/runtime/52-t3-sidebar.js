@@ -2422,6 +2422,22 @@
         injectIconItemsIntoOpenMenus();
 
         const snap = buildMetadataSnapshot();
+        const firstApproval = snap.feedModel.attentionItems.find(
+          (it) => !it.isSelected && (it.state === 'approval' || it.state === 'input')
+        ) || null;
+        window.__isdouSidebarAttention = {
+          approvalCount: snap.feedModel.approvalCount,
+          unreadDoneCount: snap.feedModel.unreadDoneCount,
+          bgWorkingCount: snap.feedModel.bgWorkingCount,
+          firstApproval: firstApproval
+            ? {
+                cid: firstApproval.cid,
+                projectId: firstApproval.projectId || '',
+                title: firstApproval.title || '待确认对话'
+              }
+            : null,
+          navigate: navigateToFeedConversation
+        };
         syncHeaderFeedButton(snap);
         syncFeedPanel(sidebarEl, snap);
 
@@ -2623,6 +2639,7 @@
         if (window.__isdouActivityFeed) {
           delete window.__isdouActivityFeed;
         }
+        delete window.__isdouSidebarAttention;
         registeredSidebarTools.clear();
         if (window.__isdouSidebarTools) {
           delete window.__isdouSidebarTools;

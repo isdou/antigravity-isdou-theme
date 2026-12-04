@@ -64,12 +64,15 @@
         database:
           '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
         columns:
-          '<rect x="3" y="3" width="5" height="18" rx="1.4"/><rect x="9.5" y="3" width="5" height="12" rx="1.4"/><rect x="16" y="3" width="5" height="15" rx="1.4"/>'
+          '<rect x="3" y="3" width="5" height="18" rx="1.4"/><rect x="9.5" y="3" width="5" height="12" rx="1.4"/><rect x="16" y="3" width="5" height="15" rx="1.4"/>',
+        paw:
+          '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>'
       };
 
       const MODULE_ICON = {
         theme: 'sidebar',
         composerBar: 'sliders',
+        companion: 'paw',
         i18n: 'globe',
         metrics: 'gauge',
         assetLibrary: 'grid',
@@ -177,6 +180,7 @@
         return [
           { id: 'theme', group: 'appearance', label: '极简主题与侧栏', shortcut: '' },
           { id: 'composerBar', group: 'appearance', label: '推理档位与配额徽章', shortcut: '' },
+          { id: 'companion', group: 'appearance', label: '小豆工作台伴侣', shortcut: '' },
           { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
           { id: 'metrics', group: 'appearance', label: '底部状态胶囊', shortcut: '' },
           { id: 'assetLibrary', group: 'productivity', label: '项目 UI 资产库', shortcut: '⌥⇧A · @@' },
@@ -292,6 +296,87 @@
         );
       }
 
+      function hydrateSpriteThumbs(root) {
+        if (!root) return;
+        root.querySelectorAll('canvas[data-mm-sprite-thumb]').forEach((cv) => {
+          if (cv.__hydrated) return;
+          cv.__hydrated = true;
+          const src = cv.getAttribute('data-mm-sprite-thumb') || '';
+          const cols = Math.max(1, Number(cv.getAttribute('data-mm-cols')) || 8);
+          const rows = Math.max(1, Number(cv.getAttribute('data-mm-rows')) || 9);
+          if (!src) return;
+          const img = new Image();
+          img.onload = () => {
+            const cw = Math.floor(img.naturalWidth / cols);
+            const ch = Math.floor(img.naturalHeight / rows);
+            if (cw <= 0 || ch <= 0) return;
+            cv.width = 56;
+            cv.height = 56;
+            const ctx = cv.getContext('2d');
+            if (!ctx) return;
+            ctx.imageSmoothingEnabled = cw < 120;
+            const scale = Math.min(52 / cw, 52 / ch);
+            const dw = Math.round(cw * scale);
+            const dh = Math.round(ch * scale);
+            ctx.clearRect(0, 0, 56, 56);
+            ctx.drawImage(img, 0, 0, cw, ch, Math.round((56 - dw) / 2), 54 - dh, dw, dh);
+          };
+          img.src = src;
+        });
+      }
+
+      function buildCompanionGalleryMarkup(modState, prefState) {
+        if (modState.companion === false) return '';
+        const list =
+          snapshot?.companions?.items ||
+          (Array.isArray(boot.companion?.catalog) && boot.companion.catalog.length
+            ? boot.companion.catalog
+            : boot.companion?.active
+              ? [boot.companion.active]
+              : []);
+        if (!list.length) return '';
+        const activeId = snapshot?.companionId || snapshot?.companions?.activeId || boot.userConfig?.companionId || 'xiaodou-claude-code';
+        const roaming =
+          typeof prefState.companionRoaming === 'boolean' ? prefState.companionRoaming : true;
+
+        const cardsHtml = list
+          .map((pet) => {
+            const isActive = pet.id === activeId;
+            const shortLabel = String(pet.name || '').split('·')[0].trim() || pet.id;
+            const tag =
+              pet.source === 'codex'
+                ? '<span class="mm-pet-tag">Codex</span>'
+                : pet.source === 'user'
+                  ? '<span class="mm-pet-tag">自定义</span>'
+                  : '';
+            const media = pet.previewUrl
+              ? `<img src="${esc(pet.previewUrl)}" alt="" width="34" height="34" decoding="async" />`
+              : `<canvas data-mm-sprite-thumb="${esc(pet.spritesheetUrl || '')}" data-mm-cols="${Number(pet.columns) || 8}" data-mm-rows="${Number(pet.rows) || 9}" width="56" height="56"></canvas>`;
+            return (
+              `<button type="button" class="mm-pet-card${isActive ? ' is-active' : ''}" ` +
+              `data-mm-pet-id="${esc(pet.id)}" title="${esc((pet.name || '') + (pet.subtitle ? ' — ' + pet.subtitle : ''))}" ${busy ? 'disabled' : ''}>` +
+              `${tag}` +
+              `<span class="mm-pet-thumb">${media}</span>` +
+              `<span class="mm-pet-name">${esc(shortLabel)}</span>` +
+              `</button>`
+            );
+          })
+          .join('');
+
+        return (
+          `<div class="mm-pet-gallery" data-mm-pet-gallery="1">` +
+          `<div class="mm-pet-bar">` +
+          `<span class="mm-pet-bar-hint">输入框窗台拖拽换位 · 右键伴侣秒切形象 · 兼容 <code>~/.codex/pets</code></span>` +
+          `<div class="mm-seg" role="group" aria-label="伴侣活动方式">` +
+          `<button type="button" class="mm-seg-btn${roaming ? ' is-active' : ''}" data-mm-pet-roam="true">散步</button>` +
+          `<button type="button" class="mm-seg-btn${!roaming ? ' is-active' : ''}" data-mm-pet-roam="false">定点</button>` +
+          `</div>` +
+          `</div>` +
+          `<div class="mm-pet-grid">${cardsHtml}</div>` +
+          `</div>`
+        );
+      }
+
       function buildPanelMarkup(showCloseBtn = false) {
         const catalog = (snapshot && Array.isArray(snapshot.catalog) && snapshot.catalog) || getFallbackCatalog();
         const modState = (snapshot && snapshot.modules) || MODULES;
@@ -300,6 +385,10 @@
           telemetryLayout: snapshot?.telemetryLayout || boot.telemetryLayout || 'compact',
           telemetryCacheMode: snapshot?.telemetryCacheMode || boot.telemetryCacheMode || 'session',
           promptSuggestionModel: snapshot?.promptSuggestionModel || boot.userConfig?.promptSuggestionModel || 'gemini-3.8-flash-low',
+          companionRoaming:
+            typeof snapshot?.companionRoaming === 'boolean'
+              ? snapshot.companionRoaming
+              : boot.userConfig?.companionRoaming !== false,
           autoUpdate: typeof snapshot?.autoUpdate === 'boolean' ? snapshot.autoUpdate : Boolean(boot.userConfig?.autoUpdate)
         };
         const exts = (snapshot && Array.isArray(snapshot.extensions) && snapshot.extensions) || [];
@@ -324,7 +413,7 @@
           ) +
           `<div class="mm-group-card">` +
           `<div class="mm-theme-showcase">${buildThemeCardMarkup('light', activeThemeMode)}${buildThemeCardMarkup('dark', activeThemeMode)}</div>` +
-          `${appearanceItems.map((item) => buildModuleRowMarkup(item, modState, prefState)).join('')}` +
+          `${appearanceItems.map((item) => buildModuleRowMarkup(item, modState, prefState) + (item.id === 'companion' ? buildCompanionGalleryMarkup(modState, prefState) : '')).join('')}` +
           `</div></section>`;
 
         const metricsSectionHtml = metricsItem
@@ -504,6 +593,21 @@
 
         const sel = container.querySelector('[data-mm-pref-select="promptSuggestionModel"]');
         if (sel && snapshot?.promptSuggestionModel) sel.value = snapshot.promptSuggestionModel;
+
+        const activePetId =
+          snapshot?.companionId || snapshot?.companions?.activeId || boot.userConfig?.companionId || 'xiaodou-claude-code';
+        container.querySelectorAll('[data-mm-pet-id]').forEach((card) => {
+          card.classList.toggle('is-active', card.getAttribute('data-mm-pet-id') === activePetId);
+          card.disabled = busy;
+        });
+        const roamVal =
+          typeof snapshot?.companionRoaming === 'boolean'
+            ? snapshot.companionRoaming
+            : boot.userConfig?.companionRoaming !== false;
+        container.querySelectorAll('[data-mm-pet-roam]').forEach((btn) => {
+          btn.classList.toggle('is-active', (btn.getAttribute('data-mm-pet-roam') === 'true') === roamVal);
+          btn.disabled = busy;
+        });
       }
 
       function jumpToAppearanceTab() {
@@ -571,6 +675,19 @@
           const cur = e.currentTarget.getAttribute('aria-checked') === 'true';
           void applyMutation({ action: 'setPreference', key: 'autoUpdate', value: !cur });
         });
+        container.querySelectorAll('[data-mm-pet-id]').forEach((card) => {
+          card.addEventListener('click', () => {
+            const petId = card.getAttribute('data-mm-pet-id');
+            if (petId) void applyMutation({ action: 'setPreference', key: 'companionId', value: petId });
+          });
+        });
+        container.querySelectorAll('[data-mm-pet-roam]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextRoam = btn.getAttribute('data-mm-pet-roam') === 'true';
+            void applyMutation({ action: 'setPreference', key: 'companionRoaming', value: nextRoam });
+          });
+        });
+        hydrateSpriteThumbs(container);
       }
 
       function getNativeSettingsElements() {
@@ -619,7 +736,10 @@
         if (pane && tabActive) {
           const existingSwitches = pane.querySelectorAll('[data-mm-toggle]');
           const extCountMatch = (snapshot?.extensions?.length || 0) === pane.querySelectorAll('[data-mm-ext]').length;
-          if (existingSwitches.length > 0 && (!snapshot || extCountMatch)) {
+          const modStateNow = (snapshot && snapshot.modules) || MODULES;
+          const wantPetCount = modStateNow.companion === false ? 0 : snapshot?.companions?.items?.length || 0;
+          const curPetCount = pane.querySelectorAll('[data-mm-pet-id]').length;
+          if (existingSwitches.length > 0 && (!snapshot || (extCountMatch && wantPetCount === curPetCount))) {
             updateSurfaceInPlace(pane);
           } else {
             const prevScroll = pane.scrollTop || 0;
@@ -630,7 +750,10 @@
         }
         const modal = document.getElementById(MODAL_ID);
         if (modal && fallbackModalOpen) {
-          if (modal.querySelectorAll('[data-mm-toggle]').length > 0) {
+          const modStateNow = (snapshot && snapshot.modules) || MODULES;
+          const wantPetCount = modStateNow.companion === false ? 0 : snapshot?.companions?.items?.length || 0;
+          const curPetCount = modal.querySelectorAll('[data-mm-pet-id]').length;
+          if (modal.querySelectorAll('[data-mm-toggle]').length > 0 && (!snapshot || wantPetCount === curPetCount)) {
             updateSurfaceInPlace(modal);
           } else {
             const prevScroll = modal.scrollTop || 0;
@@ -834,7 +957,8 @@
       window.__isdouModuleManager = {
         open: openThemeSettings,
         close: closeFallbackModal,
-        toggle: openThemeSettings
+        toggle: openThemeSettings,
+        callConfig
       };
 
       if (window.__isdouModMgrRestore) {

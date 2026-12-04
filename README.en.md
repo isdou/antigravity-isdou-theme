@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/images/logo.png" width="92" alt="antigravity-isdou-theme logo" />
+  <img src="docs/images/logo.png" width="88" alt="antigravity-isdou-theme logo" />
 </p>
 
 <h1 align="center">antigravity-isdou-theme</h1>
 
 <p align="center">
-  <strong>Minimalist UI Overhaul, Dual-Window Quota HUD & Workflow Suite for Google Antigravity</strong><br />
+  <strong>Workflow Suite, Minimalist UI Overhaul & Dual-Window Quota HUD for Google Antigravity</strong><br />
   Zero binary patches · Local CDP hot-reload · Zero telemetry · 1-command revert
 </p>
 
@@ -18,83 +18,26 @@
 
 ---
 
-## 🤖 Recommended: Just Ask Your AI Agent to Install It
+## 🤖 Just Send This to Your AI Agent
 
-Paste this into **Antigravity** (or Claude Code, Codex, Cursor, or any AI Agent) to install and verify automatically:
+Paste this prompt into **Antigravity** (or Claude Code, Codex, Cursor, or any AI Agent) to install and verify automatically:
 
 ```text
 Install this Google Antigravity theme for me (keep native English UI): https://github.com/isdou/antigravity-isdou-theme
 ```
 
-> Feel free to ask in plain language too — e.g. *"use dark mode"*, *"enable Chinese localization"*, *"diagnose why it didn't load"*, *"update to latest"*, or *"cleanly uninstall it"*.
+You can also customize or manage it in plain language anytime:
+- `"Switch the theme to dark mode"` · `"Enable Chinese localization"`
+- `"Update the theme to the latest release"` · `"Cleanly uninstall the theme"`
 
 <details>
-<summary>🤖 Execution Protocol for AI Agents (follow these exact steps when installing for a user)</summary>
+<summary>🤖 Execution Protocol for AI Agents (for agents only)</summary>
 
-1. **Prefer the official non-interactive installer (auto-installs/detects Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
-   - **macOS / Linux / WSL**:
-     ```bash
-     curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
-     ```
-     (Add `--dark` for dark preset, omit `--without i18n` for Chinese UI, or add `--no-auto-update` to disable update checks.)
-   - **Windows (PowerShell)**:
-     ```powershell
-     $env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
-     ```
-   - **Inside an already-cloned repo**: run `node install.mjs install --without i18n --auto-update`.
-2. **Verify installation & CDP status**:
-   ```bash
-   node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
-   ```
-   (Windows: `node "$env:USERPROFILE\.gemini\antigravity\isdou-theme\install.mjs" doctor`)
-   - If `cdpStatus === "ready"` and `liveWindow.reachable === true`: live-injected already, no restart needed.
-   - If `cdpStatus === "missing_opt_in_flag"`: launch flags have already been written to `argv.json` and shortcuts. **Safety rule**: if you are an Agent running *inside* Antigravity, **never** run `relaunch --force` (it kills your own host process mid-turn); finish replying and ask the user to restart Antigravity once. Only external terminal Agents should run `relaunch`.
-3. **Follow-up subcommands**: `verify`, `update --upgrade`, `rollback`, `uninstall`. Full spec in [`SKILL.md`](SKILL.md).
-
-</details>
-
-> **Safety guarantee**: The theme uses local CDP and a local daemon, with silent style hot-updates enabled by default (pass `--no-auto-update` to disable). Tab prompt suggestions are off by default, including after upgrading from older versions. Enabling this individual setting sends up to the last 600 characters of the user message and 1,400 characters of the assistant reply to the Antigravity model and may consume account quota.
-
----
-
-## ⌨️ Manual Terminal Install (Alternative)
-
-If you prefer running commands directly in your terminal:
-
-**macOS / Linux / WSL (`curl` — auto-detects or installs Node `22.13+`, bridges to Windows host in WSL, verifies SHA-256):**
-
-```bash
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
-```
-
-**Windows (PowerShell — auto-checks Node `22.13+`, verifies SHA-256):**
-
-```powershell
-$env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
-```
-
-<details>
-<summary>Homebrew, npx & handy flags (Dark preset / Chinese localization / Relaunch / Clean Uninstall)</summary>
-
-```bash
-# Homebrew (macOS / Linux — automatically manages node@22)
-brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --without i18n --auto-update
-
-# npx (only if Node.js >= 22.13.0 is already installed)
-npx -y antigravity-isdou-theme install --without i18n --auto-update
-
-# Enable dark preset or Chinese UI localization anytime
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --dark --without i18n
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
-
-# If Antigravity wasn't started with the CDP debugging port yet, run once:
-node ~/.gemini/antigravity/isdou-theme/install.mjs relaunch
-
-# Full non-destructive uninstall (keeps your personal settings)
-node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
-```
-
-Uninstall uses installation receipts to restore launch arguments and Linux desktop entries. Existing settings from an older installation without a receipt and subsequent user edits are preserved.
+1. **Run the official non-interactive installer (auto-detects/installs Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
+   - **macOS / Linux / WSL**: `curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n` (add `--dark` for dark preset; omit `--without i18n` for Chinese UI)
+   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
+   - **Inside a cloned repo**: `node install.mjs install --without i18n --auto-update`
+2. **Verify status**: run `node ~/.gemini/antigravity/isdou-theme/install.mjs doctor` (Windows: `%USERPROFILE%\.gemini\antigravity\isdou-theme\install.mjs`). If `cdpStatus === "ready"` and `liveWindow.reachable === true`, it is already live-injected. If running *inside* Antigravity and `cdpStatus === "missing_opt_in_flag"`, **never** run `relaunch --force`; ask the user to restart Antigravity once. Full spec in [`SKILL.md`](SKILL.md).
 
 </details>
 
@@ -106,129 +49,113 @@ Uninstall uses installation receipts to restore launch arguments and Linux deskt
 
 ---
 
-## 🎯 Visual Feature Gallery
+## 🚀 Core Features
+
+### 1. Redesigned Sidebar & Multi-Project Triage
+
+- **Chronological Activity Feed & Notification Bell (`⌥⇧R` / `Alt+Shift+R`)**: Live header bell badge surfaces background sessions needing approval, unread completions, or active runs. One click flips the sidebar from deep project folders into a **global chronological conversation stream** — brand-new standalone chats and deep project threads stay pinned right at the top, with `[All | Alerts]` filtering and one-click mark-as-read.
+- **Project Kanban Board (`⌥⇧B`)**: Local-first Kanban & list workbench right in the sidebar to drag projects across lifecycle stages, inspect live Git branch/dirty state & README summaries, track next actions, and optionally sync two-way with Linny.
+- **Custom Project Icons, Folder Hiding & Drag-to-Open**: `Alt+Click` any project badge to upload a crisp `96×96` custom icon (synced across cards and Kanban), hide inactive project folders persistently across restarts, or drop any folder from Finder/Explorer onto the window to open it immediately.
+
+### 2. Dual-Window Quota HUD, Account Switcher & Auto-Resume
+
+- **5h + Weekly Dual Quota HUD**: See remaining **5-hour and weekly pool quotas** directly in the composer bar with smart pool deduplication, inline `Low / Medium / High / Max` reasoning effort toggle, live `tok/s`, context usage, and cache hit rate.
+- **Safe Native Account Switcher**: Preview cached remaining quota snapshots per account before switching.
+- **Quota Auto-Resume & OAuth Rescue**: Automatically surfaces a 1-click resume banner once quota resets or after switching accounts — preserving composer drafts and attachments — plus a rescue banner when browser OAuth callbacks hang.
+
+### 3. Four Built-In Zero-Token Workbenches (Zero MCP Context Overhead)
+
+- **Project UI Asset Library & Review Loop (`⌥⇧A` · type `@@`)**: Hover to bookmark generated images, HTML/SVG prototypes, or code snippets; type `@@` in the composer to attach references instantly. Import [ui-audit-board](https://github.com/isdou/ui-audit-board) reports to triage decisions back into chat and verify post-fix screenshots.
+- **SkillDex Catalog & Token Auditor (`⌘⇧K`)**: Ranks hundreds of local skills by real usage frequency for 1-click insertion, and audits `always_on` rules plus duplicate skill copies eating context tokens every turn.
+- **Worktree Cleaner (`⌥⇧W`)**: Scans Git worktrees across Antigravity, Claude Code, Codex, and Cursor — preview diffs, back up `.env` secrets to the main repo, slim `node_modules` / build caches, and safely move stale checkouts to Trash.
+- **Conversation Fork & Lineage Bar**: Branch from any historical AI response (in-place or in a fresh Git worktree), navigate 3-generation lineage trees at the top of chat, and compare branches side-by-side.
+
+### 4. Native Polish, Pluggable Modules & Hot Updates
+
+- **Daylight & Obsidian Presets (`⌥⇧M`)**: Embedded directly inside Antigravity `Settings -> isdou Theme`, syncing with `.agy-inset-shell`, custom host accent colors, Windows titlebars, and `1366×768` compact screens across 20 live-toggleable modules.
+- **Xiaodou Workbench Companions (Codex Pet Compatible)**: Docks a pixel-art tiger-hat Xiaodou mascot (plus 12 selectable Xiaodou skins and automatic `~/.codex/pets` / `user/pets` loading) right on the composer perch — reacting to active runs, cross-session approval jumps, live 5h quota tank levels, and `0fps` idle sleep.
+- **Optional Safe Localization**: `WeakMap`-isolated UI translation that never touches code blocks, chat messages, Monaco editors, or terminals (`--without i18n` keeps full English UI).
+- **Opt-In Tab Prompt Suggestions**: Disabled by default; when enabled in Settings, predicts concise follow-up prompts completable via `Tab`.
+- **SHA-256 In-App Hot Updater & `user/extensions/`**: Check and hot-apply signed updates from the sidebar footer, or drop `style.css` / `runtime.js` / `daemon.mjs` into `user/extensions/<id>/` for zero-build personal extensions.
+
+---
+
+## 🖼️ Visual Gallery
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/05-settings-workbench.png" alt="Native Settings Integration" />
-      <p align="center"><strong>Native Settings Workbench (<code>⌥⇧M</code> / <code>Alt+Shift+M</code>)</strong><br />Embedded inside Antigravity Settings: Daylight / Obsidian presets, host accent sync, and 18 live-toggleable modules.</p>
+      <p align="center"><strong>Native Settings Workbench (<code>⌥⇧M</code> / <code>Alt+Shift+M</code>)</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/02-workspace-dark.png" alt="Obsidian Dark Workspace & Auto-Resume" />
-      <p align="center"><strong>Obsidian Dark Mode & Quota Auto-Resume</strong><br />Crisp card sidebar with monograms, git branches, live status pills, and seamless auto-resume after quota recovery.</p>
+      <p align="center"><strong>Obsidian Dark Mode & Quota Auto-Resume</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/promo/07-quota-accounts-resume.png" alt="Dual 5h/Weekly Quota & OAuth Switcher" />
-      <p align="center"><strong>5h + Weekly Dual Quota HUD & OAuth Account Switcher</strong><br />Inspect remaining pool quotas and cache telemetry right in the composer; check account balances before switching.</p>
+      <p align="center"><strong>5h + Weekly Dual Quota HUD & Account Switcher</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/promo/09-asset-library.png" alt="Project UI Asset Library & @@ Mentions" />
-      <p align="center"><strong>Project UI Asset Library (<code>⌥⇧A</code> · <code>@@</code>)</strong><br />Hover to archive images, HTML/SVG prototypes, or code blocks; type <code>@@</code> to attach references in chat.</p>
+      <p align="center"><strong>Project UI Asset Library & Review Loop (<code>⌥⇧A</code> · <code>@@</code>)</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/promo/04-skilldex-gallery.png" alt="SkillDex Catalog" />
-      <p align="center"><strong>SkillDex Skill Catalog (<code>⌘⇧K</code>)</strong><br />Ranked by real local usage frequency across tools — insert skill triggers directly into the composer in one click.</p>
+      <p align="center"><strong>SkillDex Skill Catalog (<code>⌘⇧K</code>)</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/promo/05-skilldex-audit.png" alt="Always-On Rules & Token Auditor" />
-      <p align="center"><strong>Always-On Rules & Duplicate Token Auditor</strong><br />Spot bloated always-on rules and duplicate skill files eating context tokens; safely archive without deleting originals.</p>
+      <p align="center"><strong>Always-On Rules & Duplicate Token Auditor</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/promo/06-worktree-cleaner.png" alt="Worktree Cleaner" />
-      <p align="center"><strong>Worktree Cleaner (<code>⌥⇧W</code> · Zero MCP Overhead)</strong><br />Cross-tool worktree scanner with live diffs, <code>.env</code> secret backup to main, cache slimming & safe trash removal.</p>
+      <p align="center"><strong>Worktree Cleaner (<code>⌥⇧W</code>)</strong></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/promo/03-conversation-fork.png" alt="Conversation Fork & Lineage Tree" />
-      <p align="center"><strong>Conversation Fork & Split-Pane Lineage</strong><br />Branch from any historical AI turn without breaking original context, preserving drafts and git worktree mapping.</p>
+      <p align="center"><strong>Conversation Fork & Split-Pane Lineage</strong></p>
     </td>
   </tr>
 </table>
-
-<details>
-<summary>More UI Previews (Light Full View / Custom Icons & Hide / Live Update & Extensions)</summary>
-
-<br />
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/01-workspace-light.png" alt="Daylight Light Workspace" />
-      <p align="center"><strong>Daylight Light Workspace</strong></p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/promo/02-sidebar-icons-hide.png" alt="Custom Project Icons & Folder Hide" />
-      <p align="center"><strong>Custom Project Icons, Folder Hiding & Drag-to-Open</strong></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/promo/08-updater-extensions.png" alt="In-App Updater & User Extensions" />
-      <p align="center"><strong>SHA-256 Verified In-App Updater & <code>user/extensions/</code></strong></p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/promo/10-native-settings-logo.png" alt="Native Settings Integration Poster" />
-      <p align="center"><strong>Modular Control Center</strong></p>
-    </td>
-  </tr>
-</table>
-
-</details>
 
 ---
 
-<details>
-<summary>🛠️ CLI Commands, Source Build & Directory Layout</summary>
-
-### Maintenance Commands
+## 🛠️ Manual Terminal Install & Uninstall
 
 ```bash
-# Diagnostics & verification
-node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
-node ~/.gemini/antigravity/isdou-theme/install.mjs verify
+# macOS / Linux / WSL (add --dark for dark mode; omit --without i18n for Chinese UI)
+curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
+```
 
-# Check & apply updates / rollback / uninstall
-node ~/.gemini/antigravity/isdou-theme/install.mjs update --check
-node ~/.gemini/antigravity/isdou-theme/install.mjs update --upgrade
-node ~/.gemini/antigravity/isdou-theme/install.mjs rollback
+```powershell
+# Windows PowerShell
+$env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+```
+
+```bash
+# Clean 1-command revert anytime (preserves personal settings & project data)
 node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 ```
 
-Use the project menu to hide a sidebar folder. It stays hidden across restarts of the same client profile. The hidden count opens the list for individual or bulk restore. Preferences are kept in `state/hidden-projects.sqlite` under the theme installation, with existing entries imported from the current window on upgrade.
-
-### Build From Source
-
-```bash
-git clone https://github.com/isdou/antigravity-isdou-theme.git
-cd antigravity-isdou-theme
-node install.mjs build-manifest
-npm run check && node --test tests/*.test.mjs
-node install.mjs install
-```
-
-### Maintainer One-Line Release Sync
+<details>
+<summary>Homebrew, npx & Developer Commands</summary>
 
 ```bash
-npm run release -- --dry-run patch   # Preview version bump & run full verification
-npm run release -- patch             # Bump -> test -> GitHub Release -> Homebrew Tap -> npm -> local sync
+# Homebrew (macOS / Linux) or npx (Node.js >= 22.13.0)
+brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --without i18n --auto-update
+npx -y antigravity-isdou-theme install --without i18n --auto-update
+
+# Diagnostics, upgrade & rollback
+node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
+node ~/.gemini/antigravity/isdou-theme/install.mjs update --upgrade
+node ~/.gemini/antigravity/isdou-theme/install.mjs rollback
 ```
-
-### Repository Structure
-
-- `core/styles/` — Layered design tokens, card sidebar, inset-compatible topbar, chat bubbles, composer quota HUD, Settings pane, SkillDex, Worktree Cleaner, Asset Library & Fork styles
-- `core/runtime/` — Browser runtime enhancements & shared DOM helpers
-- `core/daemon/` — Background Node.js CDP injector, SQLite metrics & fork lineage engine, Asset Library, SkillDex, Worktree Cleaner & SHA-256 verified auto-updater
-- `core/installer/` — Cross-platform Node/Antigravity detector, LaunchAgent/scheduled task setup & packager
-- `user/extensions/` — Drop-in extension plugins with live CSS/JS/Daemon hot-reload
 
 </details>
-
-### Reviewing a UI in the asset library
-
-In the source project conversation, open **UI Asset Library → 审阅** and import the JSON bundle or offline HTML from [UI Audit Board](https://github.com/isdou/ui-audit-board). A conversation link named `<boardId>.ui-audit.json` exposes an Open review card. Decisions and screenshots stay local to the project. Fill selected changes and constraints into the original conversation as an unsent draft. Attach a capture from the running implementation to accept an issue or request another change.

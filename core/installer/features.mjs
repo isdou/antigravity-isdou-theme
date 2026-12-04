@@ -33,7 +33,7 @@ export const FEATURE_GROUPS = Object.freeze({
   theme: {
     id: 'theme',
     label: '极简克制主题与底部输入控制条',
-    configKeys: ['theme', 'composerBar'],
+    configKeys: ['theme', 'composerBar', 'companion'],
     sparsePaths: [
       '/core/styles/00-tokens.css',
       '/core/styles/10-sidebar.css',
@@ -41,10 +41,14 @@ export const FEATURE_GROUPS = Object.freeze({
       '/core/styles/20-chat.css',
       '/core/styles/30-composer.css',
       '/core/styles/31-composer-bar.css',
+      '/core/styles/33-companion.css',
       '/core/styles/40-modals-home.css',
       '/core/runtime/20-theme-sync.js',
       '/core/runtime/52-t3-sidebar.js',
-      '/core/runtime/65-composer-bar.js'
+      '/core/runtime/65-composer-bar.js',
+      '/core/runtime/66-companion.js',
+      '/core/daemon/companion.mjs',
+      '/core/daemon/companion-assets.mjs'
     ],
     coreRelPaths: [
       'styles/00-tokens.css',
@@ -53,12 +57,16 @@ export const FEATURE_GROUPS = Object.freeze({
       'styles/20-chat.css',
       'styles/30-composer.css',
       'styles/31-composer-bar.css',
+      'styles/33-companion.css',
       'styles/40-modals-home.css',
       'runtime/20-theme-sync.js',
       'runtime/52-t3-sidebar.js',
-      'runtime/65-composer-bar.js'
+      'runtime/65-composer-bar.js',
+      'runtime/66-companion.js',
+      'daemon/companion.mjs',
+      'daemon/companion-assets.mjs'
     ],
-    aliases: ['theme', 'linear', 'composerbar', 'style', 'styles', 'css', 'dark', 'light']
+    aliases: ['theme', 'linear', 'composerbar', 'companion', 'pet', 'pets', 'style', 'styles', 'css', 'dark', 'light']
   },
   i18n: {
     id: 'i18n',
