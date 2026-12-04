@@ -1,17 +1,327 @@
 /**
- * Part 52: 紧凑卡片式侧边栏结构与元数据增强
+ * Part 52: 紧凑卡片式侧边栏结构与元数据增强 + 全局时间流与消息提醒
  *
- * - 顶部收拢为「搜索框 + 显示选项 / 新建项目 / 新建对话」紧凑工具栏
+ * - 顶部收拢为「搜索框 + 动态时间流(消息提醒) / 显示选项 / 新建项目 / 新建对话」紧凑工具栏
+ * - 支持一键切换「全局最近活跃时间流」（⌥⇧R），打破长项目列表遮挡底部新对话的痛点
  * - 底部收敛为「系统设置 / 自动化任务 / 技能与自定义」横向图标栏
  * - 为项目文件夹生成彩色缩写徽标，同首字项目用双字区分，折叠时附带计数和状态点
  * - 支持在项目菜单中上传自定义项目图标（自动归一化压缩，同步作用于项目行与会话卡片，随时恢复默认）
  * - 为会话行按需补充所属项目徽标、Git 分支与 PR 编号、模型厂商图标与状态胶囊（零造假元数据）
  * - 通过签名前置短路 + 零破坏原生 React 子节点的追加顺序，确保虚拟列表 ResizeObserver 精确对齐
  */
+  const SIDEBAR_FEED_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function extractSidebarSummaryUpdatedMs(s) {
+    if (!s || typeof s !== 'object') return 0;
+    const modSec = Number(s?.lastModifiedTime?.seconds || 0);
+    const modNano = Number(s?.lastModifiedTime?.nanos || 0);
+    if (modSec > 0) {
+      return modSec * 1000 + Math.max(0, Math.floor(modNano / 1e6));
+    }
+    if (typeof s.updatedAtMs === 'number' && Number.isFinite(s.updatedAtMs) && s.updatedAtMs > 0) {
+      return s.updatedAtMs;
+    }
+    const createSec = Number(s?.createdTime?.seconds || s?.creationTime?.seconds || 0);
+    const createNano = Number(s?.createdTime?.nanos || s?.creationTime?.nanos || 0);
+    if (createSec > 0) {
+      return createSec * 1000 + Math.max(0, Math.floor(createNano / 1e6));
+    }
+    if (typeof s.lastModifiedTime === 'string' && s.lastModifiedTime) {
+      const parsed = Date.parse(s.lastModifiedTime);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    if (typeof s.createdTime === 'string' && s.createdTime) {
+      const parsed = Date.parse(s.createdTime);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    return 0;
+  }
+
+  function isSummaryExcludedFromActivityFeed(s) {
+    if (!s || typeof s !== 'object') return true;
+    if (
+      s.archived === true ||
+      s.isArchived === true ||
+      s.annotations?.archived === true ||
+      s.annotations?.isArchived === true ||
+      Number(s.archivedTime?.seconds || 0) > 0
+    ) {
+      return true;
+    }
+    if (
+      s.isSideQuestion === true ||
+      s.isSubagent === true ||
+      Boolean(s.subagentMetadata) ||
+      Number(s.trajectoryType) === 22 ||
+      Number(s.trajectoryMetadata?.trajectoryType) === 22
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  function computeSidebarConversationState(s, opts = {}) {
+    if (!s || typeof s !== 'object') return 'settled';
+    if (Array.isArray(s.waitingSteps) && s.waitingSteps.length > 0) return 'approval';
+    if (Number(s.openCardCount) > 0) return 'input';
+    if (s.status === 2 || s.notFullyIdle || s.hasActivity || s.hasRunningSubagents) return 'working';
+    const cid = String(opts.cid || '');
+    const activeCid = String(opts.activeCid || '');
+    if (activeCid && cid && cid === activeCid) return 'settled';
+    const modSec = Number(s.lastModifiedTime?.seconds || 0);
+    const viewSec = Number(s.annotations?.lastUserViewTime?.seconds || 0);
+    const ackSec = cid && opts.ackMap ? Number(opts.ackMap[cid] || 0) : 0;
+    const effectiveViewSec = Math.max(viewSec, ackSec);
+    const wasWorking = Boolean(
+      cid && opts.seenWorkingSet && typeof opts.seenWorkingSet.has === 'function' && opts.seenWorkingSet.has(cid)
+    );
+    if (
+      s.status === 1 &&
+      modSec > 0 &&
+      ((effectiveViewSec > 0 && modSec > effectiveViewSec + 2) || (wasWorking && modSec > ackSec))
+    ) {
+      return 'done';
+    }
+    return 'settled';
+  }
+
+  function normalizeFeedFolderKey(rawUri) {
+    if (!rawUri || typeof rawUri !== 'string') return '';
+    let s = rawUri.trim();
+    if (/^file:\/\//i.test(s)) {
+      s = s.replace(/^file:\/\/(?:localhost)?/i, '').split(/[?#]/)[0];
+      try {
+        s = decodeURIComponent(s);
+      } catch {}
+    }
+    return s.replace(/\/+$/, '');
+  }
+
+  function buildSidebarActivityFeedModel({
+    summaries = {},
+    activeCid = '',
+    activeUrlProjectId = '',
+    draftProjectByCid = {},
+    projectsById = new Map(),
+    projectsByName = new Map(),
+    projectsByPath = new Map(),
+    computeProjectFallback = null,
+    resolveProvider = null,
+    ackMap = null,
+    seenWorkingSet = null,
+    firstSeenMsMap = null,
+    nowMs = Date.now()
+  } = {}) {
+    const cleanActiveCid = SIDEBAR_FEED_UUID_RE.test(String(activeCid || '').trim())
+      ? String(activeCid).trim()
+      : '';
+    const allItems = [];
+    const seenCids = new Set();
+
+    const resolveProjectCard = (pid, s) => {
+      const ws =
+        (s?.workspaces && s.workspaces[0]) ||
+        (s?.trajectoryMetadata?.workspaces && s.trajectoryMetadata.workspaces[0]) ||
+        null;
+      const repoBase = ws?.repository?.computedName
+        ? String(ws.repository.computedName).split('/').filter(Boolean).pop() || ''
+        : '';
+      let folderBase = '';
+      const rawUri =
+        ws?.workspaceFolderAbsoluteUri ||
+        ws?.gitRootAbsoluteUri ||
+        (s?.trajectoryMetadata?.workspaceUris && s.trajectoryMetadata.workspaceUris[0]) ||
+        '';
+      const normPath = normalizeFeedFolderKey(rawUri);
+      if (rawUri) {
+        try {
+          folderBase = decodeURIComponent(String(rawUri).split('/').filter(Boolean).pop() || '');
+        } catch {
+          folderBase = String(rawUri).split('/').filter(Boolean).pop() || '';
+        }
+      }
+
+      if (pid && pid !== 'outside-of-project' && pid !== 'standalone' && projectsById.has(pid)) {
+        return projectsById.get(pid);
+      }
+      if (normPath && projectsByPath && typeof projectsByPath.get === 'function' && projectsByPath.has(normPath)) {
+        return projectsByPath.get(normPath);
+      }
+      const derivedName = repoBase || folderBase;
+      if (derivedName) {
+        if (projectsByName.has(derivedName)) {
+          return projectsByName.get(derivedName);
+        }
+        if (typeof computeProjectFallback === 'function') {
+          return computeProjectFallback(derivedName);
+        }
+        return { id: derivedName, name: derivedName, mono: derivedName.slice(0, 2).toUpperCase(), cjk: false, tone: 'blue' };
+      }
+      return null;
+    };
+
+    for (const [rawCid, s] of Object.entries(summaries || {})) {
+      const cid = String(rawCid || '').trim();
+      if (!cid || !SIDEBAR_FEED_UUID_RE.test(cid)) continue;
+      if (isSummaryExcludedFromActivityFeed(s)) continue;
+      seenCids.add(cid);
+
+      const isWorkingRaw = Boolean(
+        s.status === 2 || s.notFullyIdle || s.hasActivity || s.hasRunningSubagents
+      );
+      if (isWorkingRaw && seenWorkingSet && typeof seenWorkingSet.add === 'function') {
+        seenWorkingSet.add(cid);
+      }
+
+      const isSelected = Boolean(cleanActiveCid && cid === cleanActiveCid);
+      const state = computeSidebarConversationState(s, {
+        cid,
+        activeCid: cleanActiveCid,
+        ackMap,
+        seenWorkingSet
+      });
+      const rawTitle = String(s?.annotations?.title || s?.title || s?.summary || '').trim();
+      // 过滤未发过消息即离开的历史空白会话壳，仅保留当前正在查看的新对话或活跃会话
+      if (!rawTitle && !isSelected && !isWorkingRaw && state === 'settled') {
+        continue;
+      }
+
+      const modSec = Number(s?.lastModifiedTime?.seconds || 0);
+      const updatedAtMs = extractSidebarSummaryUpdatedMs(s);
+      let sortMs = updatedAtMs;
+      if (sortMs <= 0) {
+        if (firstSeenMsMap && typeof firstSeenMsMap.get === 'function') {
+          if (!firstSeenMsMap.has(cid)) firstSeenMsMap.set(cid, nowMs);
+          sortMs = firstSeenMsMap.get(cid) || nowMs;
+        } else if (isSelected) {
+          sortMs = nowMs;
+        }
+      }
+
+      const rawPid =
+        s?.projectId ||
+        s?.trajectoryMetadata?.projectId ||
+        draftProjectByCid?.[cid] ||
+        (isSelected ? activeUrlProjectId : '') ||
+        '';
+      const cleanPid =
+        rawPid && rawPid !== 'outside-of-project' && rawPid !== 'standalone' ? String(rawPid).trim() : '';
+      const project = resolveProjectCard(cleanPid, s);
+
+      const ws =
+        (s?.workspaces && s.workspaces[0]) ||
+        (s?.trajectoryMetadata?.workspaces && s.trajectoryMetadata.workspaces[0]) ||
+        null;
+      const branch = ws?.branchName ? String(ws.branchName) : '';
+      const prRaw = Array.isArray(s?.codeReviewIds)
+        ? s.codeReviewIds.find((x) => typeof x === 'string' && /\/pull\/\d+/.test(x))
+        : '';
+      const prNum = prRaw ? prRaw.match(/\/pull\/(\d+)/)?.[1] || '' : '';
+      const provider = typeof resolveProvider === 'function' ? resolveProvider(cid) || '' : '';
+      const title = rawTitle || '新对话';
+
+      allItems.push({
+        cid,
+        title,
+        state,
+        modSec,
+        updatedAtMs,
+        sortMs,
+        isSelected,
+        projectId: cleanPid || (project && projectsById.has(project.id) ? project.id : ''),
+        project,
+        branch,
+        prNum,
+        provider
+      });
+    }
+
+    // 刚点「新建对话」尚未写入 trajectorySummaries 的活跃会话立即置顶展示
+    if (cleanActiveCid && !seenCids.has(cleanActiveCid)) {
+      const rawPid = draftProjectByCid?.[cleanActiveCid] || activeUrlProjectId || '';
+      const cleanPid =
+        rawPid && rawPid !== 'outside-of-project' && rawPid !== 'standalone' ? String(rawPid).trim() : '';
+      const project = cleanPid && projectsById.has(cleanPid) ? projectsById.get(cleanPid) : null;
+      let sortMs = nowMs;
+      if (firstSeenMsMap && typeof firstSeenMsMap.get === 'function') {
+        if (!firstSeenMsMap.has(cleanActiveCid)) firstSeenMsMap.set(cleanActiveCid, nowMs);
+        sortMs = firstSeenMsMap.get(cleanActiveCid) || nowMs;
+      }
+      allItems.push({
+        cid: cleanActiveCid,
+        title: '新对话',
+        state: 'settled',
+        modSec: Math.floor(sortMs / 1000),
+        updatedAtMs: sortMs,
+        sortMs,
+        isSelected: true,
+        projectId: cleanPid,
+        project,
+        branch: '',
+        prNum: '',
+        provider: typeof resolveProvider === 'function' ? resolveProvider(cleanActiveCid) || '' : ''
+      });
+    }
+
+    allItems.sort(
+      (a, b) =>
+        (b.sortMs || 0) - (a.sortMs || 0) ||
+        (a.isSelected === b.isSelected ? 0 : a.isSelected ? -1 : 1) ||
+        a.cid.localeCompare(b.cid)
+    );
+
+    let approvalCount = 0;
+    let unreadDoneCount = 0;
+    let bgWorkingCount = 0;
+    let workingCount = 0;
+    const attentionItems = [];
+
+    for (const item of allItems) {
+      if (item.state === 'approval' || item.state === 'input') {
+        approvalCount++;
+        attentionItems.push(item);
+      } else if (item.state === 'done') {
+        unreadDoneCount++;
+        attentionItems.push(item);
+      } else if (item.state === 'working') {
+        workingCount++;
+        if (!item.isSelected) bgWorkingCount++;
+        attentionItems.push(item);
+      }
+    }
+
+    const badgeCount = approvalCount + unreadDoneCount;
+    const badgeTone =
+      approvalCount > 0
+        ? 'approval'
+        : unreadDoneCount > 0
+          ? 'done'
+          : bgWorkingCount > 0
+            ? 'working'
+            : '';
+
+    return {
+      allItems,
+      attentionItems,
+      approvalCount,
+      unreadDoneCount,
+      bgWorkingCount,
+      workingCount,
+      badgeCount,
+      badgeTone
+    };
+  }
+
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.theme !== false) {
     (() => {
       const BODY_ATTR = 'data-isdou-t3-sidebar';
       const HEADER_ID = 'isdou-t3-sidebar-header';
+      const FEED_PANEL_ID = 'isdou-t3-feed-panel';
+      const FEED_MODE_ATTR = 'data-isdou-feed-mode';
+      const FEED_MODE_STORAGE_KEY = 'isdou.sidebarFeedModeV1';
+      const FEED_ACK_STORAGE_KEY = 'isdou.sidebarFeedAckV1';
+      const FEED_PAGE_STEP = 80;
+      const FEED_SHORTCUT_LABEL = boot.platform === 'darwin' ? '⌥⇧R' : 'Alt+Shift+R';
       const FOOTER_ID = 'isdou-t3-sidebar-footer';
       const ICON_STORAGE_KEY = 'isdou.projectIconsV1';
       const ICON_SET_MENU_TESTID = 'isdou-project-icon-set-item';
@@ -48,6 +358,12 @@
       const SVG_ICONS = {
         search:
           '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>',
+        bell:
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>',
+        folder:
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>',
+        checkRead:
+          '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg>',
         filter:
           '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>',
         folderPlus:
@@ -101,6 +417,8 @@
       let disposed = false;
       let storeRef = null;
       let pmsRef = null;
+      let routerRef = null;
+      let gCRef = null;
       let storeUnsub = null;
       let bodyObs = null;
       let scrollElRef = null;
@@ -110,6 +428,18 @@
       let toastTimer = 0;
       let modelEnumMapCache = null;
       let iconMapCache = null;
+      let ackMapCache = null;
+      let feedMode = 'projects';
+      try {
+        if (localStorage.getItem(FEED_MODE_STORAGE_KEY) === 'recent') {
+          feedMode = 'recent';
+        }
+      } catch {}
+      let feedFilter = 'all';
+      let feedLimit = FEED_PAGE_STEP;
+      const seenWorkingSet = new Set();
+      const firstSeenMsMap = new Map();
+      let lastFeedModelRef = null;
       let lastProjectMenuTarget = null;
       let pendingIconTarget = null;
       let pendingUpdateNotice = boot.updateNotice || null;
@@ -504,7 +834,9 @@
         if (
           !first ||
           first.id === HEADER_ID ||
+          first.id === FEED_PANEL_ID ||
           first.id === 'isdou-assetlib-sidebar-row' ||
+          first.id === 'isdou-projectboard-sidebar-row' ||
           first.id === FOOTER_ID
         ) {
           return null;
@@ -530,17 +862,21 @@
       }
 
       function resolveAppHandles() {
-        if (storeRef && pmsRef) return { store: storeRef, pms: pmsRef };
+        if (storeRef && pmsRef && routerRef && gCRef) {
+          return { store: storeRef, pms: pmsRef, router: routerRef, gC: gCRef };
+        }
         const anchors = [
-          findConversationSidebar(),
           document.querySelector('[data-testid="project-header"]'),
+          document.querySelector('[data-testid="sidebar-add-project-button"]'),
           document.querySelector('[data-testid="conversation-row-sidebar"]'),
+          findConversationSidebar(),
+          document.querySelector('[data-testid="conversation-view"]'),
           document.getElementById('root')?.firstElementChild
         ];
         for (const anchor of anchors) {
           let cur = getFiber(anchor);
           let guard = 0;
-          while (cur && guard++ < 85) {
+          while (cur && guard++ < 220) {
             let dep = cur.dependencies?.firstContext;
             while (dep) {
               const mv = dep.memoizedValue;
@@ -551,15 +887,21 @@
                 if (!pmsRef && mv.core?.projectManagementService) {
                   pmsRef = mv.core.projectManagementService;
                 }
+                if (!routerRef && typeof mv.navigate === 'function' && typeof mv.buildLocation === 'function') {
+                  routerRef = mv;
+                }
+                if (!gCRef && typeof mv.updateConversationAnnotations === 'function') {
+                  gCRef = mv;
+                }
               }
               dep = dep.next;
             }
-            if (storeRef && pmsRef) break;
+            if (storeRef && pmsRef && routerRef && gCRef) break;
             cur = cur.return;
           }
-          if (storeRef && pmsRef) break;
+          if (storeRef && pmsRef && routerRef && gCRef) break;
         }
-        return { store: storeRef, pms: pmsRef };
+        return { store: storeRef, pms: pmsRef, router: routerRef, gC: gCRef };
       }
 
       function hashTone(seed) {
@@ -656,6 +998,221 @@
         return 'settled';
       }
 
+      function readFeedAckMap(forceReload = false) {
+        if (ackMapCache && !forceReload) return ackMapCache;
+        const clean = {};
+        try {
+          const raw = localStorage.getItem(FEED_ACK_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              for (const [k, v] of Object.entries(parsed)) {
+                const sec = Number(v);
+                if (SIDEBAR_FEED_UUID_RE.test(k) && Number.isFinite(sec) && sec > 0) {
+                  clean[k] = Math.floor(sec);
+                }
+              }
+            }
+          }
+        } catch {}
+        ackMapCache = clean;
+        return clean;
+      }
+
+      function writeFeedAckMap(map) {
+        const entries = Object.entries(map || {})
+          .filter(([k, v]) => SIDEBAR_FEED_UUID_RE.test(k) && Number.isFinite(Number(v)) && Number(v) > 0)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .slice(0, 320);
+        const pruned = Object.fromEntries(entries);
+        ackMapCache = pruned;
+        try {
+          localStorage.setItem(FEED_ACK_STORAGE_KEY, JSON.stringify(pruned));
+        } catch {}
+        return pruned;
+      }
+
+      function getActiveSidebarCascadeId() {
+        const pathStr = String(typeof location !== 'undefined' ? location.pathname || '' : '');
+        if (!pathStr.startsWith('/forked/')) {
+          const m = pathStr.match(/\/c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+          if (m && m[1]) return m[1];
+        }
+        const views = document.querySelectorAll('[data-testid="conversation-view"][data-cascade-id]');
+        for (const v of views) {
+          if (
+            v.closest?.(
+              '[data-testid="side-question-panel"], [data-testid="side-question-tab-content"], [class*="side-question"]'
+            )
+          ) {
+            continue;
+          }
+          const cid = String(v.getAttribute('data-cascade-id') || '').trim();
+          if (SIDEBAR_FEED_UUID_RE.test(cid)) return cid;
+        }
+        return '';
+      }
+
+      function getActiveUrlProjectId() {
+        try {
+          if (typeof location === 'undefined' || !location.search) return '';
+          return new URLSearchParams(location.search).get('project') || '';
+        } catch {
+          return '';
+        }
+      }
+
+      function markConversationSeen(cascadeId, explicitSec = 0) {
+        const cid = String(cascadeId || '').trim();
+        if (!SIDEBAR_FEED_UUID_RE.test(cid)) return false;
+        const { store, gC } = resolveAppHandles();
+        const s = store?.getState?.()?.trajectorySummaries?.summaries?.[cid];
+        const modSec = Number(s?.lastModifiedTime?.seconds || 0);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const nextSec = Math.max(modSec, Number(explicitSec) || 0, nowSec);
+        const curMap = readFeedAckMap();
+        if ((curMap[cid] || 0) >= nextSec) return false;
+        const nextMap = Object.assign({}, curMap, { [cid]: nextSec });
+        writeFeedAckMap(nextMap);
+        if (gC && typeof gC.updateConversationAnnotations === 'function') {
+          try {
+            void Promise.resolve(
+              gC.updateConversationAnnotations(cid, { lastUserViewTime: { seconds: nextSec, nanos: 0 } }, true)
+            ).catch(() => {});
+          } catch {}
+        }
+        return true;
+      }
+
+      function markAllFeedRead() {
+        const model = lastFeedModelRef;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const nextMap = Object.assign({}, readFeedAckMap());
+        let touched = 0;
+        const { gC } = resolveAppHandles();
+        const targets = model?.allItems || [];
+        for (const item of targets) {
+          if (item.state !== 'done') continue;
+          const targetSec = Math.max(Number(item.modSec) || 0, nowSec);
+          if ((nextMap[item.cid] || 0) < targetSec) {
+            nextMap[item.cid] = targetSec;
+            touched++;
+          }
+          if (gC && typeof gC.updateConversationAnnotations === 'function') {
+            try {
+              void Promise.resolve(
+                gC.updateConversationAnnotations(
+                  item.cid,
+                  { lastUserViewTime: { seconds: targetSec, nanos: 0 } },
+                  true
+                )
+              ).catch(() => {});
+            } catch {}
+          }
+        }
+        if (touched > 0) {
+          writeFeedAckMap(nextMap);
+          syncAll();
+          showToast(`已将 ${touched} 条完成提醒标为已读`, 'ok');
+        }
+        return touched;
+      }
+
+      function navigateToFeedConversation(cascadeId, projectId = '') {
+        const cid = String(cascadeId || '').trim();
+        if (!SIDEBAR_FEED_UUID_RE.test(cid)) return false;
+        markConversationSeen(cid);
+
+        const nativeLink = document.querySelector(
+          `[data-testid="conversation-row-sidebar"][data-cascade-id="${CSS.escape(cid)}"] a[href^="/c/"]`
+        );
+        if (nativeLink) {
+          nativeLink.click();
+          scheduleSync();
+          return true;
+        }
+
+        const { store, router } = resolveAppHandles();
+        const cleanPid =
+          projectId && projectId !== 'outside-of-project' && projectId !== 'standalone'
+            ? String(projectId).trim()
+            : '';
+
+        try {
+          if (store?.dispatch) {
+            store.dispatch({
+              type: 'multiConvoLayout/setLayoutFromUrl',
+              payload: { ids: [cid], focusedId: cid, savedLayout: null }
+            });
+            store.dispatch({
+              type: 'conversation/setCascadeId',
+              payload: { cascadeId: cid }
+            });
+          }
+          if (router && typeof router.navigate === 'function') {
+            router.navigate({
+              to: '/c/$cascadeId',
+              params: { cascadeId: cid },
+              search: (prev) => {
+                const next = Object.assign({}, prev || {});
+                delete next.q;
+                if (cleanPid) next.project = cleanPid;
+                else delete next.project;
+                return next;
+              }
+            });
+            scheduleSync();
+            return true;
+          }
+        } catch {}
+
+        try {
+          const targetUrl = cleanPid
+            ? `/c/${cid}?project=${encodeURIComponent(cleanPid)}`
+            : `/c/${cid}`;
+          window.history.pushState({}, '', targetUrl);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+          scheduleSync();
+          return true;
+        } catch {}
+        return false;
+      }
+
+      function setFeedMode(nextMode, { persist = true } = {}) {
+        const resolved = nextMode === 'recent' ? 'recent' : 'projects';
+        const changed = feedMode !== resolved;
+        feedMode = resolved;
+        if (resolved === 'recent') {
+          feedLimit = FEED_PAGE_STEP;
+        }
+        if (persist) {
+          try {
+            localStorage.setItem(FEED_MODE_STORAGE_KEY, resolved);
+          } catch {}
+        }
+        syncAll();
+        if (changed && resolved === 'recent') {
+          const listEl = document.querySelector(`#${FEED_PANEL_ID} .isdou-t3-feed-list`);
+          if (listEl) listEl.scrollTop = 0;
+        }
+        return feedMode;
+      }
+
+      function toggleFeedMode() {
+        return setFeedMode(feedMode === 'recent' ? 'projects' : 'recent');
+      }
+
+      function setFeedFilter(nextFilter) {
+        const resolved = nextFilter === 'attention' ? 'attention' : 'all';
+        if (feedFilter === resolved) return feedFilter;
+        feedFilter = resolved;
+        feedLimit = FEED_PAGE_STEP;
+        syncAll();
+        const listEl = document.querySelector(`#${FEED_PANEL_ID} .isdou-t3-feed-list`);
+        if (listEl) listEl.scrollTop = 0;
+        return feedFilter;
+      }
+
       function pickHigherPriorityState(prev, next) {
         const prevScore = DOT_PRIORITY[prev] || 0;
         const nextScore = DOT_PRIORITY[next] || 0;
@@ -667,58 +1224,134 @@
         const st = store?.getState?.() || {};
         const projectsById = new Map();
         const projectsByName = new Map();
+        const projectsByPath = new Map();
+        const firstProjectByGlyph = new Map();
+
+        const registerProjectEntry = (p) => {
+          if (!p || !p.id || projectsById.has(p.id)) return;
+          const mono = computeMonogram(p.name || p.id);
+          const info = {
+            id: p.id,
+            name: p.name || p.id,
+            mono: mono.text,
+            cjk: mono.cjk,
+            tone: hashTone(p.id || p.name)
+          };
+          if (info.cjk) {
+            const first = firstProjectByGlyph.get(mono.text);
+            if (first) {
+              first.mono = computeMonogram(first.name, 2).text;
+              info.mono = computeMonogram(info.name, 2).text;
+            } else {
+              firstProjectByGlyph.set(mono.text, info);
+            }
+          }
+          projectsById.set(p.id, info);
+          if (p.name && !projectsByName.has(p.name)) projectsByName.set(p.name, info);
+          if (Array.isArray(p.folderUris)) {
+            for (const u of p.folderUris) {
+              const k = normalizeFeedFolderKey(u);
+              if (k && !projectsByPath.has(k)) projectsByPath.set(k, info);
+            }
+          }
+        };
 
         const rppMap = pms?.richProjectsProvider?.getState?.();
         if (rppMap instanceof Map) {
-          const firstProjectByGlyph = new Map();
           for (const item of rppMap.values()) {
-            const p = item?.project;
-            if (!p || !p.id) continue;
-            const mono = computeMonogram(p.name || p.id);
-            const info = {
-              id: p.id,
-              name: p.name || p.id,
-              mono: mono.text,
-              cjk: mono.cjk,
-              tone: hashTone(p.id || p.name)
-            };
-            if (info.cjk) {
-              const first = firstProjectByGlyph.get(mono.text);
-              if (first) {
-                first.mono = computeMonogram(first.name, 2).text;
-                info.mono = computeMonogram(info.name, 2).text;
-              } else {
-                firstProjectByGlyph.set(mono.text, info);
-              }
-            }
-            projectsById.set(p.id, info);
-            if (p.name) projectsByName.set(p.name, info);
+            registerProjectEntry(item?.project);
+          }
+        }
+        const reduxProjects = st?.sidebarProjects?.projects;
+        if (reduxProjects) {
+          const projList = Array.isArray(reduxProjects) ? reduxProjects : Object.values(reduxProjects);
+          for (const p of projList) {
+            registerProjectEntry(p);
           }
         }
 
         const countsByProject = new Map();
         const dotsByProject = new Map();
         const sums = st?.trajectorySummaries?.summaries || {};
-        for (const s of Object.values(sums)) {
+        const activeCid = getActiveSidebarCascadeId();
+        const ackMap = readFeedAckMap();
+
+        if (
+          activeCid &&
+          sums[activeCid] &&
+          (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+        ) {
+          const activeSum = sums[activeCid];
+          const activeModSec = Number(activeSum?.lastModifiedTime?.seconds || 0);
+          const activeBusy = Boolean(
+            activeSum?.status === 2 ||
+              activeSum?.notFullyIdle ||
+              activeSum?.hasActivity ||
+              activeSum?.hasRunningSubagents
+          );
+          if (!activeBusy && activeSum?.status === 1 && activeModSec > (ackMap[activeCid] || 0)) {
+            ackMap[activeCid] = activeModSec;
+            writeFeedAckMap(ackMap);
+          }
+        }
+
+        for (const [cid, s] of Object.entries(sums)) {
           if (!s) continue;
+          if (s.status === 2 || s.notFullyIdle || s.hasActivity || s.hasRunningSubagents) {
+            seenWorkingSet.add(cid);
+          }
           const pid = s.projectId || s.trajectoryMetadata?.projectId || '';
           if (!pid || pid === 'outside-of-project' || pid === 'standalone') continue;
           countsByProject.set(pid, (countsByProject.get(pid) || 0) + 1);
-          const state = computeSummaryState(s);
+          const state = computeSidebarConversationState(s, {
+            cid,
+            activeCid,
+            ackMap,
+            seenWorkingSet
+          });
           if (state !== 'settled') {
             const prev = dotsByProject.get(pid) || 'settled';
             dotsByProject.set(pid, pickHigherPriorityState(prev, state));
           }
         }
 
+        const modelEnumMap = getModelProviderMap(st);
+        const feedModel = buildSidebarActivityFeedModel({
+          summaries: sums,
+          activeCid,
+          activeUrlProjectId: getActiveUrlProjectId(),
+          draftProjectByCid: st?.newConvoWorkspace?.projectIdsByCascadeId || {},
+          projectsById,
+          projectsByName,
+          projectsByPath,
+          computeProjectFallback: (derivedName) => {
+            const mono = computeMonogram(derivedName);
+            return {
+              id: derivedName,
+              name: derivedName,
+              mono: mono.text,
+              cjk: mono.cjk,
+              tone: hashTone(derivedName)
+            };
+          },
+          resolveProvider: (cid) => resolveProviderForConv(st, modelEnumMap, cid),
+          ackMap,
+          seenWorkingSet,
+          firstSeenMsMap
+        });
+        lastFeedModelRef = feedModel;
+
         return {
           st,
           sums,
+          activeCid,
+          ackMap,
+          feedModel,
           projectsById,
           projectsByName,
           countsByProject,
           dotsByProject,
-          modelEnumMap: getModelProviderMap(st)
+          modelEnumMap
         };
       }
 
@@ -805,6 +1438,12 @@
             '<span class="isdou-t3-search-label">搜索</span>' +
             '</button>' +
             '<div class="isdou-t3-hdr-actions">' +
+            '<button type="button" class="isdou-t3-icon-btn isdou-t3-feed-toggle-btn" data-isdou-action="activity-feed" aria-label="按时间排序全局对话" title="按时间排序全局对话 (' +
+            FEED_SHORTCUT_LABEL +
+            ')">' +
+            SVG_ICONS.bell +
+            '<span class="isdou-t3-feed-badge" hidden></span>' +
+            '</button>' +
             '<button type="button" class="isdou-t3-icon-btn" data-isdou-action="filter" aria-label="显示选项" title="显示选项">' +
             SVG_ICONS.filter +
             '</button>' +
@@ -822,6 +1461,12 @@
             const sb = findConversationSidebar();
             (sb?.querySelector('[data-testid="sidebar-search-button"]') ||
               document.querySelector('[data-testid="sidebar-search-button"]'))?.click();
+          });
+
+          hdr.querySelector('[data-isdou-action="activity-feed"]')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFeedMode();
           });
 
           hdr.querySelector('[data-isdou-action="filter"]')?.addEventListener('click', (e) => {
@@ -1137,7 +1782,12 @@
       function syncConversationRow(row, snap) {
         const cascadeId = row.getAttribute('data-cascade-id') || '';
         const s = cascadeId ? snap.sums[cascadeId] : null;
-        const state = computeSummaryState(s);
+        const state = computeSidebarConversationState(s, {
+          cid: cascadeId,
+          activeCid: snap.activeCid,
+          ackMap: snap.ackMap,
+          seenWorkingSet
+        });
 
         const idxHost = row.closest('[data-sidebar-section-id]');
         const sectionId = idxHost?.getAttribute('data-sidebar-section-id') || '';
@@ -1263,6 +1913,281 @@
           } else {
             removeInjectedChild(row, '.isdou-t3-inline-meta');
           }
+        }
+      }
+
+      function syncHeaderFeedButton(snap) {
+        const hdr = document.getElementById(HEADER_ID);
+        const btn = hdr?.querySelector('[data-isdou-action="activity-feed"]');
+        if (!btn) return;
+        const isRecent = feedMode === 'recent';
+        btn.classList.toggle('is-active', isRecent);
+        btn.setAttribute('aria-pressed', isRecent ? 'true' : 'false');
+
+        const fm = snap?.feedModel;
+        const badgeCount = fm?.badgeCount || 0;
+        const badgeTone = fm?.badgeTone || '';
+        const bgWorkingCount = fm?.bgWorkingCount || 0;
+
+        const badge = btn.querySelector('.isdou-t3-feed-badge');
+        const badgeSig = `${badgeCount}|${badgeTone}|${bgWorkingCount > 0 ? 1 : 0}`;
+        if (badge && badge.dataset.sig !== badgeSig) {
+          badge.dataset.sig = badgeSig;
+          if (badgeCount > 0) {
+            badge.hidden = false;
+            badge.className = `isdou-t3-feed-badge is-count is-${badgeTone || 'done'}`;
+            badge.textContent = badgeCount > 99 ? '99+' : String(badgeCount);
+          } else if (bgWorkingCount > 0) {
+            badge.hidden = false;
+            badge.className = 'isdou-t3-feed-badge is-dot is-working';
+            badge.textContent = '';
+          } else {
+            badge.hidden = true;
+            badge.className = 'isdou-t3-feed-badge';
+            badge.textContent = '';
+          }
+        }
+
+        const label = isRecent
+          ? `切回项目分组视图 (${FEED_SHORTCUT_LABEL})`
+          : badgeCount > 0
+            ? `按时间排序对话 · ${badgeCount} 条新动态 (${FEED_SHORTCUT_LABEL})`
+            : bgWorkingCount > 0
+              ? `按时间排序对话 · ${bgWorkingCount} 个后台运行中 (${FEED_SHORTCUT_LABEL})`
+              : `按时间排序全局对话 (${FEED_SHORTCUT_LABEL})`;
+        if (btn.getAttribute('title') !== label) {
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-label', label);
+        }
+      }
+
+      function ensureFeedPanel(sidebarEl) {
+        if (!sidebarEl) return null;
+        let panel = document.getElementById(FEED_PANEL_ID);
+        if (!panel) {
+          panel = document.createElement('div');
+          panel.id = FEED_PANEL_ID;
+          panel.className = 'isdou-t3-feed-panel';
+          panel.setAttribute('data-ag-i18n-exclude', 'true');
+          panel.innerHTML =
+            '<div class="isdou-t3-feed-toolbar"></div>' +
+            '<div class="isdou-t3-feed-list"></div>';
+
+          panel.addEventListener('click', (e) => {
+            const actionBtn = e.target?.closest?.('[data-isdou-feed-action]');
+            if (actionBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              const act = actionBtn.getAttribute('data-isdou-feed-action');
+              if (act === 'filter-all') setFeedFilter('all');
+              else if (act === 'filter-attention') setFeedFilter('attention');
+              else if (act === 'mark-all-read') markAllFeedRead();
+              else if (act === 'back-projects') setFeedMode('projects');
+              else if (act === 'load-more') {
+                feedLimit += FEED_PAGE_STEP;
+                syncAll();
+              }
+              return;
+            }
+            const cardEl = e.target?.closest?.('[data-isdou-feed-cid]');
+            if (
+              cardEl &&
+              !e.metaKey &&
+              !e.ctrlKey &&
+              !e.shiftKey &&
+              !e.altKey &&
+              (e.button === 0 || e.button === undefined)
+            ) {
+              e.preventDefault();
+              e.stopPropagation();
+              const cid = cardEl.getAttribute('data-isdou-feed-cid') || '';
+              const pid = cardEl.getAttribute('data-isdou-feed-pid') || '';
+              navigateToFeedConversation(cid, pid);
+            }
+          });
+          panel.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const cardEl = e.target?.closest?.('[data-isdou-feed-cid]');
+            if (!cardEl) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const cid = cardEl.getAttribute('data-isdou-feed-cid') || '';
+            const pid = cardEl.getAttribute('data-isdou-feed-pid') || '';
+            navigateToFeedConversation(cid, pid);
+          });
+        }
+
+        const scrollArea = findSidebarScrollArea(sidebarEl);
+        const footer = document.getElementById(FOOTER_ID);
+        if (scrollArea && scrollArea.parentElement === sidebarEl) {
+          if (panel.parentElement !== sidebarEl || panel.previousElementSibling !== scrollArea) {
+            scrollArea.insertAdjacentElement('afterend', panel);
+          }
+        } else if (footer && footer.parentElement === sidebarEl) {
+          if (panel.parentElement !== sidebarEl || panel.nextElementSibling !== footer) {
+            sidebarEl.insertBefore(panel, footer);
+          }
+        } else if (panel.parentElement !== sidebarEl) {
+          sidebarEl.appendChild(panel);
+        }
+        return panel;
+      }
+
+      function syncFeedPanel(sidebarEl, snap) {
+        if (!sidebarEl) return;
+        if (sidebarEl.getAttribute(FEED_MODE_ATTR) !== feedMode) {
+          sidebarEl.setAttribute(FEED_MODE_ATTR, feedMode);
+        }
+        if (document.body && document.body.getAttribute(FEED_MODE_ATTR) !== feedMode) {
+          document.body.setAttribute(FEED_MODE_ATTR, feedMode);
+        }
+        const panel = ensureFeedPanel(sidebarEl);
+        if (!panel || feedMode !== 'recent') return;
+
+        const fm = snap.feedModel;
+        const attentionTotal = fm.attentionItems.length;
+        const barTone = fm.badgeTone || (attentionTotal > 0 ? 'working' : '');
+        const toolbarEl = panel.querySelector('.isdou-t3-feed-toolbar');
+        const toolbarSig = `${feedFilter}|${attentionTotal}|${barTone}|${fm.unreadDoneCount}`;
+        if (toolbarEl && toolbarEl.dataset.sig !== toolbarSig) {
+          toolbarEl.dataset.sig = toolbarSig;
+          toolbarEl.innerHTML =
+            '<div class="isdou-t3-feed-seg" role="tablist" aria-label="对话时间流筛选">' +
+            `<button type="button" role="tab" aria-selected="${feedFilter === 'all' ? 'true' : 'false'}" class="isdou-t3-feed-seg-btn${feedFilter === 'all' ? ' is-active' : ''}" data-isdou-feed-action="filter-all">全部</button>` +
+            `<button type="button" role="tab" aria-selected="${feedFilter === 'attention' ? 'true' : 'false'}" class="isdou-t3-feed-seg-btn${feedFilter === 'attention' ? ' is-active' : ''}" data-isdou-feed-action="filter-attention">` +
+            '<span>提醒</span>' +
+            (attentionTotal > 0
+              ? `<span class="isdou-t3-feed-seg-count is-${escapeHtml(barTone || 'working')}">${attentionTotal}</span>`
+              : '') +
+            '</button>' +
+            '</div>' +
+            '<div class="isdou-t3-feed-bar-right">' +
+            (fm.unreadDoneCount > 0
+              ? `<button type="button" class="isdou-t3-feed-act-btn" data-isdou-feed-action="mark-all-read" title="将已完成提醒标为已读">${SVG_ICONS.checkRead}<span>已读</span></button>`
+              : '') +
+            `<button type="button" class="isdou-t3-feed-act-btn" data-isdou-feed-action="back-projects" title="切回项目分组视图 (${escapeHtml(FEED_SHORTCUT_LABEL)})">${SVG_ICONS.folder}<span>项目</span></button>` +
+            '</div>';
+        }
+
+        const listEl = panel.querySelector('.isdou-t3-feed-list');
+        if (!listEl) return;
+        const sourceItems = feedFilter === 'attention' ? fm.attentionItems : fm.allItems;
+        const visibleItems = sourceItems.slice(0, feedLimit);
+        const remaining = Math.max(0, sourceItems.length - visibleItems.length);
+
+        const rowParts = [];
+        const sigParts = [feedFilter, String(remaining)];
+        for (const item of visibleItems) {
+          const cardProject = item.project;
+          const cardCustomIcon = cardProject ? getCustomIconForProject(cardProject.id, cardProject.name) : null;
+          const timeText = formatRelTime(Math.floor((item.updatedAtMs || item.sortMs) / 1000));
+          const hasTop = Boolean(cardProject);
+          const hasBottom = Boolean(item.branch || item.prNum);
+
+          sigParts.push(
+            [
+              item.cid,
+              item.isSelected ? '1' : '0',
+              item.state,
+              item.title,
+              timeText,
+              cardProject
+                ? `${cardProject.tone}:${cardProject.mono}:${cardProject.name}:${cardCustomIcon ? `${cardCustomIcon.updatedAt}:${cardCustomIcon.opaque ? 1 : 0}` : ''}`
+                : '',
+              item.branch,
+              item.prNum,
+              item.provider
+            ].join(':')
+          );
+
+          let innerHtml = '';
+          if (hasTop) {
+            const rightTopHtml =
+              item.state !== 'settled'
+                ? buildStatusPillHtml(item.state)
+                : timeText
+                  ? `<span class="isdou-t3-top-time">${escapeHtml(timeText)}</span>`
+                  : '';
+            const badgeHtml = cardCustomIcon
+              ? `<span class="isdou-t3-mini-icon" data-isdou-opaque="${cardCustomIcon.opaque ? '1' : '0'}" style="--isdou-custom-icon: url(&quot;${escapeHtml(cardCustomIcon.dataUrl)}&quot;)"></span>`
+              : `<span class="isdou-t3-mini-mono" data-isdou-cjk="${cardProject.cjk ? '1' : '0'}" data-isdou-tone="${escapeHtml(cardProject.tone)}">${escapeHtml(cardProject.mono)}</span>`;
+            innerHtml +=
+              '<span class="isdou-t3-card-top">' +
+              '<span class="isdou-t3-card-proj">' +
+              badgeHtml +
+              `<span class="isdou-t3-card-proj-name">${escapeHtml(cardProject.name)}</span>` +
+              '</span>' +
+              `<span class="isdou-t3-card-right">${rightTopHtml}</span>` +
+              '</span>';
+          }
+
+          let rightInlineHtml = '';
+          if (!hasTop) {
+            if (item.state !== 'settled') {
+              rightInlineHtml += buildStatusPillHtml(item.state);
+            }
+            if (!hasBottom && item.provider && PROVIDER_SVGS[item.provider]) {
+              rightInlineHtml += `<span class="isdou-t3-provider-glyph">${PROVIDER_SVGS[item.provider]}</span>`;
+            }
+            if (item.state === 'settled' && timeText) {
+              rightInlineHtml += `<span class="isdou-t3-top-time">${escapeHtml(timeText)}</span>`;
+            }
+          } else if (!hasBottom && item.provider && PROVIDER_SVGS[item.provider]) {
+            rightInlineHtml += `<span class="isdou-t3-provider-glyph">${PROVIDER_SVGS[item.provider]}</span>`;
+          }
+
+          innerHtml +=
+            '<span class="isdou-t3-feed-main">' +
+            `<span class="isdou-t3-feed-title">${escapeHtml(item.title)}</span>` +
+            (rightInlineHtml ? `<span class="isdou-t3-feed-right-inline">${rightInlineHtml}</span>` : '') +
+            '</span>';
+
+          if (hasBottom) {
+            const branchHtml = item.branch
+              ? `<span class="isdou-t3-branch">${SVG_ICONS.branch}<span class="isdou-t3-branch-name">${escapeHtml(item.branch)}</span></span>`
+              : '<span></span>';
+            const prHtml = item.prNum ? `<span class="isdou-t3-pr">#${escapeHtml(item.prNum)}</span>` : '';
+            const provHtml =
+              item.provider && PROVIDER_SVGS[item.provider]
+                ? `<span class="isdou-t3-provider-glyph">${PROVIDER_SVGS[item.provider]}</span>`
+                : '';
+            innerHtml +=
+              '<span class="isdou-t3-card-bottom">' +
+              `<span class="isdou-t3-bottom-left">${branchHtml}${prHtml}</span>` +
+              provHtml +
+              '</span>';
+          }
+
+          rowParts.push(
+            `<div role="button" tabindex="0" class="isdou-t3-feed-card" data-isdou-feed-cid="${escapeHtml(item.cid)}" data-isdou-feed-pid="${escapeHtml(item.projectId || '')}" data-selected="${item.isSelected ? 'true' : 'false'}" data-isdou-state="${escapeHtml(item.state)}"${hasTop ? ' data-isdou-has-top="1"' : ''}>` +
+              innerHtml +
+              '</div>'
+          );
+        }
+
+        const listSig = sigParts.join('\u0002');
+        if (listEl.dataset.sig === listSig) return;
+        listEl.dataset.sig = listSig;
+
+        if (rowParts.length === 0) {
+          const emptyMsg = feedFilter === 'attention' ? '暂无待处理或未读对话' : '暂无对话记录';
+          listEl.innerHTML = `<div class="isdou-t3-feed-empty">${emptyMsg}</div>`;
+          return;
+        }
+        if (remaining > 0) {
+          rowParts.push(
+            `<button type="button" class="isdou-t3-feed-more-btn" data-isdou-feed-action="load-more">显示更多（剩余 ${remaining} 条）</button>`
+          );
+        }
+        listEl.innerHTML = rowParts.join('');
+      }
+
+      function onFeedShortcutKeydown(ev) {
+        if (disposed || ev.defaultPrevented) return;
+        if (ev.altKey && ev.shiftKey && !ev.metaKey && !ev.ctrlKey && ev.code === 'KeyR') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          toggleFeedMode();
         }
       }
 
@@ -1448,8 +2373,9 @@
       }
 
       function onStorageSync(ev) {
-        if (ev && ev.key && ev.key !== ICON_STORAGE_KEY) return;
-        readCustomIconMap(true);
+        if (ev && ev.key && ev.key !== ICON_STORAGE_KEY && ev.key !== FEED_ACK_STORAGE_KEY) return;
+        if (!ev || !ev.key || ev.key === ICON_STORAGE_KEY) readCustomIconMap(true);
+        if (!ev || !ev.key || ev.key === FEED_ACK_STORAGE_KEY) readFeedAckMap(true);
         scheduleSync();
       }
 
@@ -1474,11 +2400,16 @@
 
         const sidebarEl = findConversationSidebar();
         document.querySelectorAll(`.bg-sidebar[${SIDEBAR_CONV_ATTR}="1"]`).forEach((el) => {
-          if (el !== sidebarEl) el.removeAttribute(SIDEBAR_CONV_ATTR);
+          if (el !== sidebarEl) {
+            el.removeAttribute(SIDEBAR_CONV_ATTR);
+            el.removeAttribute(FEED_MODE_ATTR);
+          }
         });
         if (!sidebarEl) {
           const strayHdr = document.getElementById(HEADER_ID);
           if (strayHdr && !isConversationSidebarStructure(strayHdr.parentElement)) strayHdr.remove();
+          const strayFeed = document.getElementById(FEED_PANEL_ID);
+          if (strayFeed && !isConversationSidebarStructure(strayFeed.parentElement)) strayFeed.remove();
           const strayFooter = document.getElementById(FOOTER_ID);
           if (strayFooter && !isConversationSidebarStructure(strayFooter.parentElement)) strayFooter.remove();
           return;
@@ -1491,13 +2422,18 @@
         injectIconItemsIntoOpenMenus();
 
         const snap = buildMetadataSnapshot();
-        const projBtns = sidebarEl.querySelectorAll('button[data-testid="project-header"]');
-        for (const btn of projBtns) {
-          syncProjectHeader(btn, snap);
-        }
-        const convRows = sidebarEl.querySelectorAll('[data-testid="conversation-row-sidebar"]');
-        for (const row of convRows) {
-          syncConversationRow(row, snap);
+        syncHeaderFeedButton(snap);
+        syncFeedPanel(sidebarEl, snap);
+
+        if (feedMode !== 'recent') {
+          const projBtns = sidebarEl.querySelectorAll('button[data-testid="project-header"]');
+          for (const btn of projBtns) {
+            syncProjectHeader(btn, snap);
+          }
+          const convRows = sidebarEl.querySelectorAll('[data-testid="conversation-row-sidebar"]');
+          for (const row of convRows) {
+            syncConversationRow(row, snap);
+          }
         }
       }
 
@@ -1540,6 +2476,7 @@
               if (target && target.nodeType === 1) {
                 if (
                   target.id === HEADER_ID ||
+                  target.id === FEED_PANEL_ID ||
                   target.id === FOOTER_ID ||
                   target.id === ICON_INPUT_ID ||
                   target.id === TOAST_ID ||
@@ -1548,7 +2485,7 @@
                   target.id === 'isdou-projectboard-backdrop' ||
                   target.id === 'isdou-projectboard-sidebar-row' ||
                   target.closest?.(
-                    `#${HEADER_ID}, #${FOOTER_ID}, #${ICON_INPUT_ID}, #${TOAST_ID}, #isdou-skilldex-backdrop, #isdou-wtc-backdrop, #isdou-projectboard-backdrop, #isdou-projectboard-sidebar-row, [data-testid="${ICON_SET_MENU_TESTID}"], [data-testid="${ICON_RESET_MENU_TESTID}"], .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-proj-trailing`
+                    `#${HEADER_ID}, #${FEED_PANEL_ID}, #${FOOTER_ID}, #${ICON_INPUT_ID}, #${TOAST_ID}, #isdou-skilldex-backdrop, #isdou-wtc-backdrop, #isdou-projectboard-backdrop, #isdou-projectboard-sidebar-row, [data-testid="${ICON_SET_MENU_TESTID}"], [data-testid="${ICON_RESET_MENU_TESTID}"], .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-proj-trailing`
                   )
                 ) {
                   continue;
@@ -1573,6 +2510,8 @@
       document.addEventListener('pointerdown', onCaptureProjectMenuTrigger, true);
       document.addEventListener('contextmenu', onCaptureProjectMenuTrigger, true);
       document.addEventListener('click', onAltClickProjectIcon, true);
+      document.addEventListener('keydown', onFeedShortcutKeydown, true);
+      window.addEventListener('popstate', scheduleSync);
       window.addEventListener('storage', onStorageSync);
 
       window.__isdouProjectIcons = {
@@ -1582,6 +2521,16 @@
           setCustomIconRecord(projectId, { dataUrl, opaque }, projectName),
         clearIcon: clearCustomIcon,
         getIconMap: () => Object.assign({}, readCustomIconMap(true))
+      };
+
+      window.__isdouActivityFeed = {
+        getMode: () => feedMode,
+        setMode: (mode, opts) => setFeedMode(mode, opts),
+        toggle: toggleFeedMode,
+        getFilter: () => feedFilter,
+        setFilter: setFeedFilter,
+        markAllRead: markAllFeedRead,
+        getSnapshot: () => lastFeedModelRef
       };
 
       document.documentElement.setAttribute(BODY_ATTR, '1');
@@ -1614,6 +2563,8 @@
         document.removeEventListener('pointerdown', onCaptureProjectMenuTrigger, true);
         document.removeEventListener('contextmenu', onCaptureProjectMenuTrigger, true);
         document.removeEventListener('click', onAltClickProjectIcon, true);
+        document.removeEventListener('keydown', onFeedShortcutKeydown, true);
+        window.removeEventListener('popstate', scheduleSync);
         window.removeEventListener('storage', onStorageSync);
         if (bodyObs) bodyObs.disconnect();
         if (storeUnsub) {
@@ -1627,10 +2578,20 @@
         if (initPollTimer) clearInterval(initPollTimer);
         if (toastTimer) clearTimeout(toastTimer);
         if (activeMenuAnchorRestore) activeMenuAnchorRestore();
-        document.querySelectorAll(`[${SIDEBAR_CONV_ATTR}]`).forEach((el) => el.removeAttribute(SIDEBAR_CONV_ATTR));
+        document
+          .querySelectorAll(`[${SIDEBAR_CONV_ATTR}], [${FEED_MODE_ATTR}]`)
+          .forEach((el) => {
+            el.removeAttribute(SIDEBAR_CONV_ATTR);
+            el.removeAttribute(FEED_MODE_ATTR);
+          });
         document.documentElement.removeAttribute(BODY_ATTR);
-        if (document.body) document.body.removeAttribute(BODY_ATTR);
+        document.documentElement.removeAttribute(FEED_MODE_ATTR);
+        if (document.body) {
+          document.body.removeAttribute(BODY_ATTR);
+          document.body.removeAttribute(FEED_MODE_ATTR);
+        }
         document.getElementById(HEADER_ID)?.remove();
+        document.getElementById(FEED_PANEL_ID)?.remove();
         document.getElementById(FOOTER_ID)?.remove();
         document.getElementById(ICON_INPUT_ID)?.remove();
         document
@@ -1658,6 +2619,9 @@
           });
         if (window.__isdouProjectIcons) {
           delete window.__isdouProjectIcons;
+        }
+        if (window.__isdouActivityFeed) {
+          delete window.__isdouActivityFeed;
         }
         registeredSidebarTools.clear();
         if (window.__isdouSidebarTools) {

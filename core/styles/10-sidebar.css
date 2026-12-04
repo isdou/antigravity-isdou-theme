@@ -143,6 +143,13 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   opacity: 0.86 !important;
 }
 
+#isdou-t3-sidebar-header .isdou-t3-search-label {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
 #isdou-t3-sidebar-header .isdou-t3-hdr-actions {
   display: inline-flex !important;
   align-items: center !important;
@@ -152,6 +159,7 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
 
 /* 顶部与底部通用 28×28 紧凑图标钮 */
 .isdou-t3-icon-btn {
+  position: relative !important;
   width: 28px !important;
   height: 28px !important;
   display: inline-flex !important;
@@ -163,12 +171,74 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   background: transparent !important;
   color: var(--isdou-sidebar-meta) !important;
   cursor: pointer !important;
-  transition: background-color 110ms ease, color 110ms ease !important;
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 110ms ease,
+    color 110ms ease,
+    box-shadow 110ms ease !important;
 }
 
 .isdou-t3-icon-btn:hover {
   background-color: var(--isdou-sidebar-hover) !important;
   color: var(--isdou-fg-primary) !important;
+}
+
+.isdou-t3-icon-btn:active {
+  transform: scale(0.95) !important;
+}
+
+#isdou-t3-sidebar-header .isdou-t3-feed-toggle-btn.is-active {
+  background-color: var(--isdou-sidebar-card-active) !important;
+  color: var(--isdou-fg-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--isdou-sidebar-selected-ring, var(--isdou-sidebar-border)) !important;
+}
+
+/* 顶栏消息提醒角标（未读数胶囊 / 后台运行微圆点） */
+#isdou-t3-sidebar-header .isdou-t3-feed-badge {
+  position: absolute !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+}
+
+#isdou-t3-sidebar-header .isdou-t3-feed-badge[hidden] {
+  display: none !important;
+}
+
+#isdou-t3-sidebar-header .isdou-t3-feed-badge.is-count {
+  top: 1px !important;
+  right: 0px !important;
+  min-width: 14px !important;
+  height: 14px !important;
+  padding: 0 3.5px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--font-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 1.5px var(--isdou-sidebar-bg) !important;
+}
+
+#isdou-t3-sidebar-header .isdou-t3-feed-badge.is-count.is-approval {
+  background-color: var(--isdou-t3-approval) !important;
+}
+
+#isdou-t3-sidebar-header .isdou-t3-feed-badge.is-count.is-done {
+  background-color: var(--isdou-t3-done) !important;
+}
+
+#isdou-t3-sidebar-header .isdou-t3-feed-badge.is-dot {
+  top: 4px !important;
+  right: 4px !important;
+  width: 6.5px !important;
+  height: 6.5px !important;
+  border-radius: 999px !important;
+  background-color: var(--isdou-t3-working) !important;
+  box-shadow: 0 0 0 1.5px var(--isdou-sidebar-bg) !important;
 }
 
 #isdou-t3-sidebar-header .isdou-t3-compose-btn {
@@ -1025,4 +1095,320 @@ body.dark .bg-sidebar .isdou-t3-mini-icon[data-isdou-opaque="1"] {
   text-align: center !important;
   font-size: 11.5px !important;
   color: var(--isdou-fg-muted) !important;
+}
+
+/* 12. 全局最近活跃时间流与消息提醒视图（#isdou-t3-feed-panel） */
+#isdou-t3-feed-panel {
+  display: none !important;
+}
+
+/* 时间流激活时：无损驻留原生虚拟列表锚点于屏外，确保「新建项目 / 显示选项」零重挂载秒响应 */
+body[data-isdou-t3-sidebar="1"] .bg-sidebar[data-isdou-conv-sidebar="1"][data-isdou-feed-mode="recent"] > div.flex-1.overflow-y-auto,
+body[data-isdou-t3-sidebar="1"] aside.bg-sidebar[data-isdou-conv-sidebar="1"][data-isdou-feed-mode="recent"] > div.flex-1.overflow-y-auto {
+  position: fixed !important;
+  left: -9999px !important;
+  top: 0 !important;
+  width: 240px !important;
+  height: 480px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body[data-isdou-t3-sidebar="1"] .bg-sidebar[data-isdou-conv-sidebar="1"][data-isdou-feed-mode="recent"] > #isdou-t3-feed-panel,
+body[data-isdou-t3-sidebar="1"] aside.bg-sidebar[data-isdou-conv-sidebar="1"][data-isdou-feed-mode="recent"] > #isdou-t3-feed-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  font-family: var(--font-sans) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-toolbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+  margin: 0 10px 4px !important;
+  padding: 2px 0 6px !important;
+  border-bottom: 1px solid var(--isdou-sidebar-divider) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 2px !important;
+  border-radius: 7px !important;
+  background-color: color-mix(in srgb, var(--isdou-fg-muted) 9%, transparent) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-btn {
+  height: 22px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 0 8px !important;
+  border: none !important;
+  border-radius: 5.5px !important;
+  background: transparent !important;
+  color: var(--isdou-sidebar-meta) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transition:
+    transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 110ms ease,
+    color 110ms ease,
+    box-shadow 110ms ease !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-btn:hover:not(.is-active) {
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-btn:active {
+  transform: scale(0.96) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-btn.is-active {
+  background-color: var(--isdou-sidebar-card-active) !important;
+  color: var(--isdou-fg-primary) !important;
+  font-weight: 550 !important;
+  box-shadow:
+    inset 0 0 0 1px var(--isdou-sidebar-selected-ring, var(--isdou-sidebar-border)),
+    0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-count {
+  min-width: 14px !important;
+  height: 14px !important;
+  padding: 0 3.5px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 10px !important;
+  font-weight: 620 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1 !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-count.is-approval {
+  background-color: color-mix(in srgb, var(--isdou-t3-approval) 16%, transparent) !important;
+  color: var(--isdou-t3-approval) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-count.is-done {
+  background-color: color-mix(in srgb, var(--isdou-t3-done) 16%, transparent) !important;
+  color: var(--isdou-t3-done) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-seg-count.is-working {
+  background-color: color-mix(in srgb, var(--isdou-t3-working) 16%, transparent) !important;
+  color: var(--isdou-t3-working) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-bar-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-act-btn {
+  height: 22px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3.5px !important;
+  padding: 0 6px !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--isdou-sidebar-meta) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 480 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition:
+    transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 110ms ease,
+    color 110ms ease !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-act-btn:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-act-btn:active {
+  transform: scale(0.96) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-list {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  display: block !important;
+  padding: 2px 8px 10px !important;
+  box-sizing: border-box !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-height: 30px !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 0 3px 0 !important;
+  padding: 6px 8px !important;
+  border-radius: 7px !important;
+  overflow: hidden !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition:
+    transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 100ms ease,
+    box-shadow 100ms ease !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-isdou-has-top="1"] {
+  padding: 7px 9px !important;
+  border-radius: 8px !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card:not([data-selected="true"]) {
+  background-color: transparent !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card:hover:not([data-selected="true"]) {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card:active {
+  transform: scale(0.992) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-selected="true"] {
+  background-color: var(--isdou-sidebar-card-active) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--isdou-sidebar-selected-ring, var(--isdou-sidebar-border)),
+    var(--isdou-sidebar-selected-shadow, none) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card:focus-visible,
+#isdou-t3-feed-panel button:focus-visible {
+  outline: 2px solid var(--isdou-pill-fg) !important;
+  outline-offset: 1px !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card > .isdou-t3-card-top {
+  order: 1 !important;
+  flex: 0 0 auto !important;
+  min-height: 16px !important;
+  height: auto !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-main {
+  order: 2 !important;
+  flex: 0 0 auto !important;
+  min-height: 18px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card > .isdou-t3-card-bottom {
+  order: 3 !important;
+  flex: 0 0 auto !important;
+  min-height: 15px !important;
+  height: auto !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-title {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  font-weight: 430 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.3 !important;
+  color: var(--isdou-fg-secondary) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-card:hover .isdou-t3-feed-title,
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-selected="true"] .isdou-t3-feed-title,
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-isdou-state="approval"] .isdou-t3-feed-title,
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-isdou-state="input"] .isdou-t3-feed-title,
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-isdou-state="working"] .isdou-t3-feed-title,
+#isdou-t3-feed-panel .isdou-t3-feed-card[data-isdou-state="done"] .isdou-t3-feed-title {
+  font-weight: 525 !important;
+  letter-spacing: -0.011em !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-right-inline {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex-shrink: 0 !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-empty {
+  padding: 28px 12px !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-more-btn {
+  margin-top: 4px !important;
+  height: 28px !important;
+  width: 100% !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--isdou-chip-border) !important;
+  background-color: var(--isdou-chip-bg) !important;
+  color: var(--isdou-fg-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: background-color 110ms ease, color 110ms ease !important;
+}
+
+#isdou-t3-feed-panel .isdou-t3-feed-more-btn:hover {
+  background-color: var(--isdou-chip-hover-bg) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isdou-t3-icon-btn:active,
+  #isdou-t3-feed-panel .isdou-t3-feed-seg-btn:active,
+  #isdou-t3-feed-panel .isdou-t3-feed-act-btn:active,
+  #isdou-t3-feed-panel .isdou-t3-feed-card:active {
+    transform: none !important;
+  }
 }
