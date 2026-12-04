@@ -127,6 +127,10 @@
   pointer-events: auto !important;
 }
 
+#isdou-assetlib-backdrop[data-over-board="true"] {
+  z-index: 2147483225 !important;
+}
+
 #isdou-assetlib-modal {
   position: relative !important;
   width: min(1040px, 92vw) !important;

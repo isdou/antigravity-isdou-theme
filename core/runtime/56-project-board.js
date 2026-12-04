@@ -236,9 +236,28 @@
           if (msg.action === 'openProject') {
             navigateToProjectConversation(msg.projectId, msg.conversationId);
           } else if (msg.action === 'openAssets') {
-            closeModal();
-            const assetRow = document.getElementById('isdou-assetlib-sidebar-row');
-            if (assetRow) assetRow.click();
+            if (typeof window.__isdouAssetLibrary?.open === 'function') {
+              window.__isdouAssetLibrary.open({
+                projectId: msg.projectId || '',
+                projectName: msg.projectName || '',
+                overBoard: true
+              });
+            } else {
+              let toast = document.getElementById('isdou-drop-toast');
+              if (!toast && document.body) {
+                toast = document.createElement('div');
+                toast.id = 'isdou-drop-toast';
+                toast.setAttribute('data-ag-i18n-exclude', 'true');
+                document.body.appendChild(toast);
+              }
+              if (toast) {
+                toast.dataset.tone = 'error';
+                toast.textContent = '请先在主题设置中开启「项目 UI 资产库」模块';
+                toast.classList.add('is-visible');
+                clearTimeout(toast.__pbTimer);
+                toast.__pbTimer = setTimeout(() => toast.classList.remove('is-visible'), 2500);
+              }
+            }
           } else if (msg.action === 'openExternal' && typeof msg.url === 'string' && /^https?:\/\//i.test(msg.url)) {
             window.open(msg.url, '_blank', 'noopener,noreferrer');
           } else if (msg.action === 'close') {
@@ -299,6 +318,13 @@
       function onKeyDown(e) {
         if (disposed) return;
         if (e.key === 'Escape' && isOpen) {
+          if (
+            document.querySelector('#isdou-assetlib-backdrop[data-open="true"]') ||
+            document.querySelector('#isdou-assetlib-lightbox[data-open="true"]') ||
+            document.querySelector('dialog.rv-zoom[open]')
+          ) {
+            return;
+          }
           e.preventDefault();
           e.stopPropagation();
           closeModal();

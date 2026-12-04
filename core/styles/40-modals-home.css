@@ -260,7 +260,7 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   position: fixed !important;
   top: 44px !important;
   left: 50% !important;
-  z-index: 2147483001 !important;
+  z-index: 2147483240 !important;
   transform: translate(-50%, -6px) !important;
   opacity: 0 !important;
   pointer-events: none !important;

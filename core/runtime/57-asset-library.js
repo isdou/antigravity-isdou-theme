@@ -138,6 +138,8 @@
       let composerObs = null;
       let composerSyncTimer = 0;
       let hoverImgTarget = null;
+      let overrideProject = null;
+      let overBoard = false;
       let hoverPreTarget = null;
       let hoverHideTimer = 0;
       let cachedStoreRef = null;
@@ -267,6 +269,16 @@
           projectId,
           projectName: projectName || (projectId ? projectId.slice(0, 8) : ''),
           cascadeId: cid
+        };
+      }
+
+      function resolveModalProject() {
+        if (!overrideProject) return resolveActiveProject();
+        const active = resolveActiveProject();
+        return {
+          projectId: overrideProject.projectId,
+          projectName: overrideProject.projectName || active.projectName || overrideProject.projectId.slice(0, 8),
+          cascadeId: active.projectId === overrideProject.projectId ? active.cascadeId : ''
         };
       }
 
@@ -814,7 +826,7 @@
         if (reset) loading = true;
         else loadingMore = true;
         renderModal();
-        const proj = resolveActiveProject();
+        const proj = resolveModalProject();
         const scope = effectiveScope(proj);
         const offset = reset ? 0 : assets.length;
         const res = await callAsset({
@@ -835,7 +847,9 @@
           collections = Array.isArray(res.collections) ? res.collections : [];
           counts = res.counts || counts;
           total = Number(res.total) || 0;
-          updateSidebarRowCount(proj.projectId ? counts.totalProject : counts.totalAll, counts.totalAll);
+          if (!overrideProject) {
+            updateSidebarRowCount(proj.projectId ? counts.totalProject : counts.totalAll, counts.totalAll);
+          }
           if (reset) {
             assets = Array.isArray(res.assets) ? res.assets : [];
           } else {
@@ -854,7 +868,7 @@
       async function importFiles(fileList) {
         const files = Array.from(fileList || []).filter(Boolean);
         if (!files.length || progress || disposed) return;
-        const proj = resolveActiveProject();
+        const proj = resolveModalProject();
         const curScope = effectiveScope(proj);
         const assignProj = curScope === 'project' && proj.projectId ? proj : null;
         progress = { done: 0, total: files.length };
@@ -1108,14 +1122,20 @@
         );
       }
 
-      const review = createAssetReviewPanel({ callAsset, context: resolveActiveProject, openLibrary: openModal,
-        back: renderModal, closeLibrary: closeModal, insert: insertTextIntoEditor, toast: showToast, esc });
+      const review = createAssetReviewPanel({ callAsset, context: resolveModalProject, openLibrary: openModal,
+        back: renderModal, closeLibrary: closeModal,
+        insert: (ed, text) => {
+          const ok = insertTextIntoEditor(ed, text);
+          if (ok && overBoard) window.__ag_project_board_api?.close?.();
+          return ok;
+        },
+        toast: showToast, esc });
 
       function renderModal() {
         if (review.active) return;
         const modal = document.getElementById(MODAL_ID);
         if (!modal) return;
-        const proj = resolveActiveProject();
+        const proj = resolveModalProject();
         const curScope = effectiveScope(proj);
         const selected = selectedId ? assets.find((a) => a.id === selectedId) : null;
         const activeSearch = document.activeElement?.getAttribute?.('data-al-search') === '1';
@@ -1433,8 +1453,12 @@
             e.stopPropagation();
             const item = assets.find((a) => a.id === btn.getAttribute('data-al-attach'));
             if (!item) return;
+            const wasOverBoard = overBoard;
             closeModal();
-            await attachAssetToComposer(item);
+            const attached = await attachAssetToComposer(item);
+            if (attached && wasOverBoard) {
+              window.__ag_project_board_api?.close?.();
+            }
           });
         });
         modal.querySelector('[data-al-set-project]')?.addEventListener('click', async (e) => {
@@ -1498,14 +1522,30 @@
         bindLazyImages(modal);
       }
 
-      function openModal() {
+      function openModal(opts = null) {
         if (disposed) return;
         closeMentionUi();
+        if (opts && typeof opts === 'object' && opts.projectId) {
+          overrideProject = {
+            projectId: String(opts.projectId),
+            projectName: String(opts.projectName || opts.projectId.slice(0, 8))
+          };
+          overBoard = Boolean(opts.overBoard);
+          scopeMode = 'project';
+          kindFilter = 'all';
+          collectionId = '';
+          search = '';
+        } else {
+          overrideProject = null;
+          overBoard = false;
+        }
         isOpen = true;
         selectedId = null;
         deleteConfirm = false;
         const bd = ensureBackdrop();
         if (bd) {
+          if (overBoard) bd.setAttribute('data-over-board', 'true');
+          else bd.removeAttribute('data-over-board');
           bd.setAttribute('data-open', 'true');
           bd.querySelector(`#${MODAL_ID}`)?.setAttribute('role', 'dialog');
         }
@@ -1516,11 +1556,14 @@
       function closeModal() {
         review.stop();
         isOpen = false;
+        overrideProject = null;
+        overBoard = false;
         dragDepth = 0;
         dragging = false;
         closeLightbox();
         const bd = document.getElementById(BACKDROP_ID);
         if (bd) {
+          bd.removeAttribute('data-over-board');
           bd.setAttribute('data-open', 'false');
           bd.querySelector(`#${MODAL_ID}`)?.removeAttribute('role');
         }
