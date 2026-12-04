@@ -154,6 +154,8 @@ test('bundle controller hot-gates optional CSS modules while preserving module-m
     assert.ok(fullState.cachedInjectScript.includes('--mm-bg:'));
     assert.ok(fullState.cachedInjectScript.includes('--al-bg:'));
     assert.ok(fullState.cachedInjectScript.includes('.isdou-effort-seg'));
+    assert.ok(fullState.cachedInjectScript.includes('data-mm-star="1"'));
+    assert.ok(fullState.cachedInjectScript.includes('github.com/isdou/antigravity-isdou-theme'));
 
     fs.writeFileSync(
       path.join(sandbox, 'user/config.json'),
