@@ -4,8 +4,10 @@
 /promo-video-board/
 /animation-replica/
 /xiaodou-icon-promo/
-/workers/
 node_modules/
+/workers/updates/.stats-token
+/workers/updates/.hash-salt
+/workers/updates/.wrangler/
 .DS_Store
 /state/hidden-projects.sqlite*
 /state/ui-reviews.sqlite*

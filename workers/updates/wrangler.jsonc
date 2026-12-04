@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "antigravity-theme-updates",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "updates.isdou.dev",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "GITHUB_REPO": "isdou/antigravity-isdou-theme",
+    "PUBLIC_BASE_URL": "https://updates.isdou.dev",
+    "CACHE_TTL_SECONDS": "300",
+    "ASSET_CACHE_TTL_SECONDS": "86400"
+  },
+  "d1_databases": [
+    {
+      "binding": "STATS_DB",
+      "database_name": "antigravity-theme-stats",
+      // 首次部署前运行: npx wrangler d1 create antigravity-theme-stats
+      // 然后将输出的 database_id 填到这里
+      "database_id": "85dccb09-955d-4e8e-a809-2e4f848a33a4",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

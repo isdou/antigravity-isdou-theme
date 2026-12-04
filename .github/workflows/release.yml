@@ -25,9 +25,10 @@ jobs:
           npm run check
           node --test tests/*.test.mjs
           node install.mjs pack
+          node scripts/build-release-manifest.mjs "$GITHUB_REF_NAME"
           git diff --exit-code -- core/manifest.json
       - name: Publish release and appearance assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/antigravity-isdou-theme-$GITHUB_REF_NAME.zip" dist/theme-update.json --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" "dist/antigravity-isdou-theme-$GITHUB_REF_NAME.zip" dist/theme-update.json dist/latest.json --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
