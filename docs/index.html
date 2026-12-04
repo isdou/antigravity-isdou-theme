@@ -158,13 +158,14 @@
 
       <div class="install-card">
         <div class="tabs" id="installTabs">
-          <button class="tab active" data-cmd="curl" type="button">macOS / Linux (curl)</button>
+          <button class="tab active" data-cmd="agent" data-i18n="tabAgent" type="button">Ask AI Agent</button>
+          <button class="tab" data-cmd="curl" type="button">macOS / Linux (curl)</button>
           <button class="tab" data-cmd="ps" type="button">Windows (PowerShell)</button>
           <button class="tab" data-cmd="brew" type="button">Homebrew</button>
           <button class="tab" data-cmd="npx" type="button">npm / npx</button>
         </div>
         <div class="cmd-box">
-          <code id="cmdText">curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash</code>
+          <code id="cmdText">Install this Google Antigravity theme for me (keep native English UI): https://github.com/isdou/antigravity-isdou-theme</code>
           <button id="copyBtn" class="copy-btn" type="button" data-i18n="copy">Copy</button>
         </div>
         <div class="install-notes">
@@ -282,21 +283,24 @@
 
   <script>
     const CMDS = {
-      curl: 'curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash',
-      ps: 'irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex',
-      brew: 'brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update',
-      npx: 'npx -y antigravity-isdou-theme install --auto-update'
+      agent: () => COPY[lang].agentPrompt,
+      curl: () => 'curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash',
+      ps: () => 'irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex',
+      brew: () => 'brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update',
+      npx: () => 'npx -y antigravity-isdou-theme install --auto-update'
     };
 
     const COPY = {
       en: {
+        tabAgent: 'Ask AI Agent',
+        agentPrompt: 'Install this Google Antigravity theme for me (keep native English UI): https://github.com/isdou/antigravity-isdou-theme',
         pill: 'Zero binary patches · Local CDP live reload · One-line uninstall',
         heroTitle: 'Minimalist UI, Quota HUD & Workflow Suite for Google Antigravity',
         heroSub: 'Inset card layout, live 5h + weekly quota tracking, 18 pluggable modules inside native Settings, SkillDex token auditor, UI Asset Library, and Worktree Cleaner.',
         copy: 'Copy',
         copied: 'Copied!',
-        noteOpt: 'Tips: add <span class="flag-chip">--without i18n</span> for English UI · <span class="flag-chip">--dark</span> for dark preset · <span class="flag-chip">uninstall</span> to revert',
-        noteTrust: 'Requires Node.js ≥ 22.13 (auto-installed via Homebrew / winget if missing)',
+        noteOpt: 'Recommended: copy & paste to Antigravity / Claude Code / Codex · or append <span class="flag-chip">--without i18n</span> / <span class="flag-chip">--dark</span> in CLI',
+        noteTrust: 'Includes built-in SKILL.md · Auto-handles Node.js ≥ 22.13 & SHA-256 verification',
         compareTitle: 'Drag slider to compare Before vs After',
         compareHint: 'Clean card sidebar · 5h/weekly quota pill · Inline effort control · Inset cards',
         beforeLbl: 'BEFORE · Native',
@@ -327,13 +331,15 @@
         g12: 'SHA-256 verified in-app updater & hot-reloading user/extensions/'
       },
       zh: {
+        tabAgent: '发给 Agent 安装（推荐）',
+        agentPrompt: '帮我安装这个 Google Antigravity 主题：https://github.com/isdou/antigravity-isdou-theme',
         pill: '零改签名程序 · 本地 CDP 热注入 · 随时一行无损卸载',
-        heroTitle: '一行命令升级你的 Google Antigravity',
+        heroTitle: '发给 Agent 一句话，升级你的 Google Antigravity',
         heroSub: '极简 Inset 圆角界面、中文汉化、5h/本周双配额实时看板、原生设置 18 项热插拔模块、UI 资产库、SkillDex 省额度体检与 Worktree 清理台。',
-        copy: '复制命令',
+        copy: '复制口令',
         copied: '已复制 ✓',
-        noteOpt: '常用参数：深色加 <span class="flag-chip">-s -- --dark</span> · 仅要英文加 <span class="flag-chip">--without i18n</span> · 还原跑 <span class="flag-chip">uninstall</span>',
-        noteTrust: '需要 Node.js ≥ 22.13（若缺失可通过 Homebrew / winget 自动安装）',
+        noteOpt: '推荐：直接复制发给 Antigravity / Claude Code / Codex · 终端备用可加 <span class="flag-chip">-s -- --dark</span> 或 <span class="flag-chip">--without i18n</span>',
+        noteTrust: '仓库内置 SKILL.md · 自动处理 Node.js ≥ 22.13 与 SHA-256 校验',
         compareTitle: '左右拖动对比：原生界面 vs isdou 主题',
         compareHint: '紧凑卡片侧栏 · 5h/周双配额胶囊 · 内联思考档位 · Inset 圆角主区',
         beforeLbl: 'BEFORE · 原生界面',
@@ -366,6 +372,13 @@
     };
 
     let lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+    let activeCmd = 'agent';
+    const cmdText = document.getElementById('cmdText');
+    const copyBtn = document.getElementById('copyBtn');
+    function renderCmd() {
+      const fn = CMDS[activeCmd] || CMDS.agent;
+      cmdText.textContent = fn();
+    }
     function applyLang() {
       const dict = COPY[lang];
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -373,6 +386,7 @@
         const key = el.getAttribute('data-i18n');
         if (dict[key]) el.innerHTML = dict[key];
       });
+      renderCmd();
     }
     applyLang();
     document.getElementById('langToggle').addEventListener('click', () => {
@@ -380,14 +394,13 @@
       applyLang();
     });
 
-    const cmdText = document.getElementById('cmdText');
-    const copyBtn = document.getElementById('copyBtn');
     document.getElementById('installTabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.tab');
       if (!btn) return;
       document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
       btn.classList.add('active');
-      cmdText.textContent = CMDS[btn.dataset.cmd] || CMDS.curl;
+      activeCmd = btn.dataset.cmd || 'agent';
+      renderCmd();
     });
     copyBtn.addEventListener('click', async () => {
       try {

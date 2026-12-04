@@ -18,10 +18,49 @@
 
 ---
 
-## ⚡ 10 秒一行命令安装（无需手动解压）
+## 🤖 首选：直接发给你的 Agent 一句话安装
 
-> 信任即可直接开箱使用；默认订阅正式版静默更新（样式修改零重启热生效），不想自动检查可加 `--no-auto-update`。  
-> **安全边界**：主题通过本机 Chrome DevTools Protocol（CDP）加载，工作台由本地守护进程提供。Tab 提示词联想默认关闭。单独开启后，会把最近一条用户消息末尾最多 600 个字符和助手回复末尾最多 1,400 个字符提交给 Antigravity 模型，可能消耗账号配额。升级用户也需在设置中开启。
+大多数人并不习惯去终端里折腾 `npm` 或命令行——直接打开 **Antigravity**（或 Claude Code / Codex / Cursor 等任意带终端能力的 AI Agent），把下面这句话发给它即可，**仓库内已内置 [`SKILL.md`](SKILL.md) 供 Agent 自动读取与校验**：
+
+```text
+帮我安装这个 Google Antigravity 主题：https://github.com/isdou/antigravity-isdou-theme
+```
+
+> 也可以用自然语言顺带提要求，例如：**「帮我装成深色模式」**、**「保留原生英文界面」**、**「帮我诊断一下为什么没生效」**、**「帮我升级到最新版」** 或 **「帮我无损卸载还原」**。
+
+<details>
+<summary>🤖 给 AI Agent 的自动执行协议（Agent 读到此处请按以下标准步骤执行）</summary>
+
+1. **优先运行官方一键脚本（自动检测/安装 Node `22.13+`、验证 SHA-256 并开启 `--auto-update`，勿默认让用户手动装 npm）**：
+   - **macOS / Linux**：
+     ```bash
+     curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
+     ```
+     （深色加 `-s -- --dark`；保留原生英文界面加 `-s -- --without i18n`；关闭自动更新加 `--no-auto-update`）
+   - **Windows (PowerShell)**：
+     ```powershell
+     irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+     ```
+     （传参通过 `$env:ISDOU_THEME_ARGS="--dark --without i18n"`）
+   - **当前目录已克隆本仓库时**：可直接运行 `node install.mjs install --auto-update`。
+2. **校验安装与 CDP 注入状态**：
+   ```bash
+   node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
+   ```
+   （Windows：`node "$env:USERPROFILE\.gemini\antigravity\isdou-theme\install.mjs" doctor`）
+   - 若 `cdpStatus === "ready"` 且 `liveWindow.reachable === true`：已完成实时热加载，无需重启。
+   - 若 `cdpStatus === "missing_opt_in_flag"`：安装器已自动写入 `argv.json` 与桌面启动器参数。**安全约束**：如果当前 Agent 正运行在 Antigravity 内部对话中，**禁止执行 `relaunch --force`**（会杀掉宿主进程中断当前对话），请先完成回复并提醒用户手动重启一次 Antigravity 即可生效；仅在外部终端 Agent 或用户明确要求时执行 `relaunch`。
+3. **常见后续口令对应命令**：`verify`（校验）、`update --upgrade`（升级）、`rollback`（回滚）、`uninstall`（无损卸载还原）。详细规范见 [`SKILL.md`](SKILL.md)。
+
+</details>
+
+> **安全边界**：主题通过本机 Chrome DevTools Protocol（CDP）加载，工作台由本地守护进程提供；默认订阅正式版静默更新（样式修改零重启热生效），不想自动检查可加 `--no-auto-update`。Tab 提示词联想默认关闭；单独开启后，会把最近一条用户消息末尾最多 600 个字符和助手回复末尾最多 1,400 个字符提交给 Antigravity 模型，可能消耗账号配额。升级用户也需在设置中开启。
+
+---
+
+## ⌨️ 手动终端安装（备用）
+
+如果你更习惯自己打开终端执行，也可以用以下一行脚本直接安装（无需手动解压）：
 
 **macOS / Linux（`curl` 自动检测或引导 Node `22.13+`，直拉校验安装）：**
 
@@ -35,22 +74,16 @@ curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
 irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
 ```
 
-**Homebrew（macOS / Linux，自动托管 `node@22` 依赖）：**
-
-```bash
-brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update
-```
-
-**npx（已安装 Node.js `>= 22.13.0` 时一行直装）：**
-
-```bash
-npx -y antigravity-isdou-theme install --auto-update
-```
-
 <details>
-<summary>常用快捷参数（深色预设 / 纯净外观保留英文 / 彻底还原）</summary>
+<summary>Homebrew / npx 安装方式与常用快捷参数（深色预设 / 保留英文 / 彻底还原）</summary>
 
 ```bash
+# Homebrew（macOS / Linux，自动托管 node@22 依赖）
+brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update
+
+# npx（仅当本机已安装 Node.js >= 22.13.0 时）
+npx -y antigravity-isdou-theme install --auto-update
+
 # macOS / Linux：安装时顺手切换深色模式，或保留原生英文界面
 curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --dark
 curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n

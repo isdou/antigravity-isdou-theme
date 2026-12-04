@@ -18,10 +18,48 @@
 
 ---
 
-## ⚡ 10-Second One-Line Install
+## 🤖 Recommended: Just Ask Your AI Agent to Install It
 
-> Just install and try it right away. Includes silent style hot-updates by default (pass `--no-auto-update` to disable, or `--without i18n` to keep native English labels).  
-> **Safety guarantee**: The theme uses local CDP and a local daemon. Tab prompt suggestions are off by default, including after upgrading from older versions. Enabling this individual setting sends up to the last 600 characters of the user message and 1,400 characters of the assistant reply to the Antigravity model and may consume account quota.
+Most users don't want to mess with `npm` or terminal flags. Simply paste the prompt below into **Antigravity** (or Claude Code, Codex, Cursor, or any terminal-capable AI Agent) — the repository ships a built-in [`SKILL.md`](SKILL.md) so your Agent handles everything automatically:
+
+```text
+Install this Google Antigravity theme for me (keep native English UI): https://github.com/isdou/antigravity-isdou-theme
+```
+
+> Feel free to ask in plain language too — e.g. *"use dark mode"*, *"enable Chinese localization"*, *"diagnose why it didn't load"*, *"update to latest"*, or *"cleanly uninstall it"*.
+
+<details>
+<summary>🤖 Execution Protocol for AI Agents (follow these exact steps when installing for a user)</summary>
+
+1. **Prefer the official non-interactive installer (auto-installs/detects Node `22.13+`, verifies SHA-256, enables `--auto-update`; do not force users through manual npm setup)**:
+   - **macOS / Linux**:
+     ```bash
+     curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
+     ```
+     (Add `--dark` for dark preset, omit `--without i18n` for Chinese UI, or add `--no-auto-update` to disable update checks.)
+   - **Windows (PowerShell)**:
+     ```powershell
+     $env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+     ```
+   - **Inside an already-cloned repo**: run `node install.mjs install --without i18n --auto-update`.
+2. **Verify installation & CDP status**:
+   ```bash
+   node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
+   ```
+   (Windows: `node "$env:USERPROFILE\.gemini\antigravity\isdou-theme\install.mjs" doctor`)
+   - If `cdpStatus === "ready"` and `liveWindow.reachable === true`: live-injected already, no restart needed.
+   - If `cdpStatus === "missing_opt_in_flag"`: launch flags have already been written to `argv.json` and shortcuts. **Safety rule**: if you are an Agent running *inside* Antigravity, **never** run `relaunch --force` (it kills your own host process mid-turn); finish replying and ask the user to restart Antigravity once. Only external terminal Agents should run `relaunch`.
+3. **Follow-up subcommands**: `verify`, `update --upgrade`, `rollback`, `uninstall`. Full spec in [`SKILL.md`](SKILL.md).
+
+</details>
+
+> **Safety guarantee**: The theme uses local CDP and a local daemon, with silent style hot-updates enabled by default (pass `--no-auto-update` to disable). Tab prompt suggestions are off by default, including after upgrading from older versions. Enabling this individual setting sends up to the last 600 characters of the user message and 1,400 characters of the assistant reply to the Antigravity model and may consume account quota.
+
+---
+
+## ⌨️ Manual Terminal Install (Alternative)
+
+If you prefer running commands directly in your terminal:
 
 **macOS / Linux (`curl` — auto-detects or installs Node `22.13+` via Homebrew, verifies SHA-256):**
 
@@ -35,22 +73,16 @@ curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s 
 $env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
 ```
 
-**Homebrew (macOS / Linux — automatically manages `node@22`):**
-
-```bash
-brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --without i18n --auto-update
-```
-
-**npx (if Node.js `>= 22.13.0` is already installed):**
-
-```bash
-npx -y antigravity-isdou-theme install --without i18n --auto-update
-```
-
 <details>
-<summary>Handy flags (Dark preset / Chinese localization / Relaunch / Clean Uninstall)</summary>
+<summary>Homebrew, npx & handy flags (Dark preset / Chinese localization / Relaunch / Clean Uninstall)</summary>
 
 ```bash
+# Homebrew (macOS / Linux — automatically manages node@22)
+brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --without i18n --auto-update
+
+# npx (only if Node.js >= 22.13.0 is already installed)
+npx -y antigravity-isdou-theme install --without i18n --auto-update
+
 # Enable dark preset or Chinese UI localization anytime
 curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --dark --without i18n
 curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash

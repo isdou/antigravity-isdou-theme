@@ -30,6 +30,7 @@
     "install.mjs",
     "install.sh",
     "install.ps1",
+    "SKILL.md",
     "core/",
     "user/",
     "plugins/project-board/plugin.json",
