@@ -285,9 +285,9 @@ test('conversationFork feature is wired across config, installer registry, and C
   assert.ok(excludedWithoutFixes.includes('daemon/fork-lineage.mjs'));
 
   const i18n = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core/i18n.json'), 'utf8'));
-  assert.equal(i18n['Fork Conversation'], '分叉会话');
-  assert.equal(i18n['Forked from'], '分叉自');
-  assert.equal(i18n['Fork in New Git Worktree'], '在新建 Git Worktree 中分叉');
+  assert.equal(i18n['Fork Conversation'], '分叉此对话');
+  assert.equal(i18n['Forked from'], '派生自');
+  assert.equal(i18n['Fork in New Git Worktree'], '在新 Git Worktree 中分叉');
 });
 
 test('bundle controller toggles conversationFork CSS and module flags cleanly', () => {

@@ -1774,7 +1774,7 @@
         syncTurnSaveButtons();
         const boxes = document.querySelectorAll('#antigravity\\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer');
         for (const box of boxes) {
-          const ctxBtn = box.querySelector('button[aria-label="添加上下文"], button[aria-label*="context" i]');
+          const ctxBtn = box.querySelector('button[aria-label="添加内容"], button[aria-label*="context" i]');
           const host = ctxBtn?.parentElement;
           if (!host) continue;
           let btn = host.querySelector(`#${COMPOSER_BTN_ID}`);

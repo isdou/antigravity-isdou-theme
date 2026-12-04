@@ -18,9 +18,9 @@
       const QUOTA_RE =
         /Model quota reached|Baseline model quota reached|Individual quota reached|quota_exceeded|Resource has been exhausted|insufficient credits|模型配额已用尽|配额已用尽|配额不足|Quota exceeded/i;
       const ERROR_BANNER_RE =
-        /Agent terminated due to error|Authentication expired|Session has expired|智能体因错误而终止|身份验证已过期/i;
+        /Agent terminated due to error|Authentication expired|Session has expired|智能体因错误终止|认证已过期|会话已过期/i;
       const BANNER_ACTION_RE =
-        /Upgrade|Select another model|Try again|Retry|Copy debug info|Log back in|升级|升级方案|选择其他模型|重试|再试一次|复制调试信息/i;
+        /Upgrade|Select another model|Try again|Retry|Copy debug info|Log back in|升级|选择其他模型|再试一次|重试|复制调试信息|重新登录/i;
 
       let cachedStore = null;
       let lastSeenEmail = '';

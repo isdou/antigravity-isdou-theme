@@ -1130,7 +1130,7 @@
 
           // 接管原生 p4c 按钮以避免与主题「开分支」图标双按钮重复
           const nativeForkBtns = tb.querySelectorAll(
-            'button[aria-label="Fork Conversation"], button[aria-label="分叉会话"], button[data-testid="fork-conversation-button"]'
+            'button[aria-label="Fork Conversation"], button[aria-label="分叉此对话"], button[data-testid="fork-conversation-button"]'
           );
           for (const nb of nativeForkBtns) {
             if (!nb.classList.contains('isdou-fork-btn')) {
@@ -1287,7 +1287,7 @@
         for (const el of candidates) {
           if (el.id === BRANCH_BAR_ID) continue;
           const txt = el.textContent || '';
-          if (/\b(?:Forked from|分叉自)\b/i.test(txt) && el.querySelector('svg')) {
+          if (/\b(?:Forked from|派生自)\b/i.test(txt) && el.querySelector('svg')) {
             if (shouldHide) el.setAttribute('data-isdou-native-fork-bar-hidden', '1');
             else el.removeAttribute('data-isdou-native-fork-bar-hidden');
           }
@@ -1346,7 +1346,7 @@
         let leftHtml = `<span class="isdou-bb-icon">${FORK_SVG}</span>`;
         if (family.parent) {
           leftHtml +=
-            `<span>分叉自</span>` +
+            `<span>派生自</span>` +
             `<button type="button" class="isdou-bb-parent-btn" data-bb-act="go-parent" title="切回主线：${esc(family.parent.title)}">` +
             `<span class="isdou-bb-parent-title">${esc(family.parent.title)}</span>` +
             `</button>`;

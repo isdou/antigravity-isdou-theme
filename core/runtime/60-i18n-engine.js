@@ -307,7 +307,7 @@
         }
         const permOpt = contextEl.closest('[role="option"], [role="menuitem"]');
         const optTxt = permOpt ? permOpt.textContent || '' : '';
-        if (optTxt.includes('Ask before sensitive operations') || optTxt.includes('执行敏感操作前进行确认')) {
+        if (optTxt.includes('Ask before sensitive operations') || optTxt.includes('执行敏感操作前先询问')) {
           return '敏感确认 (Default)';
         }
       }
@@ -327,7 +327,7 @@
         const menuContainer = contextEl.closest('[role="menu"], [data-radix-popper-content-wrapper]');
         if (menuContainer && !contextEl.closest('[role="dialog"], [cmdk-list]')) {
           const mTxt = menuContainer.textContent || '';
-          if (mTxt.includes('Mentions') || mTxt.includes('提及引用') || mTxt.includes('Add Context') || mTxt.includes('添加上下文')) {
+          if (mTxt.includes('Mentions') || mTxt.includes('提及引用') || mTxt.includes('Add Context') || mTxt.includes('添加内容')) {
             return '快捷指令 (/)';
           }
         }

@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.7",
-  "programHash": "c220172c974dbe019e14c0486d535dd0eddf01c2193271422160047538036364",
+  "programHash": "86f18d9f52ccdcb6eb52ae920c60646296b02b63cda2428fe639f7caf02eae7f",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -98,8 +98,8 @@
       "bytes": 21504
     },
     "i18n.json": {
-      "sha256": "71b67f807bbdfebc61bfd8099eca4e94e62c0681d5f16126c1e9c9848ac7c678",
-      "bytes": 118455
+      "sha256": "3936d21a67e71a8f31d0a7af380ba789f73c7c749a7034b1a09bb52568ec84f4",
+      "bytes": 115238
     },
     "installer/cdp-launch.mjs": {
       "sha256": "cacc42d2873471230f797c7547068ebbd213e564b3be037e561f1a2e424b9b95",
@@ -174,8 +174,8 @@
       "bytes": 14673
     },
     "runtime/57-asset-library.js": {
-      "sha256": "62dded3e25ca72bd9fdc12bdf5c3e2bed5590cd17ca24a264f5f151ce84283bf",
-      "bytes": 90514
+      "sha256": "0a3578f06fa1669bc26bcb6c41601168b3497e36e43b42d4ab5c576fa6ad3908",
+      "bytes": 90511
     },
     "runtime/57-ui-reviews.js": {
       "sha256": "533a0e9bad75b9f8225592c4537d7474dce2c174702a2bd01519451b13f0ff47",
@@ -190,8 +190,8 @@
       "bytes": 24819
     },
     "runtime/60-i18n-engine.js": {
-      "sha256": "cd47a833fe2df838b3a33ab6fa967c71d70707fd175650c098e8e3d58f1f53d2",
-      "bytes": 37588
+      "sha256": "a922d28f8f60acb54f329d1bb9f8acf715baef134aa3b3bbf4ebe80369679d41",
+      "bytes": 37582
     },
     "runtime/62-account-switcher.js": {
       "sha256": "826bb8bea09e899f9307a938de0c65e4ba7f1153ab44c46dc0f31c027b21026d",
@@ -206,8 +206,8 @@
       "bytes": 34817
     },
     "runtime/68-conversation-fork.js": {
-      "sha256": "a297271d889f2a7408506c0d812b5412dcef6425eb68613b6062bf7b3d5781e3",
-      "bytes": 68449
+      "sha256": "70a3e13360603797738c2276d3aad413cf1df6831780b9ca2a31e770d06330a4",
+      "bytes": 68452
     },
     "runtime/70-prompt-suggestions.js": {
       "sha256": "addb6fa1307eebac03141105a263233663951b1b8d134bbdb6d7f70d529561c2",
@@ -218,8 +218,8 @@
       "bytes": 15072
     },
     "runtime/85-quota-resume.js": {
-      "sha256": "177d92004e4146d732fc1b917f275700e083f28a8adabe07ab1f98762e52c44b",
-      "bytes": 28907
+      "sha256": "412d273e0f591584003d7985dc3b3bfa95abb679b81b76d2130ed22c6e34503a",
+      "bytes": 28914
     },
     "runtime/90-tail.js": {
       "sha256": "9e9ab5e1219797d146d9c1cf62144aa629cf057a83796c0ddab64c3e47c858b3",
