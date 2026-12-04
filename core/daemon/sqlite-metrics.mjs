@@ -19,10 +19,27 @@ import {
   buildMetricsTooltipHtml,
   buildTurnSummaries
 } from './telemetry-renderer.mjs';
+import { prepareReadableSqlitePath } from '../installer/wsl.mjs';
+
+function resolveCascadeDbPath(cascadeId, conversationsDirOrList) {
+  const dirs = Array.isArray(conversationsDirOrList)
+    ? conversationsDirOrList.filter(Boolean)
+    : conversationsDirOrList
+    ? [conversationsDirOrList]
+    : [];
+  for (const dir of dirs) {
+    const candidate = path.join(dir, `${cascadeId}.db`);
+    try {
+      if (fs.existsSync(candidate)) return candidate;
+    } catch {}
+  }
+  return dirs[0] ? path.join(dirs[0], `${cascadeId}.db`) : '';
+}
 
 export function getDbSignature(cascadeId, conversationsDir) {
   try {
-    const dbPath = path.join(conversationsDir, `${cascadeId}.db`);
+    const dbPath = resolveCascadeDbPath(cascadeId, conversationsDir);
+    if (!dbPath) return null;
     const st = fs.statSync(dbPath, { throwIfNoEntry: false });
     if (!st) return null;
     const wst = fs.statSync(`${dbPath}-wal`, { throwIfNoEntry: false });
@@ -65,9 +82,9 @@ export function createMetricsReader({ getDatabaseSync, getConfig }) {
     if (!cascadeId || !/^[0-9a-f-]{36}$/i.test(cascadeId)) return null;
 
     const cfg = getConfig() || {};
-    const dbPath = path.join(conversationsDir, `${cascadeId}.db`);
+    const dbPath = resolveCascadeDbPath(cascadeId, conversationsDir);
     const rawDbSig = getDbSignature(cascadeId, conversationsDir);
-    if (!rawDbSig) return { cid: cascadeId, cascadeId, hasData: false };
+    if (!dbPath || !rawDbSig) return { cid: cascadeId, cascadeId, hasData: false };
 
     const manualLim = cfg.manualContextLimit || 0;
     const fallbackLim = cfg.fallbackContextLimit || 256000;
@@ -84,7 +101,8 @@ export function createMetricsReader({ getDatabaseSync, getConfig }) {
 
     let db;
     try {
-      db = new DatabaseSync(dbPath, { readOnly: true, timeout: 200 });
+      const openPath = prepareReadableSqlitePath(dbPath);
+      db = new DatabaseSync(openPath, { readOnly: true, timeout: 200 });
       const metaStat = db.prepare('SELECT COUNT(*) AS cnt, COALESCE(MAX(idx), -1) AS maxIdx FROM gen_metadata').get();
       const rowCount = metaStat?.cnt ?? 0;
       const maxIdx = metaStat?.maxIdx ?? -1;

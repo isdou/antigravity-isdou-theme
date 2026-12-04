@@ -13,6 +13,7 @@ import {
   sleepSync,
   stripUtf8Bom
 } from '../shared.mjs';
+import { extractWslDistroSwitch } from '../installer/wsl.mjs';
 
 export const CDP_RELAUNCH_GUARD_FILE = path.join(os.tmpdir(), 'ag-codex-cdp-relaunch-guard.json');
 
@@ -204,6 +205,7 @@ export function createCdpRelaunchController() {
             appPath: '',
             exePath: String(item.exe || ''),
             cmd,
+            wslDistroSwitch: extractWslDistroSwitch(cmd),
             hasCdpFlag,
             hasUpdatedFlag: /--updated(?:\s|$)/i.test(cmd)
           };
@@ -253,19 +255,26 @@ export function createCdpRelaunchController() {
   }
 
   function hasActiveConversationWalWrite(endpoint, windowSec = 15) {
-    if (!endpoint || !endpoint.conversationsDir) return false;
+    const dirs = Array.isArray(endpoint?.conversationsDirs)
+      ? endpoint.conversationsDirs.filter(Boolean)
+      : endpoint?.conversationsDir
+      ? [endpoint.conversationsDir]
+      : [];
+    if (dirs.length === 0) return false;
     const now = Date.now();
     const windowMs = windowSec * 1000;
-    try {
-      if (!fs.existsSync(endpoint.conversationsDir)) return false;
-      for (const name of fs.readdirSync(endpoint.conversationsDir)) {
-        if (!name.endsWith('.db-wal')) continue;
-        const st = fs.statSync(path.join(endpoint.conversationsDir, name), { throwIfNoEntry: false });
-        if (st && st.size > 4096 && now - st.mtimeMs < windowMs) {
-          return true;
+    for (const convDir of dirs) {
+      try {
+        if (!fs.existsSync(convDir)) continue;
+        for (const name of fs.readdirSync(convDir)) {
+          if (!name.endsWith('.db-wal')) continue;
+          const st = fs.statSync(path.join(convDir, name), { throwIfNoEntry: false });
+          if (st && st.size > 4096 && now - st.mtimeMs < windowMs) {
+            return true;
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }
     return false;
   }
 
@@ -363,7 +372,9 @@ export function createCdpRelaunchController() {
             timeout: 5000
           });
         } else if (proc.exePath) {
-          const child = spawn(proc.exePath, ['--remote-debugging-port=0'], {
+          const launchArgs = ['--remote-debugging-port=0'];
+          if (proc.wslDistroSwitch) launchArgs.push(proc.wslDistroSwitch);
+          const child = spawn(proc.exePath, launchArgs, {
             detached: true,
             stdio: 'ignore',
             windowsHide: false

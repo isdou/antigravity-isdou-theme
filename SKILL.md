@@ -11,7 +11,7 @@ description: Install, configure, verify, update, troubleshoot, or uninstall anti
 
 根据当前宿主机操作系统，直接通过官方安装脚本拉取最新正式版（会自动检测或引导安装 Node.js `>= 22.13.0`、校验 SHA-256，并默认开启样式热更新 `--auto-update`）：
 
-- **macOS / Linux**：
+- **macOS / Linux / WSL**：
   ```bash
   curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
   ```
@@ -45,7 +45,7 @@ description: Install, configure, verify, update, troubleshoot, or uninstall anti
 
 安装命令执行完毕后，运行一次诊断以确认实际注入状态：
 
-- macOS / Linux：
+- macOS / Linux / WSL：
   ```bash
   node ~/.gemini/antigravity/isdou-theme/install.mjs doctor
   ```

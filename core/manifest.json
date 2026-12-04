@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.4",
-  "programHash": "6ca123b07dad5be40577c8ce4c00ee805404cb863a1ea2f3ef1e01878391a2bb",
+  "programHash": "032be28e9ced3adf4a372676f75fe534f2d9f0cf65422ced610a4bc908400925",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -14,12 +14,12 @@
       "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "16c36e2d717d6e6f8e78bafbc79c52c151a44d15589ff4f879568bee21e95e5e",
-      "bytes": 49100
+      "sha256": "156e1f3e08181c37c81f01c1cd5092d22ac0d5352cd492dbca05d37f1ae13edc",
+      "bytes": 49188
     },
     "daemon/cdp-relaunch.mjs": {
-      "sha256": "51e9a4212942252547594c3294a6cccba426d081b5934a69fab3068aa21370c1",
-      "bytes": 15048
+      "sha256": "a8cd63fc9520018c694514acb8e022fb7ae8fe1c5517731b1ac9138b59f4f848",
+      "bytes": 15459
     },
     "daemon/extension-worker.mjs": {
       "sha256": "072222f73e1bec8604586ec5b4fb3796d98b0961cad0a9e21af457810f3c7ff3",
@@ -30,16 +30,16 @@
       "bytes": 3004
     },
     "daemon/fork-lineage.mjs": {
-      "sha256": "08e3ca38bc150c1e2d7c666937e93a0537f0221cb84a9c13ef07a4436b45b629",
-      "bytes": 10740
+      "sha256": "d7e9572512e15340c68312c198aaaa69c6702b985e85840fe12bef0aa680d2de",
+      "bytes": 11281
     },
     "daemon/hidden-projects.mjs": {
       "sha256": "c7568b377715db224106d1505062fb3cf7ab7760267fc8aeb13fc9d5de70d2ca",
       "bytes": 3812
     },
     "daemon/host-endpoint.mjs": {
-      "sha256": "60759032113ea54384af5ce2865ce511778734e2aaa5a76d3d20ced3e5a286e0",
-      "bytes": 4093
+      "sha256": "6a27ee801f2d02fda0ad2bebf21afc4058ea2461adb782cc2229ca14be9b1a9c",
+      "bytes": 7941
     },
     "daemon/ls-log.mjs": {
       "sha256": "bc81e76d861392490903eede432ecc64913acb8617835cc7aa01b74fb0509834",
@@ -50,8 +50,8 @@
       "bytes": 8899
     },
     "daemon/paths.mjs": {
-      "sha256": "a370d5c80bf7fc9174dbef6e0ad94017a43b68caf95932f273e4c9d312343367",
-      "bytes": 18118
+      "sha256": "d77c8bbbab4b6bffd0bc1afd2df1c1b40cd16eba60567996753061cf6859fdd5",
+      "bytes": 19127
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -70,8 +70,8 @@
       "bytes": 32946
     },
     "daemon/sqlite-metrics.mjs": {
-      "sha256": "f39540f7c6caea4a9f3ad84954255fdca7f8a3bd500f9af873207426087a9592",
-      "bytes": 21609
+      "sha256": "360c2bc075b49164c8a1d19fd0105a783e350c7dff357d19b825e90b65b584b5",
+      "bytes": 22251
     },
     "daemon/telemetry-renderer.mjs": {
       "sha256": "186e438512a681e2eccbbdbc15f771ce30f7602af6a27f5d56ee6dda1d636ef7",
@@ -94,8 +94,8 @@
       "bytes": 118455
     },
     "installer/cdp-launch.mjs": {
-      "sha256": "d4945186dc4eb389a02f8f3412d98f7188dd4b8f9954748758ab805d980c2b2d",
-      "bytes": 29682
+      "sha256": "cacc42d2873471230f797c7547068ebbd213e564b3be037e561f1a2e424b9b95",
+      "bytes": 30771
     },
     "installer/env.mjs": {
       "sha256": "329e814a0efaf9795872c452f1f267ba9e7f291944dcb909309572331af88a3c",
@@ -120,6 +120,10 @@
     "installer/updates.mjs": {
       "sha256": "d44f5267a9eec2dffcaaf57c62509909734cd360df5206b4a804febd72e21a07",
       "bytes": 18508
+    },
+    "installer/wsl.mjs": {
+      "sha256": "d882bc319afdd3fa3e30e040c86cf274c06b2ebf4eebe44f0eb931ead284bdd5",
+      "bytes": 23074
     },
     "runtime/00-head.js": {
       "sha256": "71c73b5faa0e94bb942e62d4b61c3caf86e316116ca1e6deafba6d051bde0209",

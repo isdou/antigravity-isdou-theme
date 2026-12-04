@@ -38,6 +38,7 @@ import {
   restartSystemService,
   uninstallSystemService
 } from './core/installer/service.mjs';
+import { maybeDelegateCliToWindowsHost } from './core/installer/wsl.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -546,6 +547,17 @@ async function runUninstall() {
   console.log(
     `[Uninstall] Stopped daemon, removed autostart services & CDP launchers, and restored original English UI. User config in ${path.join(targetDir, 'user')} is preserved.`
   );
+}
+
+const wslBridgeResult = maybeDelegateCliToWindowsHost({
+  subcommand,
+  rawArgs: args,
+  hasExplicitTargetDir: hasFlag('--target-dir'),
+  sourceRootDir: __dirname,
+  installDirName: SERVICE_IDS.installDirName
+});
+if (wslBridgeResult.delegated) {
+  process.exit(wslBridgeResult.exitCode ?? 0);
 }
 
 switch (subcommand) {

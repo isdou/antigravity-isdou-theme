@@ -32,7 +32,7 @@ Install this Google Antigravity theme for me (keep native English UI): https://g
 <summary>🤖 Execution Protocol for AI Agents (follow these exact steps when installing for a user)</summary>
 
 1. **Prefer the official non-interactive installer (auto-installs/detects Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
-   - **macOS / Linux**:
+   - **macOS / Linux / WSL**:
      ```bash
      curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
      ```
@@ -61,7 +61,7 @@ Install this Google Antigravity theme for me (keep native English UI): https://g
 
 If you prefer running commands directly in your terminal:
 
-**macOS / Linux (`curl` — auto-detects or installs Node `22.13+` via Homebrew, verifies SHA-256):**
+**macOS / Linux / WSL (`curl` — auto-detects or installs Node `22.13+`, bridges to Windows host in WSL, verifies SHA-256):**
 
 ```bash
 curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n

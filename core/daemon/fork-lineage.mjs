@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseProto } from './protobuf.mjs';
+import { prepareReadableSqlitePath } from '../installer/wsl.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REF_TYPE_FORK = 2;
@@ -90,7 +91,8 @@ export function createForkLineageEngine({ getDatabaseSync }) {
     let db = null;
     let edge = null;
     try {
-      db = new DatabaseSync(dbPath, { readOnly: true, timeout: 150 });
+      const openPath = prepareReadableSqlitePath(dbPath);
+      db = new DatabaseSync(openPath, { readOnly: true, timeout: 150 });
       const hasTable = db
         .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='parent_references' LIMIT 1")
         .get();
@@ -151,7 +153,8 @@ export function createForkLineageEngine({ getDatabaseSync }) {
     const trajToCid = new Map();
     let db = null;
     try {
-      db = new DatabaseSync(summaryDbPath, { readOnly: true, timeout: 200 });
+      const openSummaryPath = prepareReadableSqlitePath(summaryDbPath);
+      db = new DatabaseSync(openSummaryPath, { readOnly: true, timeout: 200 });
       const cols = db.prepare('PRAGMA table_info(conversation_summaries)').all();
       const hasRawSummary = cols.some((c) => c?.name === 'raw_summary');
       const sql = hasRawSummary
@@ -219,9 +222,19 @@ export function createForkLineageEngine({ getDatabaseSync }) {
   function queryLineage({ cascadeId = '', candidateIds = [], conversationsDir = '' } = {}) {
     const DatabaseSync = getDatabaseSync();
     const cleanCid = UUID_RE.test(String(cascadeId || '')) ? String(cascadeId) : '';
-    if (!DatabaseSync || !conversationsDir || !fs.existsSync(conversationsDir)) {
+    const candidateDirs = Array.isArray(conversationsDir)
+      ? conversationsDir.filter(Boolean)
+      : conversationsDir
+      ? [conversationsDir]
+      : [];
+    const resolvedDir =
+      (cleanCid && candidateDirs.find((d) => fs.existsSync(path.join(d, `${cleanCid}.db`)))) ||
+      candidateDirs.find((d) => fs.existsSync(d)) ||
+      '';
+    if (!DatabaseSync || !resolvedDir) {
       return { ok: true, cascadeId: cleanCid, edges: [], summaries: {} };
     }
+    conversationsDir = resolvedDir;
 
     const { byCid, trajToCid } = readSummariesIndex(DatabaseSync, conversationsDir);
     const resolveParentCascadeId = (rawParentId) => {

@@ -357,12 +357,13 @@ export function createCdpManager({
 
           for (const cid of activeCascadeIds) {
             const prev = pushedSessions.get(cid) || { hash: '', pendingActive: false };
-            const rawSig = getDbSignature(cid, endpoint.conversationsDir) || 'empty';
+            const convSource = endpoint.conversationsDirs || endpoint.conversationsDir;
+            const rawSig = getDbSignature(cid, convSource) || 'empty';
             const lsSig = prev.pendingActive ? getLsLogSig(endpoint.lsLogFile) : '';
             const sessionKey = `${cid}@${rawSig}|lim:${activeConfig.manualContextLimit || 0}:${activeConfig.fallbackContextLimit || 256000}|ly:${activeConfig.telemetryLayout}:${activeConfig.telemetryCacheMode}${lsSig ? `|ls:${lsSig}` : ''}`;
             if (!force && sessionKey === prev.hash) continue;
 
-            const payload = metricsReader.parseConversationMetrics(cid, endpoint.conversationsDir, {
+            const payload = metricsReader.parseConversationMetrics(cid, convSource, {
               lsLogFile: endpoint.lsLogFile,
               lsSig
             });
@@ -712,7 +713,7 @@ export function createCdpManager({
                   out = forkLineageEngine.queryLineage({
                     cascadeId: req?.cascadeId || '',
                     candidateIds: req?.candidateIds || [],
-                    conversationsDir: endpoint.conversationsDir || ''
+                    conversationsDir: endpoint.conversationsDirs || endpoint.conversationsDir || ''
                   });
                 } catch (err) {
                   out = { ok: false, error: err?.message || String(err || 'Fork lineage error') };

@@ -14,6 +14,7 @@ import {
   stripUtf8Bom
 } from '../shared.mjs';
 import { presentationDbPath, readPresentation, releasePage } from '../installer/updates.mjs';
+import { readPersistedWslDistro, resolveWslUncConversationsDirs } from '../installer/wsl.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -113,6 +114,14 @@ export function resolveChannelPaths(singleChannel = 'stable', userCfg = {}, cliO
   }
 
   const defaultConvDir = path.join(home, geminiSubDir, 'conversations');
+  const explicitConvDir = cliOpts.conversationsDir || userCfg.conversationsDir || '';
+  const wslDistro =
+    process.platform === 'win32' ? readPersistedWslDistro(path.dirname(defaultPortFile)) : '';
+  const wslConvDirs =
+    !explicitConvDir && wslDistro ? resolveWslUncConversationsDirs(wslDistro, geminiSubDir) : [];
+  const conversationsDirs = explicitConvDir
+    ? [explicitConvDir]
+    : [...wslConvDirs, defaultConvDir].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
   const dotDir = path.join(home, isInsiders ? '.antigravity-insiders' : '.antigravity');
   const argvPath = path.join(dotDir, 'argv.json');
   let fallbackPort = isInsiders ? 9223 : 9222;
@@ -137,7 +146,9 @@ export function resolveChannelPaths(singleChannel = 'stable', userCfg = {}, cliO
     lsLogFile,
     fallbackPort: Number(userCfg.fallbackPort) > 0 ? Number(userCfg.fallbackPort) : fallbackPort,
     channelInstalled,
-    conversationsDir: cliOpts.conversationsDir || userCfg.conversationsDir || defaultConvDir
+    wslDistro,
+    conversationsDir: conversationsDirs[0] || defaultConvDir,
+    conversationsDirs
   };
 }
 
@@ -194,14 +205,25 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       path.join(extensionsDir, id, 'style.css'),
       path.join(extensionsDir, id, 'runtime.js')
     ]);
+    const wslStateFiles =
+      process.platform === 'win32'
+        ? (() => {
+            const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+            return [
+              path.join(appData, 'Antigravity', 'wsl_state.json'),
+              path.join(appData, 'Antigravity - Insiders', 'wsl_state.json')
+            ];
+          })()
+        : [];
     const userFiles = safeMode
-      ? []
+      ? wslStateFiles
       : [
           presentationDbPath(ROOT_DIR),
           path.join(USER_DIR, 'config.json'),
           path.join(USER_DIR, 'custom.css'),
           path.join(USER_DIR, 'i18n.override.json'),
           path.join(USER_DIR, 'custom.js'),
+          ...wslStateFiles,
           ...extensionFiles
         ];
 

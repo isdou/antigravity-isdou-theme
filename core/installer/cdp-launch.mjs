@@ -7,6 +7,11 @@ import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { writeManagedFile, restoreManagedFile } from './managed-file.mjs';
 import {
+  extractWslDistroSwitch,
+  readPersistedWslDistro,
+  resolveWslUncConversationsDirs
+} from './wsl.mjs';
+import {
   NON_HOST_CMD_RE,
   isPidAlive,
   parsePosixEtimeSeconds,
@@ -137,6 +142,7 @@ export function readHostVersionAndProcesses(channel = 'auto') {
               elapsedSec: Number.isFinite(Number(p.elapsedSec)) ? Number(p.elapsedSec) : Infinity,
               appPath: '',
               exePath: String(p.exe || existingExe || ''),
+              wslDistroSwitch: extractWslDistroSwitch(cmd),
               hasCdpFlag: /--remote-debugging-port(?:=|\s|$)/i.test(cmd),
               hasUpdatedFlag: /--updated(?:\s|$)/i.test(cmd)
             };
@@ -491,7 +497,7 @@ export function removeCdpLaunchers() {
 
 export function hasRecentActiveConversationWal(channel = 'auto', windowSec = 15) {
   const home = os.homedir();
-  const dirs =
+  const baseDirs =
     channel === 'insiders'
       ? [path.join(home, '.gemini', 'antigravity-insiders', 'conversations')]
       : channel === 'stable'
@@ -500,6 +506,25 @@ export function hasRecentActiveConversationWal(channel = 'auto', windowSec = 15)
           path.join(home, '.gemini', 'antigravity', 'conversations'),
           path.join(home, '.gemini', 'antigravity-insiders', 'conversations')
         ];
+  const dirs = [...baseDirs];
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+    const winSpecs =
+      channel === 'insiders'
+        ? [['Antigravity - Insiders', '.gemini/antigravity-insiders']]
+        : channel === 'stable'
+        ? [['Antigravity', '.gemini/antigravity']]
+        : [
+            ['Antigravity', '.gemini/antigravity'],
+            ['Antigravity - Insiders', '.gemini/antigravity-insiders']
+          ];
+    for (const [appDirName, geminiSubDir] of winSpecs) {
+      const distro = readPersistedWslDistro(path.join(appData, appDirName));
+      for (const wslDir of resolveWslUncConversationsDirs(distro, geminiSubDir)) {
+        if (!dirs.includes(wslDir)) dirs.push(wslDir);
+      }
+    }
+  }
   const now = Date.now();
   const windowMs = windowSec * 1000;
   const activeFiles = [];
@@ -636,7 +661,9 @@ export async function relaunchAntigravityWithCdp({
       timeout: 5000
     });
   } else if (launchTarget.exePath) {
-    const child = spawn(launchTarget.exePath, ['--remote-debugging-port=0'], {
+    const launchArgs = ['--remote-debugging-port=0'];
+    if (launchTarget.wslDistroSwitch) launchArgs.push(launchTarget.wslDistroSwitch);
+    const child = spawn(launchTarget.exePath, launchArgs, {
       detached: true,
       stdio: 'ignore',
       windowsHide: false

@@ -32,7 +32,7 @@
 <summary>🤖 给 AI Agent 的自动执行协议（Agent 读到此处请按以下标准步骤执行）</summary>
 
 1. **优先运行官方一键脚本（自动检测/安装 Node `22.13+`、验证 SHA-256 并开启 `--auto-update`）**：
-   - **macOS / Linux**：
+   - **macOS / Linux / WSL**：
      ```bash
      curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
      ```
@@ -62,7 +62,7 @@
 
 如果你更习惯自己打开终端执行，也可以用以下一行脚本直接安装（无需手动解压）：
 
-**macOS / Linux（`curl` 自动检测或引导 Node `22.13+`，直拉校验安装）：**
+**macOS / Linux / WSL（`curl` 自动检测或引导 Node `22.13+`，WSL 自动桥接 Windows 宿主客户端）：**
 
 ```bash
 curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
