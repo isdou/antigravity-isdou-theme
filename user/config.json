@@ -1,6 +1,7 @@
 {
   "enabled": true,
   "autoUpdate": false,
+  "anonymousStats": true,
   "channel": "auto",
   "preset": "linear-light",
   "telemetryLayout": "compact",

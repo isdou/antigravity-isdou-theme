@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Workflow Suite, Minimalist UI Overhaul & Dual-Window Quota HUD for Google Antigravity</strong><br />
-  Zero binary patches · Local CDP hot-reload · Zero telemetry · 1-command revert
+  Zero binary patches · Local CDP hot-reload · Anonymous stats you can opt out of · 1-command revert
 </p>
 
 <p align="center">
@@ -124,6 +124,14 @@ You can also customize or manage it in plain language anytime:
     </td>
   </tr>
 </table>
+
+---
+
+## 🔐 Privacy & Anonymous Install Stats
+
+Update checks go through the `updates.isdou.dev` edge proxy and report only the current version, OS, CPU architecture, and a random local install ID. The server stores salted hashes and aggregate counts to estimate active installs and version/platform distribution. It **never collects** accounts, emails, conversation content, file paths, or plaintext IPs.
+
+You can turn off "Anonymous install stats" under **Settings → isdou theme → Updates, guards & extensions**, or set `"anonymousStats": false` in `user/config.json`. With it off, update checks go straight to the GitHub API and send no heartbeat.
 
 ---
 

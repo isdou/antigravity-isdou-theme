@@ -114,10 +114,10 @@ test('checks have a persistent schedule, require opt-in, and tolerate an empty r
   const [a, b] = await Promise.all([checkPresentation(dir, { automatic: true, request }), checkPresentation(dir, { automatic: true, request })]);
   assert.deepEqual([a.status, b.status].sort(), ['no-release', 'scheduled']);
   assert.equal((await checkPresentation(dir, { automatic: true, request })).status, 'scheduled');
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   fs.writeFileSync(config, JSON.stringify({ autoUpdate: false }));
   assert.equal((await checkPresentation(dir, { automatic: true, request })).status, 'disabled');
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   fs.mkdirSync(path.join(dir, '.git'));
   assert.equal((await checkPresentation(dir, { automatic: true, request })).status, 'development');
 });
@@ -174,7 +174,7 @@ test('network failure uses the existing appearance and does not start a retry lo
   const request = async () => { tries++; throw new Error('offline'); };
   await assert.rejects(checkPresentation(dir, { automatic: true, request }), /offline/);
   assert.equal((await checkPresentation(dir, { automatic: true, request })).status, 'scheduled');
-  assert.equal(tries, 1);
+  assert.equal(tries, 2);
   assert.equal(readPresentation(dir, manifest).bundle.version, next(1));
 });
 

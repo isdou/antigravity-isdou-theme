@@ -9,3 +9,4 @@ node_modules/
 .DS_Store
 /state/hidden-projects.sqlite*
 /state/ui-reviews.sqlite*
+/user/.client-id

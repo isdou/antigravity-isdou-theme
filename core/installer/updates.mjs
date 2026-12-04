@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const PROJECT = 'isdou/antigravity-isdou-theme';
 const NAME = 'antigravity-isdou-theme';
+const EDGE_BASE = 'https://updates.isdou.dev';
+const CLIENT_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 export const ASSET_NAME = 'theme-update.json';
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -24,6 +26,33 @@ function newer(a, b) {
   const bb = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (aa[i] !== bb[i]) return aa[i] > bb[i];
   return false;
+}
+
+function readUserConfig(root) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(root, 'user', 'config.json'), 'utf8').replace(/^﻿/, ''));
+    return isObject(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function analyticsEnabled(root) {
+  return readUserConfig(root).anonymousStats !== false;
+}
+
+function ensureClientId(root) {
+  const file = path.join(root, 'user', '.client-id');
+  try {
+    const existing = fs.readFileSync(file, 'utf8').trim();
+    if (CLIENT_ID_RE.test(existing)) return existing;
+  } catch {}
+  const id = randomUUID().replace(/-/g, '');
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(file, id + '\n', { mode: 0o600 });
+  } catch {}
+  return id;
 }
 
 export function presentationDbPath(root) {
@@ -148,8 +177,34 @@ function updateResult(status, version) {
   return { status, version, release: releasePage(version) };
 }
 
-async function fetchLatestRelease(request) {
+async function fetchLatestRelease(root, program, request) {
   const opts = { signal: AbortSignal.timeout(20_000), headers: RELEASE_REQ_HEADERS };
+
+  if (analyticsEnabled(root)) {
+    try {
+      const qs = new URLSearchParams({
+        v: program.version,
+        os: process.platform,
+        arch: process.arch,
+        ch: 'auto',
+        cid: ensureClientId(root)
+      });
+      const res = await request(`${EDGE_BASE}/antigravity-theme/latest.json?${qs}`, opts);
+      if (res.ok) {
+        const release = JSON.parse((await readBytes(res, 256 * 1024)).toString('utf8'));
+        const version =
+          typeof release.tag_name === 'string' && release.tag_name.startsWith('v') ? release.tag_name.slice(1) : '';
+        if (isVersion(version) && !release.draft && !release.prerelease) {
+          return { noRelease: false, version, release, opts };
+        }
+      } else {
+        await res.body?.cancel();
+      }
+    } catch {
+      // Edge stats are best-effort; fall back to the GitHub API on any failure.
+    }
+  }
+
   const res = await request(`https://api.github.com/repos/${PROJECT}/releases/latest`, opts);
   if (res.status === 404) {
     await res.body?.cancel();
@@ -177,7 +232,7 @@ async function fetchVerifiedAssetBytes(url, asset, maxBytes, request, opts, labe
 }
 
 async function evaluateReleaseUpdate(root, program, request) {
-  const relInfo = await fetchLatestRelease(request);
+  const relInfo = await fetchLatestRelease(root, program, request);
   if (relInfo.noRelease) return { noRelease: true };
   const { version, release, opts } = relInfo;
   const current = readPresentation(root, program).bundle?.version || program.version;
@@ -187,7 +242,7 @@ async function evaluateReleaseUpdate(root, program, request) {
   let payload = null;
   if (asset) {
     const bytes = await fetchVerifiedAssetBytes(
-      `https://github.com/${PROJECT}/releases/download/v${version}/${ASSET_NAME}`,
+      asset.browser_download_url || `https://github.com/${PROJECT}/releases/download/v${version}/${ASSET_NAME}`,
       asset,
       MAX_BYTES,
       request,
@@ -331,7 +386,8 @@ export async function prepareProgramUpgrade(
       release: releasePage(ev.version)
     };
   }
-  const downloadUrl = `https://github.com/${PROJECT}/releases/download/v${ev.version}/${ev.zipName}`;
+  const downloadUrl =
+    ev.zipAsset.browser_download_url || `https://github.com/${PROJECT}/releases/download/v${ev.version}/${ev.zipName}`;
   const zipBytes = await fetchVerifiedAssetBytes(
     downloadUrl,
     ev.zipAsset,

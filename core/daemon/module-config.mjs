@@ -133,6 +133,7 @@ export function buildModuleSnapshot({ userDir, activeConfig = null, codexPetsDir
         ? diskCfg.promptSuggestionModel.trim()
         : activeConfig?.promptSuggestionModel || 'gemini-3.8-flash-low',
     autoUpdate: Boolean(diskCfg.autoUpdate),
+    anonymousStats: diskCfg.anonymousStats !== false,
     companionId: companions.activeId,
     companionOffsetRatio,
     companionRoaming,
@@ -227,6 +228,8 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
       nextCfg.promptSuggestionModel = m;
     } else if (key === 'autoUpdate') {
       nextCfg.autoUpdate = Boolean(val);
+    } else if (key === 'anonymousStats') {
+      nextCfg.anonymousStats = Boolean(val);
     } else if (key === 'preset') {
       nextCfg.preset = val === 'linear-dark' ? 'linear-dark' : 'linear-light';
     } else if (key === 'companionId') {

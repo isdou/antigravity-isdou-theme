@@ -391,7 +391,11 @@
             typeof snapshot?.companionRoaming === 'boolean'
               ? snapshot.companionRoaming
               : boot.userConfig?.companionRoaming !== false,
-          autoUpdate: typeof snapshot?.autoUpdate === 'boolean' ? snapshot.autoUpdate : Boolean(boot.userConfig?.autoUpdate)
+          autoUpdate: typeof snapshot?.autoUpdate === 'boolean' ? snapshot.autoUpdate : Boolean(boot.userConfig?.autoUpdate),
+          anonymousStats:
+            typeof snapshot?.anonymousStats === 'boolean'
+              ? snapshot.anonymousStats
+              : boot.userConfig?.anonymousStats !== false
         };
         const exts = (snapshot && Array.isArray(snapshot.extensions) && snapshot.extensions) || [];
         const onCount = catalog.filter((m) => modState[m.id] !== false).length;
@@ -466,6 +470,11 @@
           `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('rotate', 14)}</span>` +
           `<span class="mm-row-text"><span class="mm-row-name">自动检查更新</span><span class="mm-row-tag">${esc(verStr)}</span></span></div>` +
           `<div class="mm-row-right">${renderSwitch('data-mm-pref-switch="autoUpdate"', prefState.autoUpdate, '自动检查更新')}</div>` +
+          `</div>` +
+          `<div class="mm-row">` +
+          `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('activity', 14)}</span>` +
+          `<span class="mm-row-text"><span class="mm-row-name">匿名安装统计</span><span class="mm-row-tag">仅上报版本与系统信息，不含账号或对话</span></span></div>` +
+          `<div class="mm-row-right">${renderSwitch('data-mm-pref-switch="anonymousStats"', prefState.anonymousStats, '匿名安装统计')}</div>` +
           `</div>` +
           `<div class="mm-row">` +
           `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('star', 14)}</span>` +
@@ -586,6 +595,15 @@
           autoBtn.setAttribute('aria-checked', String(autoUpd));
           autoBtn.disabled = busy;
         }
+        const anonStats =
+          typeof snapshot?.anonymousStats === 'boolean'
+            ? snapshot.anonymousStats
+            : boot.userConfig?.anonymousStats !== false;
+        const anonBtn = container.querySelector('[data-mm-pref-switch="anonymousStats"]');
+        if (anonBtn) {
+          anonBtn.setAttribute('aria-checked', String(anonStats));
+          anonBtn.disabled = busy;
+        }
 
         const layoutVal = snapshot?.telemetryLayout || boot.telemetryLayout || 'compact';
         const cacheVal = snapshot?.telemetryCacheMode || boot.telemetryCacheMode || 'session';
@@ -693,6 +711,10 @@
         container.querySelector('[data-mm-pref-switch="autoUpdate"]')?.addEventListener('click', (e) => {
           const cur = e.currentTarget.getAttribute('aria-checked') === 'true';
           void applyMutation({ action: 'setPreference', key: 'autoUpdate', value: !cur });
+        });
+        container.querySelector('[data-mm-pref-switch="anonymousStats"]')?.addEventListener('click', (e) => {
+          const cur = e.currentTarget.getAttribute('aria-checked') === 'true';
+          void applyMutation({ action: 'setPreference', key: 'anonymousStats', value: !cur });
         });
         container.querySelectorAll('[data-mm-pet-id]').forEach((card) => {
           card.addEventListener('click', () => {
