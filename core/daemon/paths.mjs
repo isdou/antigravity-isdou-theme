@@ -496,6 +496,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         companionOffsetRatio,
         companionRoaming,
         autoUpdate: Boolean(userCfg.autoUpdate),
+        quotaSource: userCfg.quotaSource === 'magpie' ? 'magpie' : 'official',
         contextLimit,
         modules,
         themeVars

@@ -1620,14 +1620,12 @@
             toggleModal();
           });
         }
-        const sbHeader = document.getElementById('isdou-t3-sidebar-header');
+        // 两个独立入口固定排在原生会话滚动区之前，资产库在前、看板紧随其后。
+        const boardRow = document.getElementById('isdou-projectboard-sidebar-row');
         const scrollArea = findSidebarScrollArea(sidebar);
-        if (sbHeader && sbHeader.parentElement === sidebar) {
-          if (row.previousElementSibling !== sbHeader) sbHeader.insertAdjacentElement('afterend', row);
-        } else if (scrollArea && scrollArea.parentElement === sidebar) {
-          if (row.nextElementSibling !== scrollArea) sidebar.insertBefore(row, scrollArea);
-        } else if (row.parentElement !== sidebar || sidebar.firstElementChild !== row) {
-          sidebar.prepend(row);
+        if (scrollArea?.parentElement === sidebar) {
+          const anchor = boardRow?.parentElement === sidebar ? boardRow : scrollArea;
+          if (row.nextElementSibling !== anchor) sidebar.insertBefore(row, anchor);
         }
       }
 

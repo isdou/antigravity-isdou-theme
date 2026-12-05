@@ -158,19 +158,13 @@
           });
         }
 
-        // 优先紧贴「UI 资产库」行正下方；若资产库未开启则跟在侧栏头后或滚动区前
+        // 两个独立入口固定排在原生会话滚动区之前，资产库在前、看板紧随其后。
         const assetRow = document.getElementById('isdou-assetlib-sidebar-row');
-        const sbHeader = document.getElementById('isdou-t3-sidebar-header');
         const scrollArea = findSidebarScrollArea(sidebar);
-
-        if (assetRow && assetRow.parentElement === sidebar) {
+        if (assetRow?.parentElement === sidebar) {
           if (row.previousElementSibling !== assetRow) assetRow.insertAdjacentElement('afterend', row);
-        } else if (sbHeader && sbHeader.parentElement === sidebar) {
-          if (row.previousElementSibling !== sbHeader) sbHeader.insertAdjacentElement('afterend', row);
-        } else if (scrollArea && scrollArea.parentElement === sidebar) {
+        } else if (scrollArea?.parentElement === sidebar) {
           if (row.nextElementSibling !== scrollArea) sidebar.insertBefore(row, scrollArea);
-        } else if (row.parentElement !== sidebar || sidebar.firstElementChild !== row) {
-          sidebar.prepend(row);
         }
       }
 

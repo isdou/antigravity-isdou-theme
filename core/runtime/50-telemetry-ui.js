@@ -6,9 +6,14 @@
   try {
     for (const staleId of ['ag-live-metrics-pill', 'ag-side-metrics-pill', 'ag-live-metrics-tooltip', 'ag-turn-metrics-tooltip']) {
       const staleEl = document.getElementById(staleId);
-      if (staleEl) staleEl.remove();
+      if (staleEl) {
+        const staleRow = staleEl.closest && staleEl.closest('.ag-live-metrics-row');
+        staleEl.remove();
+        if (staleRow) staleRow.remove();
+      }
     }
     document.querySelectorAll('.ag-live-metrics-pill').forEach((el) => el.remove());
+    document.querySelectorAll('.ag-live-metrics-row').forEach((el) => el.remove());
     if (
       window.scrollY > 0 ||
       (document.documentElement && document.documentElement.scrollTop > 0) ||
@@ -402,39 +407,20 @@
       });
     }
 
-    const boxRect = inputBox.getBoundingClientRect();
-    const rowWidth = Math.round(boxRect.width || 0);
-    if (resetHysteresis) ps.rowMode = '';
-    const prevMode = ps.rowMode || '';
-
-    let leftUsed = 0;
-    for (let i = 0; i < leftGroup.children.length; i++) {
-      const ch = leftGroup.children[i];
-      if (ch === pill) continue;
-      leftUsed += Math.ceil(ch.getBoundingClientRect().width || 0);
+    const pillRowSelector = ':scope > [data-ag-metrics-row="' + paneKey + '"]';
+    let pillRow = inputBox.parentElement ? inputBox.parentElement.querySelector(pillRowSelector) : null;
+    if (!pillRow) {
+      pillRow = document.createElement('div');
+      pillRow.className = 'ag-live-metrics-row';
+      pillRow.setAttribute('data-ag-metrics-row', paneKey);
     }
-    const rightUsed = Math.ceil(rightGroup.getBoundingClientRect().width || 0);
-    const freeWidth = rowWidth - leftUsed - rightUsed - 32;
-
-    const threshold = prevMode === 'middle' ? 168 : 202;
-    const mode = rowWidth > 0 && freeWidth >= threshold ? 'middle' : 'bottom';
-    const sig = mode + ':' + Math.round(rowWidth / 8);
-
-    if (forceLayout || ps.layoutSig !== sig || !pill.isConnected || !inputBox.contains(pill)) {
-      ps.rowMode = mode;
-      ps.layoutSig = sig;
-      row.setAttribute('data-ag-row-mode', mode);
-      pill.setAttribute('data-ag-row-mode', mode);
-      if (mode === 'middle') {
-        if (pill.parentElement !== leftGroup) {
-          leftGroup.appendChild(pill);
-        }
-      } else if (row.parentElement) {
-        if (pill.parentElement !== row.parentElement || row.nextElementSibling !== pill) {
-          row.parentElement.insertBefore(pill, row.nextSibling);
-        }
-      }
+    if (pill.parentElement !== pillRow) pillRow.appendChild(pill);
+    if (inputBox.parentElement && (pillRow.parentElement !== inputBox.parentElement || pillRow.nextElementSibling !== inputBox)) {
+      inputBox.parentElement.insertBefore(pillRow, inputBox);
     }
+    pill.removeAttribute('data-ag-row-mode');
+    ps.layoutSig = 'external-row';
+    ps.rowMode = 'external';
 
     if (ps.roObserved !== inputBox && typeof ResizeObserver !== 'undefined') {
       if (ps.ro) {
@@ -462,7 +448,11 @@
     for (const [k, pid] of [['main', 'ag-live-metrics-pill'], ['side', 'ag-side-metrics-pill']]) {
       if (activeKeys.has(k)) continue;
       const stale = document.getElementById(pid);
-      if (stale) stale.remove();
+      if (stale) {
+        const staleRow = stale.closest('.ag-live-metrics-row');
+        stale.remove();
+        if (staleRow) staleRow.remove();
+      }
       const ps = paneStates[k];
       if (ps) {
         if (ps.ro) {
@@ -1317,6 +1307,7 @@
     try {
       hideTurnMetricsTooltip(true);
       document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
+      document.querySelectorAll('.ag-live-metrics-row').forEach((el) => el.remove());
       for (const k of Object.keys(paneStates)) {
         const ps = paneStates[k];
         if (ps && ps.ro) {

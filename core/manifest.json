@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.10",
-  "programHash": "0f6ce36aab7dc6014c94c25030cc5e0501f4afce810ad80b7e610048976a22d9",
+  "programHash": "eb6f5fb7f2b0a10d3137194564912bf7644d56a2d341a1ec6c5c57a80b48dfc0",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -58,8 +58,8 @@
       "bytes": 10804
     },
     "daemon/paths.mjs": {
-      "sha256": "01e915eb9899ad961e876aa4f7e77f1afa04a3e8fa0ef87ae7e8910a3e966627",
-      "bytes": 21271
+      "sha256": "470685f7bae34f80196f72b99125976fd05d4f60270d94d5b4b7978ae60e2187",
+      "bytes": 21350
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -134,16 +134,16 @@
       "bytes": 23074
     },
     "runtime/00-head.js": {
-      "sha256": "8a6231cfc27d3fb5c91fe9e810bd30add10630d9ca6396e7fc5312ca6378106b",
-      "bytes": 19211
+      "sha256": "a55b1ee02f0e3955e55e3b5bc9e03eaf62b8f9615bdc33b93714f70d5ceeaf5a",
+      "bytes": 19295
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
       "bytes": 2542
     },
     "runtime/20-theme-sync.js": {
-      "sha256": "dbc299a9f832bf5aa2d9f5dae6b720f8b38c4ec15f2281345bd0776fa8f0629f",
-      "bytes": 6506
+      "sha256": "c8b6ce8bad590e7b158f8a5e28ae5e6be7f6595986666c017b0206339d9151c9",
+      "bytes": 6544
     },
     "runtime/30-antigravity-probe.js": {
       "sha256": "df553bf2ee72675ca24e9f94ff1a0cd797571e728032c32d2ea1994302545514",
@@ -154,28 +154,28 @@
       "bytes": 11902
     },
     "runtime/50-telemetry-ui.js": {
-      "sha256": "b29a209d953016d1d192cc0b155374bf76a6ac9d66180e6ee6935d79810033f2",
-      "bytes": 52116
+      "sha256": "c87a7e0139fd93a6538fa45f9fa9be2155a3ed51d7664d2db9e676cf00e02820",
+      "bytes": 51953
     },
     "runtime/52-t3-sidebar.js": {
-      "sha256": "64d347195f3d164beb0417bedcba10d85d033c7a7e221f3f6cac1a4d41b4594f",
-      "bytes": 116632
+      "sha256": "bffa263a338c5db785440419cc61da496e2f7e59bfeabe943ccdadfc9f535e3b",
+      "bytes": 116996
     },
     "runtime/54-module-manager.js": {
-      "sha256": "2baa794d5e4aab18de98a578152fe65d2e6a47f4406d6f8c954aa151e1f5f325",
-      "bytes": 65177
+      "sha256": "92c3f2257dff1055cdbcc7dfa6568c681a0df202bf950fbaaaa9f9debe030c6b",
+      "bytes": 65275
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
       "bytes": 28492
     },
     "runtime/56-project-board.js": {
-      "sha256": "a294858b90b742e36b23a2d01b7d7f50c39efaa4e9783238c26628569777477a",
-      "bytes": 15850
+      "sha256": "93b53e6807fa39bc79db3bce69a7f8fddf24a14f69fdd106738fd66bc21db212",
+      "bytes": 15451
     },
     "runtime/57-asset-library.js": {
-      "sha256": "73c95efb71f8dc36decf51edc81138af242efcaf12c852e41fe45a9355233547",
-      "bytes": 92130
+      "sha256": "be52ec65fecdf8a0135005136908c325f79b6c1e87dd1cd61bc7f90b8d43281d",
+      "bytes": 92019
     },
     "runtime/57-ui-reviews.js": {
       "sha256": "533a0e9bad75b9f8225592c4537d7474dce2c174702a2bd01519451b13f0ff47",
@@ -222,8 +222,8 @@
       "bytes": 28914
     },
     "runtime/90-tail.js": {
-      "sha256": "9e9ab5e1219797d146d9c1cf62144aa629cf057a83796c0ddab64c3e47c858b3",
-      "bytes": 2772
+      "sha256": "2040fe2335b789a9ce8577a3454a06620ec8fa9b995666d14553212d5d28d96c",
+      "bytes": 2596
     },
     "shared.mjs": {
       "sha256": "610f645ad2b98d8f65ec988bc2bb2cd32d94682ba2585957e8929d25949d5078",
@@ -246,12 +246,12 @@
       "bytes": 16450
     },
     "styles/30-composer.css": {
-      "sha256": "edcbe5a3296afbe90180540029b3ccc6dcdd6891ccb80c535f5ef7daf517f6aa",
-      "bytes": 13549
+      "sha256": "b0972e7bd9ade1bf2a8257f574ab2e19176a91da299fe4fab821c78118249ff2",
+      "bytes": 13234
     },
     "styles/31-composer-bar.css": {
-      "sha256": "2eeb1dcf47149fe4ab5aff2dfd961f6977715b57772003701cce44b6be859867",
-      "bytes": 14690
+      "sha256": "e7b2b7dfff5fbc3f49385d7c7fe946a4df37b135fab4e6351e1c90b497cdace4",
+      "bytes": 18699
     },
     "styles/32-prompt-suggestions.css": {
       "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",

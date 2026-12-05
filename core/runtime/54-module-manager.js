@@ -12,6 +12,7 @@
       const PANE_ID = 'isdou-settings-pane';
       const BACKDROP_ID = 'isdou-modmgr-backdrop';
       const MODAL_ID = 'isdou-modmgr-modal';
+      window.__agQuotaSource = boot.userConfig?.quotaSource === 'magpie' ? 'magpie' : 'official';
 
       const SUGGEST_MODELS = [
         'gemini-3.8-flash-low',

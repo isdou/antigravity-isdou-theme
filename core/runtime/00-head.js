@@ -207,6 +207,7 @@
       if (el) el.remove();
     }
     document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
+    document.querySelectorAll('.ag-live-metrics-row').forEach((el) => el.remove());
     if (window.__ag_i18n_observer) {
       try { window.__ag_i18n_observer.disconnect(); } catch (e) {}
       window.__ag_i18n_observer = null;

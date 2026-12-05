@@ -1495,9 +1495,16 @@
 
         const dragSpacer = findTopDragSpacer(sidebarEl);
         const scrollArea = findSidebarScrollArea(sidebarEl);
+        const utilityRow = sidebarEl.querySelector(
+          ':scope > #isdou-assetlib-sidebar-row, :scope > #isdou-projectboard-sidebar-row'
+        );
         if (dragSpacer) {
           if (hdr.parentElement !== sidebarEl || hdr.previousElementSibling !== dragSpacer) {
             dragSpacer.insertAdjacentElement('afterend', hdr);
+          }
+        } else if (utilityRow && utilityRow !== hdr) {
+          if (hdr.parentElement !== sidebarEl || hdr.nextElementSibling !== utilityRow) {
+            sidebarEl.insertBefore(hdr, utilityRow);
           }
         } else if (scrollArea && scrollArea.parentElement === sidebarEl) {
           if (hdr.parentElement !== sidebarEl || hdr.nextElementSibling !== scrollArea) {

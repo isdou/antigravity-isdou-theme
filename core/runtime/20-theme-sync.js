@@ -13,19 +13,16 @@
   }
 
   function syncThemePreset() {
-    if (MODULES.theme === false) {
-      document.documentElement.removeAttribute('data-ag-preset');
-      document.documentElement.removeAttribute('data-ag-theme-mode');
-      return;
-    }
     try {
-      const storedLight = Storage.prototype.getItem.call(localStorage, 'theme-preset-light');
-      if (ALL_CUSTOM_PRESET_NAMES.has(storedLight)) {
-        try { Storage.prototype.setItem.call(localStorage, 'theme-preset-light', 'Default Light'); } catch (e) {}
-      }
-      const storedDark = Storage.prototype.getItem.call(localStorage, 'theme-preset-dark');
-      if (ALL_CUSTOM_PRESET_NAMES.has(storedDark)) {
-        try { Storage.prototype.setItem.call(localStorage, 'theme-preset-dark', 'Default Dark'); } catch (e) {}
+      if (MODULES.theme !== false) {
+        const storedLight = Storage.prototype.getItem.call(localStorage, 'theme-preset-light');
+        if (ALL_CUSTOM_PRESET_NAMES.has(storedLight)) {
+          try { Storage.prototype.setItem.call(localStorage, 'theme-preset-light', 'Default Light'); } catch (e) {}
+        }
+        const storedDark = Storage.prototype.getItem.call(localStorage, 'theme-preset-dark');
+        if (ALL_CUSTOM_PRESET_NAMES.has(storedDark)) {
+          try { Storage.prototype.setItem.call(localStorage, 'theme-preset-dark', 'Default Dark'); } catch (e) {}
+        }
       }
 
       const bodyEl = document.body;
@@ -71,11 +68,13 @@
       const targetPreset = isDark ? PRESETS.LINEAR_DARK : PRESETS.LINEAR_LIGHT;
 
       const prevPreset = document.documentElement.getAttribute('data-ag-preset');
-      if (prevPreset !== targetPreset) {
+      if (MODULES.theme !== false && prevPreset !== targetPreset) {
         document.documentElement.setAttribute('data-ag-preset', targetPreset);
+      } else if (MODULES.theme === false && prevPreset !== null) {
+        document.documentElement.removeAttribute('data-ag-preset');
       }
       const prevMode = document.documentElement.getAttribute('data-ag-theme-mode');
-      if (prevMode !== targetMode || prevPreset !== targetPreset) {
+      if (prevMode !== targetMode || (MODULES.theme !== false && prevPreset !== targetPreset)) {
         document.documentElement.setAttribute('data-ag-theme-mode', targetMode);
         if (IS_SWARM_PLUGIN_FRAME && document.documentElement) {
           document.documentElement.style.colorScheme = targetMode;
@@ -143,18 +142,19 @@
       } catch (e) {}
     }
 
-    if (typeof MutationObserver !== 'undefined') {
-      try {
-        const modeObs = new MutationObserver(() => {
-          if (typeof window.__ag_sync_preset_fn === 'function') {
-            window.__ag_sync_preset_fn();
-          }
-        });
-        if (document.body) modeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-        if (document.documentElement) modeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
-        window.__ag_theme_mode_observer = modeObs;
-      } catch (e) {}
-    }
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    try {
+      const modeObs = new MutationObserver(() => {
+        if (typeof window.__ag_sync_preset_fn === 'function') {
+          window.__ag_sync_preset_fn();
+        }
+      });
+      if (document.body) modeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      if (document.documentElement) modeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+      window.__ag_theme_mode_observer = modeObs;
+    } catch (e) {}
   }
 
   syncThemePreset();
