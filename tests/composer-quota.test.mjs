@@ -13,11 +13,80 @@ function loadComposerQuotaHelpers() {
   const head = src.slice(0, cut);
   const sandbox = {};
   vm.runInNewContext(
-    `${head}\nthis.__exports = { parseQuotaSummaryGroups, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
+    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
     sandbox
   );
   return sandbox.__exports;
 }
+
+test('parseMagpieQuotaResponse maps provider quota windows and reset dates', () => {
+  const { parseMagpieQuotaResponse } = loadComposerQuotaHelpers();
+  const pools = parseMagpieQuotaResponse({
+    data: [{
+      provider: 'codex',
+      name: 'ChatGPT',
+      plan: 'team',
+      user: 'team@example.com · Team',
+      windows: [
+        { name: '5 hours', remaining: 74, resetsAt: '2026-12-05T22:49:35+08:00' },
+        { name: '7 days', remaining: 65, resetsAt: '2026-12-10T15:38:25+08:00' }
+      ]
+    }]
+  });
+  assert.equal(pools.length, 1);
+  assert.equal(pools[0].name, 'ChatGPT · team · team@example.com · Team');
+  assert.equal(pools[0].fiveHour.pct, 74);
+  assert.equal(pools[0].weekly.pct, 65);
+  assert.equal(pools[0].fiveHour.resetSec, 1796482175);
+  assert.equal(pools[0].weekly.resetSec, 1796888305);
+});
+
+test('parseMagpieQuotaResponse ignores non-quota On-demand usage windows', () => {
+  const { parseMagpieQuotaResponse } = loadComposerQuotaHelpers();
+  const pools = parseMagpieQuotaResponse({
+    data: [{
+      provider: 'cursor',
+      name: 'Cursor',
+      plan: 'Premium',
+      windows: [
+        { name: 'Weekly', remaining: 22.12, resetsAt: '2026-12-09T05:02:35.118Z' },
+        { name: 'Grok Bot', remaining: 22.12, resetsAt: '2026-12-09T05:02:35.118Z' },
+        { name: 'On-demand', remaining: 100, resetsAt: '2026-12-09T05:02:35.118Z' }
+      ]
+    }]
+  });
+  assert.equal(pools.length, 1);
+  assert.equal(pools[0].weekly.pct, 22);
+  assert.deepEqual(Array.from(pools[0].extraBuckets, (bucket) => bucket.label), ['Grok Bot']);
+  assert.equal(pools[0].bottleneck.pct, 22);
+});
+
+test('findPoolForSelectedModel prefers Antigravity or matching model family over unrelated first Magpie pool', () => {
+  const { parseMagpieQuotaResponse, findPoolForSelectedModel } = loadComposerQuotaHelpers();
+  const pools = parseMagpieQuotaResponse({
+    data: [
+      {
+        provider: 'cursor',
+        name: 'Cursor',
+        windows: [{ name: 'Weekly', remaining: 22 }]
+      },
+      {
+        provider: 'claude',
+        name: 'Claude',
+        windows: [{ name: '5 hours', remaining: 61 }]
+      },
+      {
+        provider: 'antigravity',
+        name: 'Antigravity',
+        windows: [{ name: '5 hours', remaining: 88 }]
+      }
+    ]
+  });
+  assert.equal(findPoolForSelectedModel(pools, 'Gemini 4 Carbon Medium')?.rawName, 'Magpie:antigravity');
+
+  const nonAgyPools = pools.slice(0, 2);
+  assert.equal(findPoolForSelectedModel(nonAgyPools, 'Claude Sonnet 4.6')?.rawName, 'Magpie:claude');
+});
 
 test('parseQuotaSummaryGroups parses 5h and weekly buckets from RetrieveUserQuotaSummary response', () => {
   const { parseQuotaSummaryGroups, normalizeQuotaPctLabel } = loadComposerQuotaHelpers();

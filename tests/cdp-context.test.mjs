@@ -76,6 +76,7 @@ test('CDP binds and evaluates only in the current main world and re-verifies eac
     const bindings = socket.commands.filter(m => m.method === 'Runtime.addBinding');
     assert.ok(bindings.some(m => m.params.name === '__agProjectBoardRequest'));
     assert.ok(bindings.some(m => m.params.name === '__agHiddenProjectsRequest'));
+    assert.ok(bindings.some(m => m.params.name === '__agMagpieQuotaRequest'));
     assert.ok(bindings.every(m => m.params.executionContextId === id));
     const evaluations = socket.commands.filter(m => m.method === 'Runtime.evaluate');
     assert.ok(evaluations.length > 0);

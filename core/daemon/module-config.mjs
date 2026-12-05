@@ -110,6 +110,7 @@ export function buildModuleSnapshot({ userDir, activeConfig = null, codexPetsDir
     : Array.isArray(activeConfig?.disabledExtensions)
     ? activeConfig.disabledExtensions
     : [];
+  const quotaSource = diskCfg.quotaSource === 'magpie' ? 'magpie' : 'official';
   const companionId = normalizeCompanionId(diskCfg.companionId || activeConfig?.companionId);
   const companionOffsetRatio = normalizeCompanionOffset(
     diskCfg.companionOffsetRatio ?? activeConfig?.companionOffsetRatio
@@ -134,6 +135,7 @@ export function buildModuleSnapshot({ userDir, activeConfig = null, codexPetsDir
         : activeConfig?.promptSuggestionModel || 'gemini-3.8-flash-low',
     autoUpdate: Boolean(diskCfg.autoUpdate),
     anonymousStats: diskCfg.anonymousStats !== false,
+    quotaSource,
     companionId: companions.activeId,
     companionOffsetRatio,
     companionRoaming,
@@ -226,6 +228,8 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
       const m = String(val || '').trim();
       if (!m || m.length > 100) throw new Error('无效的联想模型名称');
       nextCfg.promptSuggestionModel = m;
+    } else if (key === 'quotaSource') {
+      nextCfg.quotaSource = val === 'magpie' ? 'magpie' : 'official';
     } else if (key === 'autoUpdate') {
       nextCfg.autoUpdate = Boolean(val);
     } else if (key === 'anonymousStats') {
