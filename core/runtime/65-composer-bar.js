@@ -228,7 +228,7 @@
         accountKey: '',
         userQuotaSig: ''
       };
-      const magpieQuotaState = { pools: [], fetchedAt: 0, promise: null };
+      const magpieQuotaState = { pools: [], fetchedAt: 0, promise: null, refreshingPool: '' };
       const magpiePendingRequests = new Map();
       window.__ag_on_magpie_quota_response = (reqId, payload) => {
         const resolve = magpiePendingRequests.get(String(reqId));
@@ -598,9 +598,9 @@
         });
       }
 
-      function ensureMagpieQuotasFresh() {
+      function ensureMagpieQuotasFresh(force = false) {
         if (magpieQuotaState.promise) return magpieQuotaState.promise;
-        if (magpieQuotaState.fetchedAt && Date.now() - magpieQuotaState.fetchedAt < 30000) return Promise.resolve(magpieQuotaState.pools);
+        if (!force && magpieQuotaState.fetchedAt && Date.now() - magpieQuotaState.fetchedAt < 30000) return Promise.resolve(magpieQuotaState.pools);
         const promise = requestMagpieQuotas().then((response) => {
           if (disposed) return magpieQuotaState.pools;
           if (response?.ok) {
@@ -664,6 +664,8 @@
         return {
           rows,
           summaryPools,
+          quotaSource,
+          magpieRefreshingPool: magpieQuotaState.refreshingPool,
           dual,
           q: dual.primary,
           stats: getActiveMetricsStats(footer),
@@ -731,7 +733,7 @@
         );
       }
 
-      function summaryPoolCard(pool, activePool) {
+      function summaryPoolCard(pool, activePool, isMagpieSource, magpieRefreshingPool) {
         const isActive = Boolean(activePool && activePool === pool);
         const bucketsHtml = [pool.fiveHour, pool.weekly, ...(pool.extraBuckets || [])]
           .filter(Boolean)
@@ -741,6 +743,7 @@
         const head =
           `<div class="iu-pool-head">` +
           `<span class="iu-name">${escapeHtml(pool.name)}</span>` +
+          (isMagpieSource ? `<button type="button" class="iu-pool-refresh${magpieRefreshingPool === (pool.rawName || pool.name) ? ' is-refreshing' : ''}" data-isdou-action="refresh-magpie" data-pool-key="${escapeHtml(pool.rawName || pool.name)}" aria-label="刷新 Magpie 额度" title="刷新额度"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 5.2A5.6 5.6 0 1 0 13.6 8M13.2 2.8v2.8h-2.8"/></svg></button>` : '') +
           (isActive ? `<span class="iu-pool-tag">当前</span>` : '') +
           (modelNames.length > 0 ? `<i class="iu-chevron" aria-hidden="true"></i>` : '') +
           `</div>`;
@@ -761,7 +764,7 @@
         let list = '';
         if (Array.isArray(state.summaryPools) && state.summaryPools.length > 0) {
           const activePool = state.dual?.pool?.models?.length ? state.dual.pool : null;
-          list = `<ul class="iu-pools">${state.summaryPools.map((p) => summaryPoolCard(p, activePool)).join('')}</ul>`;
+          list = `<ul class="iu-pools">${state.summaryPools.map((p) => summaryPoolCard(p, activePool, state.quotaSource === 'magpie', state.magpieRefreshingPool)).join('')}</ul>`;
         } else {
           const groups = groupUsageModels(state.rows);
           list = groups.length ? `<ul class="iu-pools">${groups.map(quotaRow).join('')}</ul>` :
@@ -772,11 +775,11 @@
           (tier ? `<small>${escapeHtml(formatShortTier(tier))}</small>` : '');
         const sw = window.__isdouAccountSwitcher;
         let account = '';
-        if (sw?.switchAccount || sw?.isAuthenticating?.()) {
+        if (state.quotaSource !== 'magpie' && (sw?.switchAccount || sw?.isAuthenticating?.())) {
           const pending = sw.isAuthenticating?.();
           account = `<footer><button class="iu-identity" type="button" data-isdou-action="accounts" aria-label="账号管理">` +
             identity + (pending ? '<small>等待验证</small>' : '') + '<i class="iu-next" aria-hidden="true"></i></button></footer>';
-        } else if (email) {
+        } else if (state.quotaSource !== 'magpie' && email) {
           account = `<footer><div class="iu-identity">${identity}</div></footer>`;
         }
         return `<header><h2>剩余额度</h2>${action('session', '会话用量')}</header>${list}${account}`;
@@ -881,7 +884,17 @@
         if (!button) return;
         const { isdouAction: id, email = '' } = button.dataset;
         const sw = window.__isdouAccountSwitcher;
-        if (['accounts', 'quota', 'session'].includes(id)) {
+        if (id === 'refresh-magpie') {
+          magpieQuotaState.refreshingPool = button.dataset.poolKey || '';
+          const refreshStartedAt = performance.now();
+          scheduleSync(0);
+          void ensureMagpieQuotasFresh(true).finally(async () => {
+            const remainingSpinMs = Math.max(0, 800 - (performance.now() - refreshStartedAt));
+            if (remainingSpinMs) await new Promise((resolve) => setTimeout(resolve, remainingSpinMs));
+            magpieQuotaState.refreshingPool = '';
+            scheduleSync(0);
+          });
+        } else if (['accounts', 'quota', 'session'].includes(id)) {
           pinnedOpen = true;
           view = id;
           renderPopover(anchor.__usageState, true);
