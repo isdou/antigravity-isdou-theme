@@ -13,11 +13,33 @@ function loadComposerQuotaHelpers() {
   const head = src.slice(0, cut);
   const sandbox = {};
   vm.runInNewContext(
-    `${head}\nthis.__exports = { parseQuotaSummaryGroups, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
+    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
     sandbox
   );
   return sandbox.__exports;
 }
+
+test('parseMagpieQuotaResponse maps provider quota windows and reset dates', () => {
+  const { parseMagpieQuotaResponse } = loadComposerQuotaHelpers();
+  const pools = parseMagpieQuotaResponse({
+    data: [{
+      provider: 'codex',
+      name: 'ChatGPT',
+      plan: 'team',
+      user: 'team@example.com · Team',
+      windows: [
+        { name: '5 hours', remaining: 74, resetsAt: '2026-12-05T22:49:35+08:00' },
+        { name: '7 days', remaining: 65, resetsAt: '2026-12-10T15:38:25+08:00' }
+      ]
+    }]
+  });
+  assert.equal(pools.length, 1);
+  assert.equal(pools[0].name, 'ChatGPT · team · team@example.com · Team');
+  assert.equal(pools[0].fiveHour.pct, 74);
+  assert.equal(pools[0].weekly.pct, 65);
+  assert.equal(pools[0].fiveHour.resetSec, 1796482175);
+  assert.equal(pools[0].weekly.resetSec, 1796888305);
+});
 
 test('parseQuotaSummaryGroups parses 5h and weekly buckets from RetrieveUserQuotaSummary response', () => {
   const { parseQuotaSummaryGroups, normalizeQuotaPctLabel } = loadComposerQuotaHelpers();

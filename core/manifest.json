@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.10",
-  "programHash": "e779f5047d05b4427e40cf53af68f8b0c35e4f4922a08197a4e913bbeb7e1648",
+  "programHash": "0ba3c5da22d99153b3942d2ee405d2c66f84c9ef7a5674f68e3bd3bf7e2bafcd",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -14,8 +14,8 @@
       "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "156e1f3e08181c37c81f01c1cd5092d22ac0d5352cd492dbca05d37f1ae13edc",
-      "bytes": 49188
+      "sha256": "2b8d1a6a6e400c47efc6bb6d45bc371ec39dc58a14a7233dcbad04a73b9866ed",
+      "bytes": 51065
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "a8cd63fc9520018c694514acb8e022fb7ae8fe1c5517731b1ac9138b59f4f848",
@@ -54,8 +54,8 @@
       "bytes": 2123
     },
     "daemon/module-config.mjs": {
-      "sha256": "b00f5d794a8d2272ab7d60594802ade5a4670c17ccd16ecee22848c7fd297f92",
-      "bytes": 10597
+      "sha256": "d7a05a5da91afb86f6dd778b02ba156a91b2216afb99357ecff6b2dbf9548198",
+      "bytes": 10804
     },
     "daemon/paths.mjs": {
       "sha256": "01e915eb9899ad961e876aa4f7e77f1afa04a3e8fa0ef87ae7e8910a3e966627",
@@ -162,8 +162,8 @@
       "bytes": 116632
     },
     "runtime/54-module-manager.js": {
-      "sha256": "45d1c4d0f0b87e8787f2d92e9d83f13f0868c6d142d858f22479424517a80efd",
-      "bytes": 64215
+      "sha256": "2baa794d5e4aab18de98a578152fe65d2e6a47f4406d6f8c954aa151e1f5f325",
+      "bytes": 65177
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -198,8 +198,8 @@
       "bytes": 23895
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "5acf3e472c791caf1779dd49598eb5eb904ad6c58dedeea1bcddc141efdb09ba",
-      "bytes": 57654
+      "sha256": "317b1ed7b072f5b55bb4272ac8f556245869bb09de267533c66dca2cf163b370",
+      "bytes": 61843
     },
     "runtime/66-companion.js": {
       "sha256": "8f90ad4214cbf764b020aef1ce85096c5179f1da7f7035baff9d338779f59c49",

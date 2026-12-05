@@ -457,7 +457,8 @@ export function createCdpManager({
           if (!isSwarmIframe) {
             const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
               '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
-              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agHiddenProjectsRequest'];
+              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agHiddenProjectsRequest',
+              '__agMagpieQuotaRequest'];
             const added = await Promise.all(bindings.map(name =>
               send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
             if (added.some(result => !result || result.error)) { revokeDocument(); return; }
@@ -729,6 +730,38 @@ export function createCdpManager({
                     });
                   } catch {}
                 }
+              })();
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agMagpieQuotaRequest') {
+              if (isSwarmIframe || !hostConfirmed) return;
+              let req = {};
+              try { req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {}; } catch {}
+              const reqId = String(req?.reqId || '');
+              if (!reqId || reqId.length > 100) return;
+              void (async () => {
+                let out = { ok: false, error: 'Magpie 未连接' };
+                try {
+                  const controller = new AbortController();
+                  const timeout = setTimeout(() => controller.abort(), 4000);
+                  try {
+                    const response = await fetch('http://127.0.0.1:3425/v1/magpie/quotas', {
+                      method: 'GET', headers: { accept: 'application/json' }, signal: controller.signal
+                    });
+                    if (!response.ok) throw new Error(`Magpie HTTP ${response.status}`);
+                    out = { ok: true, data: await response.json() };
+                  } finally { clearTimeout(timeout); }
+                } catch (error) {
+                  out = { ok: false, error: error?.name === 'AbortError' ? 'Magpie 请求超时' : (error?.message || 'Magpie 请求失败') };
+                }
+                if (ws.readyState !== WebSocket.OPEN) return;
+                const payloadJson = JSON.stringify(out).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+                try {
+                  await send('Runtime.evaluate', {
+                    expression: `window.__ag_on_magpie_quota_response?.(${JSON.stringify(reqId)}, ${payloadJson})`,
+                    returnByValue: false
+                  });
+                } catch {}
               })();
               return;
             }

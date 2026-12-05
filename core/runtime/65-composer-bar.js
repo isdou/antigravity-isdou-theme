@@ -120,6 +120,32 @@
     return pools;
   }
 
+  function parseMagpieQuotaResponse(response) {
+    const entries = Array.isArray(response?.data) ? response.data : [];
+    const pools = [];
+    for (const entry of entries) {
+      if (!entry || typeof entry !== 'object' || !Array.isArray(entry.windows)) continue;
+      const buckets = entry.windows.flatMap((window, index) => {
+        const remaining = Number(window?.remaining);
+        if (window?.remaining == null || !Number.isFinite(remaining) || remaining < 0 || remaining > 100) return [];
+        const name = String(window.name || `额度 ${index + 1}`);
+        const lower = name.toLowerCase();
+        const key = /5\s*hours?|5h|five.?hour/.test(lower) ? '5h' : /7\s*days?|weekly|week/.test(lower) ? 'weekly' : 'other';
+        const resetMs = Date.parse(String(window.resetsAt || ''));
+        const fraction = remaining / 100;
+        return [{ key, label: name, fraction, pct: Math.round(remaining), resetSec: Number.isFinite(resetMs) ? Math.floor(resetMs / 1000) : 0, nanos: 0, disabled: false }];
+      });
+      if (!buckets.length) continue;
+      const fiveHour = buckets.find((bucket) => bucket.key === '5h') || null;
+      const weekly = buckets.find((bucket) => bucket.key === 'weekly') || null;
+      const extraBuckets = buckets.filter((bucket) => bucket !== fiveHour && bucket !== weekly);
+      const bottleneck = buckets.reduce((min, current) => (!min || current.fraction < min.fraction ? current : min), null);
+      const title = [entry.name, entry.plan, entry.user].filter(Boolean).join(' · ');
+      pools.push({ rawName: `Magpie:${String(entry.provider || entry.name || 'provider')}`, name: title || 'Magpie 额度', models: [], fiveHour, weekly, extraBuckets, bottleneck, disabled: false });
+    }
+    return pools;
+  }
+
   function normalizeModelIdentity(label) {
     return String(label || '')
       .replace(/^Orchestrator\s*\(([^)]+)\)/i, '$1')
@@ -200,6 +226,14 @@
         promise: null,
         accountKey: '',
         userQuotaSig: ''
+      };
+      const magpieQuotaState = { pools: [], fetchedAt: 0, promise: null };
+      const magpiePendingRequests = new Map();
+      window.__ag_on_magpie_quota_response = (reqId, payload) => {
+        const resolve = magpiePendingRequests.get(String(reqId));
+        if (!resolve) return;
+        magpiePendingRequests.delete(String(reqId));
+        resolve(payload);
       };
       const observedFooters = new Set();
       let footerRo = null;
@@ -542,6 +576,47 @@
         return p;
       }
 
+      function requestMagpieQuotas() {
+        if (typeof window.__agMagpieQuotaRequest !== 'function') return Promise.resolve(null);
+        const reqId = `magpie-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            magpiePendingRequests.delete(reqId);
+            resolve(null);
+          }, 5000);
+          magpiePendingRequests.set(reqId, (payload) => {
+            clearTimeout(timer);
+            resolve(payload);
+          });
+          try { window.__agMagpieQuotaRequest(JSON.stringify({ reqId })); }
+          catch {
+            clearTimeout(timer);
+            magpiePendingRequests.delete(reqId);
+            resolve(null);
+          }
+        });
+      }
+
+      function ensureMagpieQuotasFresh() {
+        if (magpieQuotaState.promise) return magpieQuotaState.promise;
+        if (magpieQuotaState.fetchedAt && Date.now() - magpieQuotaState.fetchedAt < 30000) return Promise.resolve(magpieQuotaState.pools);
+        const promise = requestMagpieQuotas().then((response) => {
+          if (disposed) return magpieQuotaState.pools;
+          if (response?.ok) {
+            magpieQuotaState.pools = parseMagpieQuotaResponse(response.data);
+            magpieQuotaState.fetchedAt = Date.now();
+            scheduleSync(20);
+          } else {
+            magpieQuotaState.fetchedAt = Date.now();
+          }
+          return magpieQuotaState.pools;
+        }).finally(() => {
+          if (magpieQuotaState.promise === promise) magpieQuotaState.promise = null;
+        });
+        magpieQuotaState.promise = promise;
+        return promise;
+      }
+
       function getIdentity(ctrl) {
         const fallback = window.__isdouAccountSwitcher?.getCurrentAccountInfo?.();
         return {
@@ -577,7 +652,13 @@
           void ensureQuotaSummaryFresh(false);
         }
 
-        const fallbackQ = readQuotaFraction(ctrl?.selectedModel) || rows.find((r) => r.active)?.q || null;
+        const quotaSource = window.__agQuotaSource === 'magpie' ? 'magpie' : 'official';
+        if (quotaSource === 'magpie') {
+          void ensureMagpieQuotasFresh();
+          summaryPools = magpieQuotaState.pools;
+        }
+
+        const fallbackQ = quotaSource === 'magpie' ? null : (readQuotaFraction(ctrl?.selectedModel) || rows.find((r) => r.active)?.q || null);
         const dual = resolveDualWindowQuota(summaryPools, ctrl?.selectedModel, fallbackQ);
         return {
           rows,
@@ -678,7 +759,7 @@
       function quotaView(state) {
         let list = '';
         if (Array.isArray(state.summaryPools) && state.summaryPools.length > 0) {
-          const activePool = state.dual?.pool || null;
+          const activePool = state.dual?.pool?.models?.length ? state.dual.pool : null;
           list = `<ul class="iu-pools">${state.summaryPools.map((p) => summaryPoolCard(p, activePool)).join('')}</ul>`;
         } else {
           const groups = groupUsageModels(state.rows);
@@ -1294,6 +1375,8 @@
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
         clearInterval(pollId);
+        magpiePendingRequests.clear();
+        delete window.__ag_on_magpie_quota_response;
         if (syncTimer) clearTimeout(syncTimer);
         if (hoverTimer) clearTimeout(hoverTimer);
         if (footerRo) footerRo.disconnect();

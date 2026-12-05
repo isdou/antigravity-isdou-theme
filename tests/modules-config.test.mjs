@@ -83,6 +83,14 @@ test('applyModuleConfigAction toggles individual modules, presets, master switch
     });
     assert.equal(rPrefModel.snapshot.promptSuggestionModel, 'claude-sonnet-4-6');
 
+    const defaultQuotaSource = buildModuleSnapshot({ userDir: tmpDir });
+    assert.equal(defaultQuotaSource.quotaSource, 'official');
+    const rPrefQuotaSource = applyModuleConfigAction({
+      userDir: tmpDir,
+      req: { action: 'setPreference', key: 'quotaSource', value: 'magpie' }
+    });
+    assert.equal(rPrefQuotaSource.snapshot.quotaSource, 'magpie');
+
     const rPrefAuto = applyModuleConfigAction({
       userDir: tmpDir,
       req: { action: 'setPreference', key: 'autoUpdate', value: true }
@@ -93,6 +101,7 @@ test('applyModuleConfigAction toggles individual modules, presets, master switch
     assert.equal(saved2.telemetryLayout, 'detailed');
     assert.equal(saved2.telemetryCacheMode, 'step');
     assert.equal(saved2.promptSuggestionModel, 'claude-sonnet-4-6');
+    assert.equal(saved2.quotaSource, 'magpie');
     assert.equal(saved2.autoUpdate, true);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
