@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.10",
-  "programHash": "de4fe02d67932b2072a6db3c628cbeb454d73508e0eabcdd79cd37d097663460",
+  "programHash": "34ca507583ee9fa89a640dd6bf319e016a9f343d1df186a33c13609e83cd164d",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -14,8 +14,8 @@
       "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "2b8d1a6a6e400c47efc6bb6d45bc371ec39dc58a14a7233dcbad04a73b9866ed",
-      "bytes": 51065
+      "sha256": "a52000c6cc9aa32cb422965543bd4d1655bb751ef4978663719a5cf11730406b",
+      "bytes": 52305
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "a8cd63fc9520018c694514acb8e022fb7ae8fe1c5517731b1ac9138b59f4f848",
@@ -58,8 +58,8 @@
       "bytes": 10804
     },
     "daemon/paths.mjs": {
-      "sha256": "01e915eb9899ad961e876aa4f7e77f1afa04a3e8fa0ef87ae7e8910a3e966627",
-      "bytes": 21271
+      "sha256": "99dc307e037302f7cd1bda8ed7c7ebfb3874ed2dbf56b3966b16318996013a34",
+      "bytes": 21445
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -162,8 +162,8 @@
       "bytes": 116632
     },
     "runtime/54-module-manager.js": {
-      "sha256": "2baa794d5e4aab18de98a578152fe65d2e6a47f4406d6f8c954aa151e1f5f325",
-      "bytes": 65177
+      "sha256": "eb28ba75f77de0d58a4d5b78b9dbfea7361c7a6125512e3485ff37161876247f",
+      "bytes": 65703
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -198,8 +198,8 @@
       "bytes": 23895
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "d0e846932d829444369152e3b4805c5a8a0f8249d79de66f70c521fcfb5f31b8",
-      "bytes": 63192
+      "sha256": "c260b95b34be8c9c9d96a2298d0117f5bd77c4fa0f61f6fe7136ede91cded8f0",
+      "bytes": 65881
     },
     "runtime/66-companion.js": {
       "sha256": "8f90ad4214cbf764b020aef1ce85096c5179f1da7f7035baff9d338779f59c49",
@@ -250,8 +250,8 @@
       "bytes": 13549
     },
     "styles/31-composer-bar.css": {
-      "sha256": "2eeb1dcf47149fe4ab5aff2dfd961f6977715b57772003701cce44b6be859867",
-      "bytes": 14690
+      "sha256": "f4803ece6c92a2586901ffe59b2499920a4f9d53e459d4211bf71f972a7a61db",
+      "bytes": 14899
     },
     "styles/32-prompt-suggestions.css": {
       "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",

@@ -61,6 +61,33 @@ test('parseMagpieQuotaResponse ignores non-quota On-demand usage windows', () =>
   assert.equal(pools[0].bottleneck.pct, 22);
 });
 
+test('findPoolForSelectedModel prefers Antigravity or matching model family over unrelated first Magpie pool', () => {
+  const { parseMagpieQuotaResponse, findPoolForSelectedModel } = loadComposerQuotaHelpers();
+  const pools = parseMagpieQuotaResponse({
+    data: [
+      {
+        provider: 'cursor',
+        name: 'Cursor',
+        windows: [{ name: 'Weekly', remaining: 22 }]
+      },
+      {
+        provider: 'claude',
+        name: 'Claude',
+        windows: [{ name: '5 hours', remaining: 61 }]
+      },
+      {
+        provider: 'antigravity',
+        name: 'Antigravity',
+        windows: [{ name: '5 hours', remaining: 88 }]
+      }
+    ]
+  });
+  assert.equal(findPoolForSelectedModel(pools, 'Gemini 4 Carbon Medium')?.rawName, 'Magpie:antigravity');
+
+  const nonAgyPools = pools.slice(0, 2);
+  assert.equal(findPoolForSelectedModel(nonAgyPools, 'Claude Sonnet 4.6')?.rawName, 'Magpie:claude');
+});
+
 test('parseQuotaSummaryGroups parses 5h and weekly buckets from RetrieveUserQuotaSummary response', () => {
   const { parseQuotaSummaryGroups, normalizeQuotaPctLabel } = loadComposerQuotaHelpers();
 

@@ -182,6 +182,20 @@ test('bundle controller hot-gates optional CSS modules while preserving module-m
     assert.ok(trimmedState.cachedInjectScript.includes('.isdou-effort-seg'));
     assert.ok(!trimmedState.cachedInjectScript.includes('--al-bg:'));
     assert.ok(!trimmedState.cachedInjectScript.includes('Daylight & Obsidian Dark'));
+
+    fs.writeFileSync(
+      path.join(sandbox, 'user/config.json'),
+      JSON.stringify({
+        enabled: true,
+        quotaSource: 'magpie',
+        modules: { theme: false, assetLibrary: false, composerBar: true }
+      })
+    );
+    ctrl.rebuildBundleIfNeeded(true);
+    const magpieState = ctrl.getState();
+    assert.notEqual(magpieState.cachedPatchVersion, trimmedState.cachedPatchVersion);
+    assert.equal(magpieState.activeConfig.quotaSource, 'magpie');
+    assert.ok(magpieState.cachedInjectScript.includes('"quotaSource":"magpie"'));
   } finally {
     fs.rmSync(sandbox, { recursive: true, force: true });
   }
