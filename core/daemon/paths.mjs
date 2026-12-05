@@ -187,6 +187,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     manualContextLimit: 0,
     fallbackContextLimit: 256000,
     promptSuggestionModel: 'gemini-3.8-flash-low',
+    quotaSource: 'official',
     modules: Object.assign({}, DEFAULT_MODULES, { metrics: Boolean(hasSqlite) }),
     themeVars: {},
     selectors: {},
@@ -354,6 +355,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       typeof userCfg.promptSuggestionModel === 'string' && userCfg.promptSuggestionModel.trim()
         ? userCfg.promptSuggestionModel.trim()
         : 'gemini-3.8-flash-low';
+    const quotaSource = userCfg.quotaSource === 'magpie' ? 'magpie' : 'official';
 
     const disabledExtensions = Array.isArray(userCfg.disabledExtensions)
       ? userCfg.disabledExtensions.map((x) => String(x || '').trim()).filter(Boolean)
@@ -393,6 +395,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       manualContextLimit,
       fallbackContextLimit,
       promptSuggestionModel,
+      quotaSource,
       companionId,
       companionOffsetRatio,
       companionRoaming,
@@ -447,6 +450,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
           preset,
           telemetryLayout,
           telemetryCacheMode,
+          quotaSource,
           companionId: activeCompanion ? activeCompanion.id : '',
           companionOffsetRatio,
           companionRoaming,
@@ -492,6 +496,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         telemetryLayout,
         telemetryCacheMode,
         promptSuggestionModel,
+        quotaSource,
         companionId,
         companionOffsetRatio,
         companionRoaming,

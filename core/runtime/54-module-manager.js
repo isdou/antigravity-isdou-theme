@@ -271,7 +271,14 @@
         const iconName = MODULE_ICON[item.id] || 'layers';
         const kbdHtml = item.shortcut ? `<kbd class="mm-kbd">${esc(item.shortcut)}</kbd>` : '';
         let extraCtrl = '';
-        if (item.id === 'promptSuggestions') {
+        if (item.id === 'composerBar') {
+          const curSource = prefState.quotaSource === 'magpie' ? 'magpie' : 'official';
+          extraCtrl =
+            `<select class="mm-select" data-mm-pref-select="quotaSource" aria-label="额度来源">` +
+            `<option value="official" ${curSource === 'official' ? 'selected' : ''}>官方额度</option>` +
+            `<option value="magpie" ${curSource === 'magpie' ? 'selected' : ''}>Magpie</option>` +
+            `</select>`;
+        } else if (item.id === 'promptSuggestions') {
           const curModel = prefState.promptSuggestionModel || 'gemini-3.8-flash-low';
           const opts = Array.from(new Set([curModel, ...SUGGEST_MODELS]));
           extraCtrl =
@@ -392,7 +399,14 @@
             typeof snapshot?.companionRoaming === 'boolean'
               ? snapshot.companionRoaming
               : boot.userConfig?.companionRoaming !== false,
-          quotaSource: snapshot?.quotaSource === 'magpie' || boot.userConfig?.quotaSource === 'magpie' ? 'magpie' : 'official',
+          quotaSource:
+            snapshot?.quotaSource === 'magpie'
+              ? 'magpie'
+              : snapshot?.quotaSource === 'official'
+                ? 'official'
+                : boot.userConfig?.quotaSource === 'magpie'
+                  ? 'magpie'
+                  : 'official',
           autoUpdate: typeof snapshot?.autoUpdate === 'boolean' ? snapshot.autoUpdate : Boolean(boot.userConfig?.autoUpdate),
           anonymousStats:
             typeof snapshot?.anonymousStats === 'boolean'
@@ -468,7 +482,6 @@
           ) +
           `<div class="mm-list">` +
           `${sysItems.map((item) => buildModuleRowMarkup(item, modState, prefState)).join('')}` +
-          `<div class="mm-row"><div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('database', 14)}</span><span class="mm-row-text"><span class="mm-row-name">额度来源</span><small>默认读取官方额度；Magpie 需在本机运行</small></span></div><div class="mm-row-right"><select class="mm-select" data-mm-pref-select="quotaSource" aria-label="额度来源"><option value="official" ${prefState.quotaSource === 'official' ? 'selected' : ''}>官方</option><option value="magpie" ${prefState.quotaSource === 'magpie' ? 'selected' : ''}>Magpie</option></select></div></div>` +
           `<div class="mm-row">` +
           `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('rotate', 14)}</span>` +
           `<span class="mm-row-text"><span class="mm-row-name">自动检查更新</span><span class="mm-row-tag">${esc(verStr)}</span></span></div>` +
@@ -923,7 +936,11 @@
         const res = await callConfig({ action: 'getSnapshot' });
         if (!disposed && res?.ok) {
           snapshot = res;
-          window.__agQuotaSource = res?.quotaSource === 'magpie' ? 'magpie' : 'official';
+          const nextQuotaSource = res?.quotaSource === 'magpie' ? 'magpie' : 'official';
+          if (window.__agQuotaSource !== nextQuotaSource) {
+            window.__agQuotaSource = nextQuotaSource;
+            window.__agNotifyQuotaSourceChange?.(nextQuotaSource);
+          }
           if (tabActive || fallbackModalOpen) renderActiveSurface();
         }
       }
@@ -946,7 +963,13 @@
         busy = false;
         if (res?.ok) {
           snapshot = res;
-          window.__agQuotaSource = res?.quotaSource === 'magpie' ? 'magpie' : 'official';
+          const nextQuotaSource = res?.quotaSource === 'magpie' ? 'magpie' : 'official';
+          if (window.__agQuotaSource !== nextQuotaSource) {
+            window.__agQuotaSource = nextQuotaSource;
+            window.__agNotifyQuotaSourceChange?.(nextQuotaSource);
+          } else {
+            window.__agQuotaSource = nextQuotaSource;
+          }
           if (payload.action === 'setGlobalEnabled' && res.enabled === false) {
             closeFallbackModal();
             tabActive = false;

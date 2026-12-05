@@ -171,6 +171,22 @@
           }
         }
       }
+      const isMagpieList = pools.every((p) => String(p?.rawName || '').startsWith('Magpie:'));
+      if (isMagpieList) {
+        const agyPool = pools.find((p) => /^Magpie:(?:antigravity|agy)\b/i.test(p.rawName) || /antigravity/i.test(p.name));
+        if (agyPool) return agyPool;
+        if (/Claude|Opus|Sonnet|Haiku/i.test(rawLabel)) {
+          const claudePool = pools.find((p) => /claude|anthropic/i.test(`${p.rawName} ${p.name}`));
+          if (claudePool) return claudePool;
+        } else if (/GPT|Codex|\bo[134]\b/i.test(rawLabel)) {
+          const gptPool = pools.find((p) => /codex|openai|chatgpt/i.test(`${p.rawName} ${p.name}`));
+          if (gptPool) return gptPool;
+        } else {
+          const geminiPool = pools.find((p) => /gemini|google/i.test(`${p.rawName} ${p.name}`));
+          if (geminiPool) return geminiPool;
+        }
+        return pools[0];
+      }
       const isClaudeOrGpt = /\b(?:Claude|GPT|Opus|Sonnet|Haiku)\b/i.test(rawLabel);
       const byProvider = pools.find((p) =>
         isClaudeOrGpt ? /Claude|GPT|3p/i.test(p.rawName) : /^Gemini\b/i.test(p.rawName)
@@ -228,13 +244,23 @@
         accountKey: '',
         userQuotaSig: ''
       };
-      const magpieQuotaState = { pools: [], fetchedAt: 0, promise: null, refreshingPool: '' };
+      window.__agQuotaSource = boot.userConfig?.quotaSource === 'magpie' ? 'magpie' : 'official';
+      const magpieQuotaState = { pools: [], fetchedAt: 0, promise: null, refreshingPool: '', error: '' };
       const magpiePendingRequests = new Map();
       window.__ag_on_magpie_quota_response = (reqId, payload) => {
         const resolve = magpiePendingRequests.get(String(reqId));
         if (!resolve) return;
         magpiePendingRequests.delete(String(reqId));
         resolve(payload);
+      };
+      window.__agNotifyQuotaSourceChange = (nextSource) => {
+        window.__agQuotaSource = nextSource === 'magpie' ? 'magpie' : 'official';
+        if (window.__agQuotaSource === 'magpie') {
+          void ensureMagpieQuotasFresh(true);
+        } else {
+          void ensureQuotaSummaryFresh(false);
+        }
+        scheduleSync(0);
       };
       const observedFooters = new Set();
       let footerRo = null;
@@ -600,16 +626,19 @@
 
       function ensureMagpieQuotasFresh(force = false) {
         if (magpieQuotaState.promise) return magpieQuotaState.promise;
-        if (!force && magpieQuotaState.fetchedAt && Date.now() - magpieQuotaState.fetchedAt < 30000) return Promise.resolve(magpieQuotaState.pools);
+        if (!force && magpieQuotaState.fetchedAt && Date.now() - magpieQuotaState.fetchedAt < 30000) {
+          return Promise.resolve(magpieQuotaState.pools);
+        }
         const promise = requestMagpieQuotas().then((response) => {
           if (disposed) return magpieQuotaState.pools;
           if (response?.ok) {
             magpieQuotaState.pools = parseMagpieQuotaResponse(response.data);
-            magpieQuotaState.fetchedAt = Date.now();
-            scheduleSync(20);
+            magpieQuotaState.error = '';
           } else {
-            magpieQuotaState.fetchedAt = Date.now();
+            magpieQuotaState.error = response?.error || 'Magpie 未连接（请确认本机已运行）';
           }
+          magpieQuotaState.fetchedAt = Date.now();
+          scheduleSync(20);
           return magpieQuotaState.pools;
         }).finally(() => {
           if (magpieQuotaState.promise === promise) magpieQuotaState.promise = null;
@@ -641,22 +670,23 @@
           quotaSummaryState.fetchedAt = 0;
         }
 
-        let summaryPools = quotaSummaryState.pools;
-        if (summaryPools.length === 0) {
-          const fromRedux = readReduxSummaryPools();
-          if (fromRedux.length > 0) {
-            quotaSummaryState.pools = fromRedux;
-            summaryPools = fromRedux;
-          }
-        }
-        if (identity.email) {
-          void ensureQuotaSummaryFresh(false);
-        }
-
         const quotaSource = window.__agQuotaSource === 'magpie' ? 'magpie' : 'official';
+        let summaryPools = [];
         if (quotaSource === 'magpie') {
-          void ensureMagpieQuotasFresh();
+          void ensureMagpieQuotasFresh(false);
           summaryPools = magpieQuotaState.pools;
+        } else {
+          summaryPools = quotaSummaryState.pools;
+          if (summaryPools.length === 0) {
+            const fromRedux = readReduxSummaryPools();
+            if (fromRedux.length > 0) {
+              quotaSummaryState.pools = fromRedux;
+              summaryPools = fromRedux;
+            }
+          }
+          if (identity.email) {
+            void ensureQuotaSummaryFresh(false);
+          }
         }
 
         const fallbackQ = quotaSource === 'magpie' ? null : (readQuotaFraction(ctrl?.selectedModel) || rows.find((r) => r.active)?.q || null);
@@ -665,6 +695,7 @@
           rows,
           summaryPools,
           quotaSource,
+          magpieError: magpieQuotaState.error,
           magpieRefreshingPool: magpieQuotaState.refreshingPool,
           dual,
           q: dual.primary,
@@ -674,6 +705,7 @@
       }
 
       function recordSnapshot(state) {
+        if (state.quotaSource === 'magpie') return;
         const sw = window.__isdouAccountSwitcher;
         if (!state.email || !sw?.recordAccountSnapshot) return;
         const { email, tier, q } = state;
@@ -764,7 +796,15 @@
         let list = '';
         if (Array.isArray(state.summaryPools) && state.summaryPools.length > 0) {
           const activePool = state.dual?.pool?.models?.length ? state.dual.pool : null;
-          list = `<ul class="iu-pools">${state.summaryPools.map((p) => summaryPoolCard(p, activePool, state.quotaSource === 'magpie', state.magpieRefreshingPool)).join('')}</ul>`;
+          const errBanner =
+            state.quotaSource === 'magpie' && state.magpieError
+              ? `<p class="iu-empty">${escapeHtml(state.magpieError)}</p>`
+              : '';
+          list = errBanner + `<ul class="iu-pools">${state.summaryPools.map((p) => summaryPoolCard(p, activePool, state.quotaSource === 'magpie', state.magpieRefreshingPool)).join('')}</ul>`;
+        } else if (state.quotaSource === 'magpie') {
+          const msg = state.magpieError || (magpieQuotaState.promise ? '正在读取 Magpie 额度…' : '暂无 Magpie 额度数据');
+          const retryBtn = `<button type="button" class="iu-pool-refresh${state.magpieRefreshingPool === '__empty__' ? ' is-refreshing' : ''}" data-isdou-action="refresh-magpie" data-pool-key="__empty__" aria-label="重试读取 Magpie 额度" title="重试"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 5.2A5.6 5.6 0 1 0 13.6 8M13.2 2.8v2.8h-2.8"/></svg></button>`;
+          list = `<div class="iu-magpie-empty"><p class="iu-empty">${escapeHtml(msg)}</p>${retryBtn}</div>`;
         } else {
           const groups = groupUsageModels(state.rows);
           list = groups.length ? `<ul class="iu-pools">${groups.map(quotaRow).join('')}</ul>` :
@@ -968,7 +1008,11 @@
         el.hidden = false;
         button.setAttribute('aria-expanded', 'true');
         if (button.dataset.view === 'quota') {
-          void ensureQuotaSummaryFresh(true);
+          if (window.__agQuotaSource === 'magpie') {
+            void ensureMagpieQuotasFresh(true);
+          } else {
+            void ensureQuotaSummaryFresh(true);
+          }
         }
         renderPopover(button.__usageState, reset || !el.dataset.open);
         el.dataset.open = 'true';
@@ -1391,6 +1435,7 @@
         clearInterval(pollId);
         magpiePendingRequests.clear();
         delete window.__ag_on_magpie_quota_response;
+        delete window.__agNotifyQuotaSourceChange;
         if (syncTimer) clearTimeout(syncTimer);
         if (hoverTimer) clearTimeout(hoverTimer);
         if (footerRo) footerRo.disconnect();

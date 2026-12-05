@@ -11,7 +11,7 @@ import {
   fetchTargetsFromPort,
   isConfirmedDaemonPid
 } from '../shared.mjs';
-import { ROOT_DIR, USER_DIR } from './paths.mjs';
+import { ROOT_DIR, USER_DIR, readJsonSafe } from './paths.mjs';
 import { applyModuleConfigAction } from './module-config.mjs';
 import { applyHiddenProjectsAction, hiddenProjectsProfile } from './hidden-projects.mjs';
 import { ownsWorkbenchEndpoint } from './host-endpoint.mjs';
@@ -734,7 +734,19 @@ export function createCdpManager({
               return;
             }
             if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agMagpieQuotaRequest') {
-              if (isSwarmIframe || !hostConfirmed) return;
+              const { activeConfig } = bundleCtrl.getState();
+              if (
+                isSwarmIframe ||
+                !hostConfirmed ||
+                !activeConfig.enabled ||
+                activeConfig.modules.composerBar === false
+              ) {
+                return;
+              }
+              const magpieEnabled =
+                activeConfig.quotaSource === 'magpie' ||
+                readJsonSafe(path.join(USER_DIR, 'config.json'), {}).quotaSource === 'magpie';
+              if (!magpieEnabled) return;
               let req = {};
               try { req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {}; } catch {}
               const reqId = String(req?.reqId || '');
@@ -746,13 +758,30 @@ export function createCdpManager({
                   const timeout = setTimeout(() => controller.abort(), 4000);
                   try {
                     const response = await fetch('http://127.0.0.1:3425/v1/magpie/quotas', {
-                      method: 'GET', headers: { accept: 'application/json' }, signal: controller.signal
+                      method: 'GET',
+                      headers: { accept: 'application/json' },
+                      redirect: 'error',
+                      signal: controller.signal
                     });
                     if (!response.ok) throw new Error(`Magpie HTTP ${response.status}`);
-                    out = { ok: true, data: await response.json() };
+                    const contentLen = Number(response.headers.get('content-length') || 0);
+                    if (contentLen > 256 * 1024) throw new Error('Magpie 响应体积过大');
+                    const rawBody = await response.text();
+                    if (Buffer.byteLength(rawBody, 'utf8') > 256 * 1024) {
+                      throw new Error('Magpie 响应体积过大');
+                    }
+                    out = { ok: true, data: JSON.parse(rawBody) };
                   } finally { clearTimeout(timeout); }
                 } catch (error) {
-                  out = { ok: false, error: error?.name === 'AbortError' ? 'Magpie 请求超时' : (error?.message || 'Magpie 请求失败') };
+                  out = {
+                    ok: false,
+                    error:
+                      error?.name === 'AbortError'
+                        ? 'Magpie 请求超时'
+                        : error?.cause?.code === 'ECONNREFUSED'
+                        ? 'Magpie 未启动（127.0.0.1:3425）'
+                        : error?.message || 'Magpie 请求失败'
+                  };
                 }
                 if (ws.readyState !== WebSocket.OPEN) return;
                 const payloadJson = JSON.stringify(out).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
