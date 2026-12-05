@@ -270,14 +270,7 @@
         const iconName = MODULE_ICON[item.id] || 'layers';
         const kbdHtml = item.shortcut ? `<kbd class="mm-kbd">${esc(item.shortcut)}</kbd>` : '';
         let extraCtrl = '';
-        if (item.id === 'composerBar') {
-          const curSource = prefState.quotaSource === 'magpie' ? 'magpie' : 'official';
-          extraCtrl =
-            `<select class="mm-select" data-mm-pref-select="quotaSource" aria-label="额度来源">` +
-            `<option value="official" ${curSource === 'official' ? 'selected' : ''}>官方额度</option>` +
-            `<option value="magpie" ${curSource === 'magpie' ? 'selected' : ''}>Magpie</option>` +
-            `</select>`;
-        } else if (item.id === 'promptSuggestions') {
+        if (item.id === 'promptSuggestions') {
           const curModel = prefState.promptSuggestionModel || 'gemini-3.8-flash-low';
           const opts = Array.from(new Set([curModel, ...SUGGEST_MODELS]));
           extraCtrl =
@@ -935,11 +928,6 @@
         const res = await callConfig({ action: 'getSnapshot' });
         if (!disposed && res?.ok) {
           snapshot = res;
-          const nextQuotaSource = res?.quotaSource === 'magpie' ? 'magpie' : 'official';
-          if (window.__agQuotaSource !== nextQuotaSource) {
-            window.__agQuotaSource = nextQuotaSource;
-            window.__agNotifyQuotaSourceChange?.(nextQuotaSource);
-          }
           if (tabActive || fallbackModalOpen) renderActiveSurface();
         }
       }
@@ -962,13 +950,6 @@
         busy = false;
         if (res?.ok) {
           snapshot = res;
-          const nextQuotaSource = res?.quotaSource === 'magpie' ? 'magpie' : 'official';
-          if (window.__agQuotaSource !== nextQuotaSource) {
-            window.__agQuotaSource = nextQuotaSource;
-            window.__agNotifyQuotaSourceChange?.(nextQuotaSource);
-          } else {
-            window.__agQuotaSource = nextQuotaSource;
-          }
           if (payload.action === 'setGlobalEnabled' && res.enabled === false) {
             closeFallbackModal();
             tabActive = false;

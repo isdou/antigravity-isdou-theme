@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.11",
-  "programHash": "34ca507583ee9fa89a640dd6bf319e016a9f343d1df186a33c13609e83cd164d",
+  "programHash": "2238753613a8dcb366df7fccd6d622620ad733d0a4ad7a506a785ccd5a80a6b6",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -14,8 +14,8 @@
       "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "a52000c6cc9aa32cb422965543bd4d1655bb751ef4978663719a5cf11730406b",
-      "bytes": 52305
+      "sha256": "3a0760e4360f22450ef13c034312519c18d03300e1bd9b0b8ab7a7d8cd796f99",
+      "bytes": 52061
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "a8cd63fc9520018c694514acb8e022fb7ae8fe1c5517731b1ac9138b59f4f848",
@@ -162,8 +162,8 @@
       "bytes": 116632
     },
     "runtime/54-module-manager.js": {
-      "sha256": "eb28ba75f77de0d58a4d5b78b9dbfea7361c7a6125512e3485ff37161876247f",
-      "bytes": 65703
+      "sha256": "7f9b62fec8769b2b2c71460ea8e06a2a2cbbc5546ae7b3ed75457cccbabb340b",
+      "bytes": 64572
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -198,8 +198,8 @@
       "bytes": 23895
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "c260b95b34be8c9c9d96a2298d0117f5bd77c4fa0f61f6fe7136ede91cded8f0",
-      "bytes": 65881
+      "sha256": "824f7cebf2171064c68d9ff9a88cc79cb2dbc07566975cdc4e4a556d004093bd",
+      "bytes": 113676
     },
     "runtime/66-companion.js": {
       "sha256": "8f90ad4214cbf764b020aef1ce85096c5179f1da7f7035baff9d338779f59c49",
@@ -250,8 +250,8 @@
       "bytes": 13549
     },
     "styles/31-composer-bar.css": {
-      "sha256": "f4803ece6c92a2586901ffe59b2499920a4f9d53e459d4211bf71f972a7a61db",
-      "bytes": 14899
+      "sha256": "44ed24676ff979717ad6e377a71a76d57d2de47d07df34c5ce1d1b3aff72d366",
+      "bytes": 19518
     },
     "styles/32-prompt-suggestions.css": {
       "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",

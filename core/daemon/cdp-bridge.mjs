@@ -11,7 +11,7 @@ import {
   fetchTargetsFromPort,
   isConfirmedDaemonPid
 } from '../shared.mjs';
-import { ROOT_DIR, USER_DIR, readJsonSafe } from './paths.mjs';
+import { ROOT_DIR, USER_DIR } from './paths.mjs';
 import { applyModuleConfigAction } from './module-config.mjs';
 import { applyHiddenProjectsAction, hiddenProjectsProfile } from './hidden-projects.mjs';
 import { ownsWorkbenchEndpoint } from './host-endpoint.mjs';
@@ -743,10 +743,6 @@ export function createCdpManager({
               ) {
                 return;
               }
-              const magpieEnabled =
-                activeConfig.quotaSource === 'magpie' ||
-                readJsonSafe(path.join(USER_DIR, 'config.json'), {}).quotaSource === 'magpie';
-              if (!magpieEnabled) return;
               let req = {};
               try { req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {}; } catch {}
               const reqId = String(req?.reqId || '');

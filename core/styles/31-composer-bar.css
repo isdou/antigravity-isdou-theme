@@ -125,9 +125,10 @@
   cursor: pointer;
 }
 :is(.agy-composer-footer, [data-agent-composer-root], .surface-composer) button.isdou-usage-badge[hidden],
+:is(.agy-composer-footer, [data-agent-composer-root], .surface-composer) button.isdou-usage-refresh[hidden],
 #isdou-usage-popover[hidden] { display: none !important; }
 
-.isdou-usage-badge > span {
+.isdou-usage-badge > span:not(.isdou-q-strip) {
   color: var(--iu-secondary);
   font-size: 11px;
 }
@@ -135,6 +136,81 @@
 .isdou-usage-badge > strong {
   font-size: 12px;
   font-weight: 600;
+  color: var(--isdou-fg-primary);
+}
+
+.isdou-usage-badge .isdou-q-unit {
+  color: var(--iu-secondary);
+  font-size: 11px;
+  font-weight: 450;
+  margin-inline-end: 2px;
+}
+
+.isdou-usage-badge .isdou-q-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.isdou-usage-badge .isdou-q-strip .isdou-q-unit {
+  margin-inline-end: 0;
+}
+
+.isdou-usage-badge .isdou-q-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--isdou-fg-primary);
+}
+
+.isdou-provider-icon {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+img.isdou-provider-icon[data-round="true"] {
+  border-radius: 50%;
+}
+
+img.isdou-provider-icon[data-rounded="true"] {
+  border-radius: 2.5px;
+}
+
+:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) img.isdou-provider-icon[data-invert-dark="true"] {
+  filter: invert(1) brightness(1.14);
+}
+
+.isdou-usage-badge .isdou-q-pct {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--isdou-fg-primary);
+  letter-spacing: -0.01em;
+}
+
+.isdou-usage-badge .isdou-q-pct.is-muted {
+  color: var(--iu-secondary);
+}
+
+.isdou-usage-badge .isdou-q-pct-sym {
+  font-style: normal;
+  font-size: 0.83em;
+  opacity: 0.68;
+  margin-inline-start: 0.5px;
+}
+
+.isdou-usage-badge .isdou-q-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--isdou-chip-border);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1;
+  color: var(--isdou-fg-secondary);
 }
 
 .isdou-usage-badge .isdou-q-tag {
@@ -150,7 +226,43 @@
   margin-inline: 1px;
 }
 
-.isdou-usage-badge:not([hidden]) + .isdou-usage-badge:not([hidden])::before {
+:is(.agy-composer-footer, [data-agent-composer-root], .surface-composer) button.isdou-usage-refresh {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--iu-secondary) !important;
+  cursor: pointer;
+}
+
+:is(.agy-composer-footer, [data-agent-composer-root], .surface-composer) button.isdou-usage-refresh:hover {
+  color: var(--isdou-fg-primary) !important;
+  background: var(--isdou-sidebar-hover) !important;
+}
+
+.isdou-usage-refresh svg {
+  width: 11.5px;
+  height: 11.5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.isdou-usage-refresh.is-refreshing svg {
+  animation: iu-quota-refresh-spin 0.8s linear infinite;
+}
+
+.isdou-usage-controls > :is(.isdou-usage-badge[data-view="quota"], .isdou-usage-refresh):not([hidden]) ~ .isdou-usage-badge[data-view="session"]:not([hidden])::before {
   content: '';
   width: 1px;
   height: 12px;
@@ -259,9 +371,90 @@
   min-width: 0;
   margin-bottom: 6px;
 }
+#isdou-usage-popover .iu-provider-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--isdou-composer-border);
+  background: var(--isdou-chip-bg);
+  color: var(--isdou-fg-primary);
+}
 #isdou-usage-popover .iu-pool-head .iu-name {
   font-weight: 550;
   color: var(--isdou-fg-primary);
+}
+#isdou-usage-popover .iu-plan-meta {
+  font-weight: 400;
+  color: var(--iu-secondary);
+}
+#isdou-usage-popover .iu-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 16px 3px;
+  border-top: 1px solid var(--isdou-composer-divider);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--iu-secondary);
+}
+#isdou-usage-popover .iu-magpie-note {
+  padding-top: 6px;
+}
+#isdou-usage-popover .iu-acct-sub {
+  margin: -3px 0 6px 26px;
+  font-size: 11px;
+  color: var(--iu-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#isdou-usage-popover .iu-acct-err {
+  margin: 0 0 2px 26px;
+  font-size: 11.5px;
+  color: var(--iu-warning);
+}
+#isdou-usage-popover .iu-subaccounts {
+  margin-top: 6px;
+  padding-left: 20px;
+}
+#isdou-usage-popover summary.iu-subaccounts-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--iu-secondary);
+}
+#isdou-usage-popover .iu-subaccounts-list {
+  padding: 2px 6px 2px;
+}
+#isdou-usage-popover .iu-subaccounts-list li {
+  align-items: center;
+}
+#isdou-usage-popover .iu-subacct-name {
+  min-width: 0;
+  flex: 1;
+  font-size: 11.5px;
+  color: var(--isdou-fg-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#isdou-usage-popover .iu-subacct-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+#isdou-usage-popover .iu-subacct-expired {
+  flex: 0 0 auto;
+  color: var(--iu-warning);
 }
 #isdou-usage-popover .iu-pool-tag {
   flex: 0 0 auto;
@@ -292,7 +485,8 @@
 #isdou-usage-popover .iu-pool-refresh.is-refreshing svg { animation: iu-quota-refresh-spin 0.8s linear infinite; }
 @keyframes iu-quota-refresh-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  #isdou-usage-popover .iu-pool-refresh.is-refreshing svg {
+  #isdou-usage-popover .iu-pool-refresh.is-refreshing svg,
+  .isdou-usage-refresh.is-refreshing svg {
     animation: none;
     opacity: 0.55;
   }

@@ -13,7 +13,7 @@ function loadComposerQuotaHelpers() {
   const head = src.slice(0, cut);
   const sandbox = {};
   vm.runInNewContext(
-    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
+    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, groupMagpieQuotaProviders, detectMagpieModelIntegration, selectVisibleQuotaChips, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
     sandbox
   );
   return sandbox.__exports;
@@ -189,4 +189,141 @@ test('findPoolForSelectedModel and resolveDualWindowQuota match active pool incl
   assert.equal(fallback.fiveHour, null);
   assert.equal(fallback.weekly, null);
   assert.equal(fallback.primary.pct, 40);
+});
+
+test('detectMagpieModelIntegration only enables Magpie when magpie/* models exist in model lists', () => {
+  const { detectMagpieModelIntegration } = loadComposerQuotaHelpers();
+
+  const officialOnly = detectMagpieModelIntegration({
+    selectedModel: { modelId: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
+    modelOptions: [
+      { modelId: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
+      { modelId: 'claude-opus-5-5-medium', label: 'Claude Opus 5.5 (Medium)' }
+    ]
+  });
+  assert.equal(officialOnly.connected, false);
+  assert.deepEqual(Array.from(officialOnly.configuredProviders), []);
+  assert.equal(officialOnly.activeProvider, '');
+
+  const withMagpie = detectMagpieModelIntegration({
+    selectedModel: { modelId: 'magpie/copilot/claude-opus-4-6:high', label: 'magpie/copilot/claude-opus-4-6:high' },
+    modelOptions: [
+      { modelId: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
+      { modelId: 'magpie/copilot/claude-opus-4-6:low', label: 'magpie/copilot/claude-opus-4-6:low' },
+      { modelId: 'magpie/copilot/claude-opus-4-6:high', label: 'magpie/copilot/claude-opus-4-6:high' },
+      { modelId: 'magpie/grok/grok-4.7', label: 'magpie/grok/grok-4.7' },
+      { modelId: 'magpie/trae-cn/Doubao-Seed-2.0-Code', label: 'magpie/trae-cn/Doubao-Seed-2.0-Code' }
+    ]
+  });
+  assert.equal(withMagpie.connected, true);
+  assert.equal(withMagpie.activeProvider, 'copilot');
+  assert.deepEqual(Array.from(withMagpie.configuredProviders), ['copilot', 'grok', 'trae']);
+
+  const groupedProviderObjects = detectMagpieModelIntegration({
+    selectedModel: { provider: 'magpie', model: 'codex/gpt-6-luna', label: 'GPT-6-Luna · ChatGPT' },
+    extraLists: [
+      [
+        {
+          label: 'magpie',
+          options: [
+            { model: 'codex/gpt-6-luna', label: 'GPT-6-Luna · ChatGPT' },
+            { model: 'workbuddy/auto', label: 'Auto · WorkBuddy' }
+          ]
+        }
+      ]
+    ]
+  });
+  assert.equal(groupedProviderObjects.connected, true);
+  assert.equal(groupedProviderObjects.activeProvider, 'codex');
+  assert.deepEqual(Array.from(groupedProviderObjects.configuredProviders), ['codex', 'workbuddy']);
+});
+
+test('groupMagpieQuotaProviders deduplicates multi-account providers, picks active account, and filters by configured models', () => {
+  const { groupMagpieQuotaProviders } = loadComposerQuotaHelpers();
+
+  const rawPayload = {
+    data: [
+      {
+        provider: 'grok',
+        name: 'Grok',
+        user: 'older@example.com',
+        windows: [{ name: '7 days', remaining: 0 }],
+        lastServedAt: '2026-12-01T10:00:00Z'
+      },
+      {
+        provider: 'grok',
+        name: 'Grok',
+        user: 'newer@example.com',
+        windows: [{ name: '7 days', remaining: 35 }],
+        lastServedAt: '2026-12-05T10:00:00Z'
+      },
+      {
+        provider: 'workbuddy',
+        name: 'WorkBuddy',
+        plan: 'Free',
+        user: 'expired-user',
+        windows: [],
+        error: 'WorkBuddy refused this account sign-in (401)'
+      },
+      {
+        provider: 'workbuddy',
+        name: 'WorkBuddy',
+        plan: 'Enterprise',
+        user: 'corp-user',
+        last: true,
+        windows: [{ name: 'Credits', remaining: 97.1 }]
+      },
+      {
+        provider: 'trae-cn',
+        name: 'Trae CN',
+        user: 'trae-user',
+        windows: [{ name: 'Credits', remaining: 100 }]
+      }
+    ]
+  };
+
+  const filtered = groupMagpieQuotaProviders(rawPayload, ['grok', 'workbuddy']);
+  assert.equal(filtered.length, 2);
+  assert.equal(filtered[0].providerKey, 'grok');
+  assert.equal(filtered[0].user, 'newer@example.com');
+  assert.equal(filtered[0].primary.pct, 35);
+  assert.equal(filtered[0].secondaryAccounts.length, 1);
+
+  assert.equal(filtered[1].providerKey, 'workbuddy');
+  assert.equal(filtered[1].plan, 'Enterprise');
+  assert.equal(filtered[1].primary.pct, 97);
+  assert.equal(filtered[1].secondaryAccounts.length, 1);
+  assert.ok(filtered[1].secondaryAccounts[0].error.includes('401'));
+
+  const allGroups = groupMagpieQuotaProviders(rawPayload, []);
+  assert.equal(allGroups.length, 3);
+});
+
+test('selectVisibleQuotaChips adapts from full unit strip to +N overflow preserving pinned and urgent chips', () => {
+  const { selectVisibleQuotaChips } = loadComposerQuotaHelpers();
+
+  const chips = [
+    { provider: 'antigravity', label: 'Antigravity', q: { pct: 60, fraction: 0.6 }, pinned: true, active: false, urgent: false },
+    { provider: 'codex', label: 'ChatGPT', q: { pct: 92, fraction: 0.92 }, pinned: false, active: false, urgent: false },
+    { provider: 'workbuddy', label: 'WorkBuddy', q: { pct: 97, fraction: 0.97 }, pinned: false, active: false, urgent: false },
+    { provider: 'grok', label: 'Grok', q: { pct: 0, fraction: 0 }, pinned: false, active: false, urgent: true }
+  ];
+
+  const wide = selectVisibleQuotaChips(chips, 320);
+  assert.equal(wide.showUnitLabel, true);
+  assert.equal(wide.visible.length, 4);
+  assert.equal(wide.hidden.length, 0);
+
+  const medium = selectVisibleQuotaChips(chips, 220);
+  assert.equal(medium.showUnitLabel, false);
+  assert.equal(medium.visible.length, 4);
+  assert.equal(medium.hidden.length, 0);
+
+  const tight = selectVisibleQuotaChips(chips, 150);
+  assert.equal(tight.showUnitLabel, false);
+  assert.deepEqual(
+    Array.from(tight.visible, (c) => c.provider),
+    ['antigravity', 'grok']
+  );
+  assert.equal(tight.hidden.length, 2);
 });
