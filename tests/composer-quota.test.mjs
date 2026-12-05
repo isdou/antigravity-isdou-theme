@@ -41,6 +41,26 @@ test('parseMagpieQuotaResponse maps provider quota windows and reset dates', () 
   assert.equal(pools[0].weekly.resetSec, 1796888305);
 });
 
+test('parseMagpieQuotaResponse ignores non-quota On-demand usage windows', () => {
+  const { parseMagpieQuotaResponse } = loadComposerQuotaHelpers();
+  const pools = parseMagpieQuotaResponse({
+    data: [{
+      provider: 'cursor',
+      name: 'Cursor',
+      plan: 'Premium',
+      windows: [
+        { name: 'Weekly', remaining: 22.12, resetsAt: '2026-12-09T05:02:35.118Z' },
+        { name: 'Grok Bot', remaining: 22.12, resetsAt: '2026-12-09T05:02:35.118Z' },
+        { name: 'On-demand', remaining: 100, resetsAt: '2026-12-09T05:02:35.118Z' }
+      ]
+    }]
+  });
+  assert.equal(pools.length, 1);
+  assert.equal(pools[0].weekly.pct, 22);
+  assert.deepEqual(Array.from(pools[0].extraBuckets, (bucket) => bucket.label), ['Grok Bot']);
+  assert.equal(pools[0].bottleneck.pct, 22);
+});
+
 test('parseQuotaSummaryGroups parses 5h and weekly buckets from RetrieveUserQuotaSummary response', () => {
   const { parseQuotaSummaryGroups, normalizeQuotaPctLabel } = loadComposerQuotaHelpers();
 

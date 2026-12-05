@@ -129,6 +129,7 @@
         const remaining = Number(window?.remaining);
         if (window?.remaining == null || !Number.isFinite(remaining) || remaining < 0 || remaining > 100) return [];
         const name = String(window.name || `额度 ${index + 1}`);
+        if (/^on[- ]?demand$/i.test(name.trim())) return [];
         const lower = name.toLowerCase();
         const key = /5\s*hours?|5h|five.?hour/.test(lower) ? '5h' : /7\s*days?|weekly|week/.test(lower) ? 'weekly' : 'other';
         const resetMs = Date.parse(String(window.resetsAt || ''));
