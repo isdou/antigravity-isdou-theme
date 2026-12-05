@@ -1481,7 +1481,7 @@
           hdr.querySelector('[data-isdou-action="add-project"]')?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            triggerVirtualSectionButton('[data-testid="sidebar-add-project-button"]');
+            triggerVirtualSectionButton('[data-testid="sidebar-add-project-button"]', e.currentTarget);
           });
 
           hdr.querySelector('[data-isdou-action="new-chat"]')?.addEventListener('click', (e) => {
