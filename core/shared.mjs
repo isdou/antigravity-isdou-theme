@@ -302,7 +302,7 @@ export const BUILTIN_MODULES_CATALOG = Object.freeze([
   { id: 'composerBar', group: 'appearance', label: '推理档位与配额徽章', shortcut: '' },
   { id: 'companion', group: 'appearance', label: '小豆工作台伴侣', shortcut: '' },
   { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
-  { id: 'metrics', group: 'appearance', label: '状态胶囊与会话统计', shortcut: '' },
+  { id: 'metrics', group: 'appearance', label: '会话与回答统计', shortcut: '' },
   { id: 'assetLibrary', group: 'productivity', label: 'UI 参考图资产库', shortcut: '⌥⇧A · @@' },
   { id: 'projectBoard', group: 'productivity', label: '项目进度看板', shortcut: '⌥⇧B' },
   { id: 'skillDex', group: 'productivity', label: 'SkillDex 技能图鉴', shortcut: '⌘⇧K' },

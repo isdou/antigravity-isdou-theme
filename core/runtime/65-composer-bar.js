@@ -525,6 +525,44 @@
     };
   }
 
+  function pickLatestReduxQuotaSummary(queries) {
+    if (!queries || typeof queries !== 'object') return { pools: [], fulfilledAt: 0 };
+    const candidates = Object.values(queries)
+      .filter((entry) => entry && entry.status === 'fulfilled' && Array.isArray(entry.data?.groups) && entry.data.groups.length > 0)
+      .sort((a, b) => (Number(b.fulfilledTimeStamp) || 0) - (Number(a.fulfilledTimeStamp) || 0));
+    for (const entry of candidates) {
+      const parsed = parseQuotaSummaryGroups(entry.data);
+      if (parsed.length > 0) {
+        return {
+          pools: parsed,
+          fulfilledAt: Number(entry.fulfilledTimeStamp) || 0
+        };
+      }
+    }
+    return { pools: [], fulfilledAt: 0 };
+  }
+
+  function hasDueQuotaReset(pools = [], magpieGroups = [], nowSec = Math.floor(Date.now() / 1000)) {
+    const inspectBuckets = (item) => {
+      if (!item || typeof item !== 'object') return false;
+      const buckets = [item.fiveHour, item.weekly, ...(Array.isArray(item.extraBuckets) ? item.extraBuckets : [])];
+      return buckets.some(
+        (b) =>
+          b &&
+          !b.disabled &&
+          Number.isFinite(b.fraction) &&
+          b.fraction < 1 &&
+          Number.isFinite(b.resetSec) &&
+          b.resetSec > 0 &&
+          nowSec >= b.resetSec
+      );
+    };
+    return (
+      (Array.isArray(pools) && pools.some(inspectBuckets)) ||
+      (Array.isArray(magpieGroups) && magpieGroups.some(inspectBuckets))
+    );
+  }
+
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.composerBar !== false) {
     (function initComposerBar() {
       const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh'];
@@ -612,6 +650,14 @@
       let lastSnapshot = '';
       let cachedQuotaClient = null;
       let cachedReduxStore = null;
+      let cachedAuthService = null;
+      let manualRefreshing = false;
+      let lastKnownMagpieConnected = false;
+      let lastFocusRefreshAt = 0;
+      let lastResetProbeAt = 0;
+      let lastStepRefreshAt = 0;
+      const postTurnTimers = new Set();
+      const footerTurnStates = new WeakMap();
       const quotaSummaryState = {
         pools: [],
         fetchedAt: 0,
@@ -885,11 +931,18 @@
         return `${hours} 小时${mins % 60 ? ' ' + mins % 60 + ' 分' : ''}后重置`;
       }
 
-      function resolveQuotaContextHandles() {
-        if (cachedQuotaClient && typeof cachedQuotaClient.retrieveUserQuotaSummary === 'function' && cachedReduxStore) {
-          return { client: cachedQuotaClient, store: cachedReduxStore };
+      function resolveQuotaContextHandles(footer = null) {
+        if (
+          cachedQuotaClient &&
+          typeof cachedQuotaClient.retrieveUserQuotaSummary === 'function' &&
+          cachedReduxStore &&
+          cachedAuthService
+        ) {
+          return { client: cachedQuotaClient, store: cachedReduxStore, authService: cachedAuthService };
         }
         const anchors = [
+          footer,
+          footer?.closest?.('.surface-composer'),
           document.querySelector('.surface-composer'),
           document.querySelector('[data-testid="conversation-view"]'),
           document.getElementById('root')?.firstElementChild,
@@ -906,43 +959,66 @@
             while (dep) {
               const mv = dep.memoizedValue;
               if (mv && typeof mv === 'object') {
-                if (!cachedQuotaClient && typeof mv.retrieveUserQuotaSummary === 'function') {
-                  cachedQuotaClient = mv;
+                if (!cachedQuotaClient) {
+                  if (typeof mv.retrieveUserQuotaSummary === 'function') {
+                    cachedQuotaClient = mv;
+                  } else if (typeof mv._lsClient?.retrieveUserQuotaSummary === 'function') {
+                    cachedQuotaClient = mv._lsClient;
+                  } else if (typeof mv.core?.lsClient?.retrieveUserQuotaSummary === 'function') {
+                    cachedQuotaClient = mv.core.lsClient;
+                  }
                 }
                 if (!cachedReduxStore && mv.store && typeof mv.store.getState === 'function') {
                   cachedReduxStore = mv.store;
                 }
+                if (!cachedAuthService) {
+                  if (typeof mv.core?.authService?.refreshUserStatus === 'function') {
+                    cachedAuthService = mv.core.authService;
+                  } else if (typeof mv.refreshUserStatus === 'function') {
+                    cachedAuthService = mv;
+                  }
+                }
               }
               dep = dep.next;
             }
-            if (cachedQuotaClient && cachedReduxStore) break;
+            if (cachedQuotaClient && cachedReduxStore && cachedAuthService) break;
           }
-          if (cachedQuotaClient && cachedReduxStore) break;
+          if (cachedQuotaClient && cachedReduxStore && cachedAuthService) break;
         }
-        return { client: cachedQuotaClient, store: cachedReduxStore };
+        return { client: cachedQuotaClient, store: cachedReduxStore, authService: cachedAuthService };
       }
 
-      function readReduxSummaryPools() {
-        const { store } = resolveQuotaContextHandles();
+      function readReduxSummaryPools(footer = null) {
+        const { store } = resolveQuotaContextHandles(footer);
         const queries = store?.getState?.()?.modelQuotaApi?.queries;
-        if (!queries || typeof queries !== 'object') return [];
-        for (const entry of Object.values(queries)) {
-          if (entry && entry.status === 'fulfilled' && Array.isArray(entry.data?.groups) && entry.data.groups.length > 0) {
-            const parsed = parseQuotaSummaryGroups(entry.data);
-            if (parsed.length > 0) return parsed;
-          }
-        }
-        return [];
+        return pickLatestReduxQuotaSummary(queries);
       }
 
-      function ensureQuotaSummaryFresh(force = false) {
-        const now = Date.now();
-        const ttl = force ? 4000 : 25000;
-        if (quotaSummaryState.promise) return quotaSummaryState.promise;
-        if (quotaSummaryState.fetchedAt > 0 && now - quotaSummaryState.fetchedAt < ttl) {
+      function refreshUserStatusSilently(footer = null) {
+        const { authService } = resolveQuotaContextHandles(footer);
+        if (!authService || typeof authService.refreshUserStatus !== 'function') {
+          return Promise.resolve();
+        }
+        if (authService._authState?.state && authService._authState.state !== 'signedIn') {
+          return Promise.resolve();
+        }
+        return Promise.resolve()
+          .then(() => authService.refreshUserStatus())
+          .then(() => scheduleSync(40))
+          .catch(() => {});
+      }
+
+      function ensureQuotaSummaryFresh(force = false, footer = null, bypassCooldown = false) {
+        if (!force && typeof document !== 'undefined' && document.hidden) {
           return Promise.resolve(quotaSummaryState.pools);
         }
-        const { client } = resolveQuotaContextHandles();
+        const now = Date.now();
+        const ttl = bypassCooldown ? 0 : force ? 1000 : 15000;
+        if (quotaSummaryState.promise) return quotaSummaryState.promise;
+        if (ttl > 0 && quotaSummaryState.fetchedAt > 0 && now - quotaSummaryState.fetchedAt < ttl) {
+          return Promise.resolve(quotaSummaryState.pools);
+        }
+        const { client } = resolveQuotaContextHandles(footer);
         if (!client || typeof client.retrieveUserQuotaSummary !== 'function') {
           return Promise.resolve(quotaSummaryState.pools);
         }
@@ -958,7 +1034,10 @@
             scheduleSync(20);
             return quotaSummaryState.pools;
           })
-          .catch(() => quotaSummaryState.pools)
+          .catch(() => {
+            cachedQuotaClient = null;
+            return quotaSummaryState.pools;
+          })
           .finally(() => {
             if (quotaSummaryState.promise === p) {
               quotaSummaryState.promise = null;
@@ -989,9 +1068,14 @@
         });
       }
 
-      function ensureMagpieQuotasFresh(force = false) {
+      function ensureMagpieQuotasFresh(force = false, bypassCooldown = false) {
+        if (!force && typeof document !== 'undefined' && document.hidden) {
+          return Promise.resolve(magpieQuotaState.pools);
+        }
+        const now = Date.now();
+        const ttl = bypassCooldown ? 0 : force ? 1000 : 15000;
         if (magpieQuotaState.promise) return magpieQuotaState.promise;
-        if (!force && magpieQuotaState.fetchedAt && Date.now() - magpieQuotaState.fetchedAt < 30000) {
+        if (ttl > 0 && magpieQuotaState.fetchedAt && now - magpieQuotaState.fetchedAt < ttl) {
           return Promise.resolve(magpieQuotaState.pools);
         }
         const promise = requestMagpieQuotas().then((response) => {
@@ -1013,15 +1097,89 @@
         return promise;
       }
 
+      function triggerSilentQuotaRefresh(footer = null, includeMagpie = lastKnownMagpieConnected, withUserStatus = false) {
+        if (disposed) return;
+        if (withUserStatus) {
+          void refreshUserStatusSilently(footer);
+        }
+        void ensureQuotaSummaryFresh(true, footer);
+        if (includeMagpie) {
+          void ensureMagpieQuotasFresh(true);
+        }
+      }
+
+      function clearPostTurnTimers() {
+        for (const tid of postTurnTimers) clearTimeout(tid);
+        postTurnTimers.clear();
+      }
+
+      function schedulePostTurnQuotaRefresh(footer = null, includeMagpie = lastKnownMagpieConnected) {
+        clearPostTurnTimers();
+        for (const [delayMs, syncUser] of [[550, true], [2800, true]]) {
+          const tid = setTimeout(() => {
+            postTurnTimers.delete(tid);
+            if (!disposed) {
+              triggerSilentQuotaRefresh(footer, includeMagpie || lastKnownMagpieConnected, syncUser);
+            }
+          }, delayMs);
+          postTurnTimers.add(tid);
+        }
+      }
+
+      function observeFooterTurnActivity(footer, stats, magpieConnected) {
+        if (!footer) return;
+        const composerRoot = footer.closest?.('.surface-composer') || footer;
+        const hasCancelBtn = Boolean(
+          footer.querySelector('[data-testid="input-cancel-button"]') ||
+          composerRoot.querySelector?.('[data-testid="input-cancel-button"]')
+        );
+        const isGenerating = hasCancelBtn || Boolean(stats?.generatingPending);
+        const genIdx = Number.isFinite(stats?.genIdx) ? stats.genIdx : -1;
+        const steps = Number.isFinite(stats?.steps) ? stats.steps : -1;
+
+        const prev = footerTurnStates.get(footer);
+        if (!prev) {
+          footerTurnStates.set(footer, { wasGenerating: isGenerating, lastGenIdx: genIdx, lastSteps: steps });
+          return;
+        }
+
+        const finishedTurn =
+          (prev.wasGenerating && !isGenerating) ||
+          (prev.lastGenIdx >= 0 && genIdx > prev.lastGenIdx) ||
+          (!isGenerating && prev.lastSteps >= 0 && steps > prev.lastSteps);
+
+        const completedIntermediateStep =
+          isGenerating && prev.lastSteps >= 0 && steps > prev.lastSteps;
+
+        prev.wasGenerating = isGenerating;
+        if (genIdx >= 0) prev.lastGenIdx = genIdx;
+        if (steps >= 0) prev.lastSteps = steps;
+
+        if (finishedTurn) {
+          schedulePostTurnQuotaRefresh(footer, magpieConnected);
+        } else if (completedIntermediateStep && Date.now() - lastStepRefreshAt >= 6000) {
+          lastStepRefreshAt = Date.now();
+          triggerSilentQuotaRefresh(footer, magpieConnected, false);
+        }
+      }
+
       function triggerManualQuotaRefresh() {
-        if (magpieQuotaState.refreshing) return;
+        if (manualRefreshing) return;
+        manualRefreshing = true;
         magpieQuotaState.refreshing = true;
         const startedAt = performance.now();
         scheduleSync(0);
-        const tasks = [ensureQuotaSummaryFresh(true), ensureMagpieQuotasFresh(true)];
+        const tasks = [
+          refreshUserStatusSilently(),
+          ensureQuotaSummaryFresh(true, null, true)
+        ];
+        if (lastKnownMagpieConnected || typeof window.__agMagpieQuotaRequest === 'function') {
+          tasks.push(ensureMagpieQuotasFresh(true, true));
+        }
         void Promise.allSettled(tasks).finally(async () => {
-          const remainMs = Math.max(0, 700 - (performance.now() - startedAt));
+          const remainMs = Math.max(0, 650 - (performance.now() - startedAt));
           if (remainMs) await new Promise((resolve) => setTimeout(resolve, remainMs));
+          manualRefreshing = false;
           magpieQuotaState.refreshing = false;
           scheduleSync(0);
         });
@@ -1061,6 +1219,7 @@
       function usageState(ctrl, footer) {
         const rows = readUsageModels(ctrl);
         const identity = getIdentity(ctrl);
+        const stats = getActiveMetricsStats(footer);
         const userQuotaSig = rows
           .map((r) => `${r.name}:${r.q ? `${r.q.pct}:${r.q.resetSec}` : ''}`)
           .join('|');
@@ -1073,16 +1232,19 @@
           quotaSummaryState.fetchedAt = 0;
         }
 
-        let officialPools = quotaSummaryState.pools;
-        if (officialPools.length === 0) {
-          const fromRedux = readReduxSummaryPools();
-          if (fromRedux.length > 0) {
-            quotaSummaryState.pools = fromRedux;
-            officialPools = fromRedux;
+        const fromRedux = readReduxSummaryPools(footer);
+        if (
+          fromRedux.pools.length > 0 &&
+          (quotaSummaryState.pools.length === 0 || fromRedux.fulfilledAt > quotaSummaryState.fetchedAt)
+        ) {
+          quotaSummaryState.pools = fromRedux.pools;
+          if (fromRedux.fulfilledAt > quotaSummaryState.fetchedAt) {
+            quotaSummaryState.fetchedAt = fromRedux.fulfilledAt;
           }
         }
+        const officialPools = quotaSummaryState.pools;
         if (identity.email) {
-          void ensureQuotaSummaryFresh(false);
+          void ensureQuotaSummaryFresh(false, footer);
         }
         const officialFallbackQ = readQuotaFraction(ctrl?.selectedModel) || rows.find((r) => r.active)?.q || null;
         const officialDual = resolveDualWindowQuota(officialPools, ctrl?.selectedModel, officialFallbackQ);
@@ -1094,6 +1256,7 @@
           extraLists: readExtraModelLists(ctrl)
         });
         const magpieConnected = magpieModelInfo.connected;
+        lastKnownMagpieConnected = magpieConnected;
         let magpieGroups = [];
         if (magpieConnected) {
           void ensureMagpieQuotasFresh(false);
@@ -1105,11 +1268,22 @@
           }
         }
 
+        observeFooterTurnActivity(footer, stats, magpieConnected);
+
+        if (
+          hasDueQuotaReset(officialPools, magpieGroups) &&
+          Date.now() - lastResetProbeAt >= 15000
+        ) {
+          lastResetProbeAt = Date.now();
+          triggerSilentQuotaRefresh(footer, magpieConnected, true);
+        }
+
         const activeMagpieGroup =
           magpieConnected && magpieModelInfo.activeProvider
             ? magpieGroups.find((g) => g.providerKey === magpieModelInfo.activeProvider) || null
             : null;
         const primaryQ = activeMagpieGroup?.primary || officialDual.primary;
+        const initialMagpieLoading = magpieConnected && !magpieQuotaState.fetchedAt && Boolean(magpieQuotaState.promise);
 
         return {
           rows,
@@ -1120,11 +1294,12 @@
           magpieConfiguredProviders: magpieModelInfo.configuredProviders,
           activeMagpieProvider: magpieModelInfo.activeProvider,
           magpieError: magpieQuotaState.error,
-          magpieRefreshing: magpieQuotaState.refreshing || Boolean(magpieQuotaState.promise),
+          magpieRefreshing: manualRefreshing || initialMagpieLoading,
+          anyRefreshing: manualRefreshing || Boolean(quotaSummaryState.promise || magpieQuotaState.promise),
           dual: officialDual,
           q: primaryQ,
           officialQ: officialDual.primary,
-          stats: getActiveMetricsStats(footer),
+          stats,
           ...identity
         };
       }
@@ -1289,12 +1464,7 @@
 
         let magpieHtml = '';
         if (state.magpieConnected) {
-          const refreshCls = `iu-pool-refresh${state.magpieRefreshing ? ' is-refreshing' : ''}`;
-          const sectionHead =
-            `<div class="iu-section-head">` +
-            `<span>Magpie 接入额度</span>` +
-            `<button type="button" class="${refreshCls}" data-isdou-action="refresh-quotas" aria-label="刷新额度" title="刷新全部额度">${REFRESH_ICON_SVG}</button>` +
-            `</div>`;
+          const sectionHead = `<div class="iu-section-head"><span>Magpie 接入额度</span></div>`;
           const nonAgyGroups = (state.magpieGroups || []).filter(
             (g) => g.providerKey !== 'antigravity' || !officialHtml
           );
@@ -1305,7 +1475,7 @@
           } else {
             const msg =
               state.magpieError ||
-              (state.magpieRefreshing ? '正在同步 Magpie 额度…' : '暂无已接入模型的 Magpie 额度');
+              (state.anyRefreshing ? '正在同步 Magpie 额度…' : '暂无已接入模型的 Magpie 额度');
             magpieHtml = sectionHead + `<p class="iu-empty iu-magpie-note">${escapeHtml(msg)}</p>`;
           }
         }
@@ -1322,7 +1492,13 @@
         } else if (email) {
           account = `<footer><div class="iu-identity">${identity}</div></footer>`;
         }
-        return `<header><h2>剩余额度</h2>${action('session', '会话用量')}</header>${officialHtml}${magpieHtml}${account}`;
+        const refreshCls = `iu-pool-refresh${state.anyRefreshing ? ' is-refreshing' : ''}`;
+        const refreshBtnHtml =
+          `<button type="button" class="${refreshCls}" data-isdou-action="refresh-quotas" aria-label="立即刷新额度" title="立即刷新额度">${REFRESH_ICON_SVG}</button>`;
+        return (
+          `<header><div class="iu-head-title"><h2>剩余额度</h2>${refreshBtnHtml}</div>${action('session', '会话用量')}</header>` +
+          `${officialHtml}${magpieHtml}${account}`
+        );
       }
 
       function contextInfo(stats) {
@@ -1339,8 +1515,11 @@
         const limit = stats.limitStr || (Number.isFinite(stats.contextLimit) ? formatCompactTokens(stats.contextLimit) : '');
         const usage = Number.isFinite(stats.ctx) && limit ? formatCompactTokens(stats.ctx) + ' / ' + limit : '';
         const note = ctx.pct !== null ? usage : stats.compactedPending ? '下一次调用后更新' : '';
+        const cacheMode = (window.__agTelemetryCacheMode || boot.telemetryCacheMode) === 'step' ? 'step' : 'session';
+        const rawCache = cacheMode === 'step' ? stats.stepCacheRate : stats.sessionCacheRate;
+        const cacheTitle = cacheMode === 'step' ? '单步缓存命中' : '累计缓存命中';
         const lines = [
-          ['缓存命中', /^\d+(?:\.\d+)?%$/.test(stats.sessionCacheRate) ? stats.sessionCacheRate : '—'],
+          [cacheTitle, /^\d+(?:\.\d+)?%$/.test(rawCache) ? rawCache : '—'],
           ['生成速度', Number.isFinite(stats.tps) && stats.tps >= 0 ? stats.tps + ' tok/s' : '—'],
           ['首 Token 延迟', Number.isFinite(stats.ttft) && stats.ttft >= 0 ? stats.ttft + ' s' : '—']
         ];
@@ -1500,10 +1679,8 @@
         el.hidden = false;
         button.setAttribute('aria-expanded', 'true');
         if (button.dataset.view === 'quota') {
-          void ensureQuotaSummaryFresh(true);
-          if (button.__usageState?.magpieConnected) {
-            void ensureMagpieQuotasFresh(true);
-          }
+          const ownerFooter = button.closest?.('.agy-composer-footer, [data-agent-composer-root]') || null;
+          triggerSilentQuotaRefresh(ownerFooter, Boolean(button.__usageState?.magpieConnected), false);
         }
         renderPopover(button.__usageState, reset || !el.dataset.open);
         el.dataset.open = 'true';
@@ -2031,13 +2208,27 @@
         obs.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
       function onAccountSwitched() {
-        quotaSummaryState.pools = [];
         quotaSummaryState.fetchedAt = 0;
-        scheduleSync(50);
+        triggerSilentQuotaRefresh(null, lastKnownMagpieConnected, true);
+        scheduleSync(40);
       }
 
-      const pollId = setInterval(() => syncAllFooters(), 1800);
+      function onVisibilityOrFocus() {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const now = Date.now();
+        if (now - lastFocusRefreshAt < 3000) return;
+        lastFocusRefreshAt = now;
+        triggerSilentQuotaRefresh(null, lastKnownMagpieConnected, false);
+        scheduleSync(40);
+      }
+
+      const pollId = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        syncAllFooters();
+      }, 1800);
       window.addEventListener('resize', schedulePosition);
+      window.addEventListener('focus', onVisibilityOrFocus);
+      document.addEventListener('visibilitychange', onVisibilityOrFocus);
       document.addEventListener('scroll', schedulePosition, true);
       document.addEventListener('focusin', onDocFocusIn, true);
       document.addEventListener('pointerdown', onDocPointerDown, true);
@@ -2049,6 +2240,7 @@
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
         clearInterval(pollId);
+        clearPostTurnTimers();
         magpiePendingRequests.clear();
         delete window.__ag_on_magpie_quota_response;
         if (syncTimer) clearTimeout(syncTimer);
@@ -2057,6 +2249,8 @@
         if (obs) obs.disconnect();
         if (frame) cancelAnimationFrame(frame);
         window.removeEventListener('resize', schedulePosition);
+        window.removeEventListener('focus', onVisibilityOrFocus);
+        document.removeEventListener('visibilitychange', onVisibilityOrFocus);
         document.removeEventListener('scroll', schedulePosition, true);
         document.removeEventListener('focusin', onDocFocusIn, true);
         document.removeEventListener('pointerdown', onDocPointerDown, true);

@@ -218,7 +218,7 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
 }
 
 /* 纯图标辅助按钮（添加上下文 +、语音输入、开启语音模式）：统一 24×24px 5px 圆角防挤压 */
-.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge) {
+.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh) {
   width: 24px !important;
   height: 24px !important;
   min-width: 24px !important;
@@ -234,12 +234,12 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
   transition: background-color 100ms ease, color 100ms ease !important;
 }
 
-.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):hover:not(:disabled) {
+.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh):hover:not(:disabled) {
   background-color: var(--isdou-sidebar-hover) !important;
   color: var(--isdou-fg-primary) !important;
 }
 
-.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not(.isdou-usage-badge) svg {
+.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not(.isdou-usage-badge):not(.isdou-usage-refresh) svg {
   width: 15px !important;
   height: 15px !important;
 }

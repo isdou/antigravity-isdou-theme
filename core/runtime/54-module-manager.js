@@ -96,7 +96,6 @@
 
       const SECTION_META = [
         { id: 'appearance', label: '核心外观', icon: 'palette' },
-        { id: 'metrics', label: '状态胶囊与统计', icon: 'activity' },
         { id: 'productivity', label: '工作台与效率增强', icon: 'layers' },
         { id: 'system', label: '更新、守护与扩展', icon: 'shield' }
       ];
@@ -184,7 +183,7 @@
           { id: 'composerBar', group: 'appearance', label: '推理档位与配额徽章', shortcut: '' },
           { id: 'companion', group: 'appearance', label: '小豆工作台伴侣', shortcut: '' },
           { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
-          { id: 'metrics', group: 'appearance', label: '底部状态胶囊', shortcut: '' },
+          { id: 'metrics', group: 'appearance', label: '会话与回答统计', shortcut: '' },
           { id: 'assetLibrary', group: 'productivity', label: '项目 UI 资产库', shortcut: '⌥⇧A · @@' },
           { id: 'projectBoard', group: 'productivity', label: '项目进度看板', shortcut: '⌥⇧B' },
           { id: 'skillDex', group: 'productivity', label: 'SkillDex 技能图鉴', shortcut: '⌘⇧K' },
@@ -206,15 +205,6 @@
       function isHostDarkMode() {
         if (document.documentElement?.getAttribute('data-ag-theme-mode') === 'dark') return true;
         return Boolean(document.body?.classList?.contains('dark'));
-      }
-
-      function formatPillPreviewText(layout, cacheMode) {
-        const cacheLabel = cacheMode === 'step' ? 'Step 88.2%' : 'Cache 95.7%';
-        if (layout === 'detailed') {
-          const fullCache = cacheMode === 'step' ? '单步缓存 88.2%' : '累计缓存 95.7%';
-          return `↑12.4k · ↓475 tok/s · 上下文 11% (44k) · ${fullCache}`;
-        }
-        return `475 tok/s · Ctx 11% · ${cacheLabel}`;
       }
 
       function buildThemeCardMarkup(mode, activeMode) {
@@ -411,10 +401,19 @@
         const activeThemeMode = isHostDarkMode() ? 'dark' : 'light';
         const hasAppearanceTab = Boolean(document.querySelector('[data-testid="settings-nav-item-Appearance"]'));
 
-        const appearanceItems = catalog.filter((m) => m.group === 'appearance' && m.id !== 'metrics');
-        const metricsItem = catalog.find((m) => m.id === 'metrics');
+        const appearanceItems = catalog.filter((m) => m.group === 'appearance');
         const prodItems = catalog.filter((m) => m.group === 'productivity');
         const sysItems = catalog.filter((m) => m.group === 'system');
+
+        const buildMetricsCacheRow = () =>
+          modState.metrics === false
+            ? ''
+            : `<div class="mm-row mm-row-sub" data-mm-metrics-sub="1">` +
+              `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('database', 13)}</span><span class="mm-row-name">缓存命中口径</span></div>` +
+              `<div class="mm-row-right"><div class="mm-seg" role="group" aria-label="缓存口径">` +
+              `<button type="button" class="mm-seg-btn${prefState.telemetryCacheMode === 'session' ? ' is-active' : ''}" data-mm-pref="telemetryCacheMode" data-mm-val="session">会话累计</button>` +
+              `<button type="button" class="mm-seg-btn${prefState.telemetryCacheMode === 'step' ? ' is-active' : ''}" data-mm-pref="telemetryCacheMode" data-mm-val="step">单步</button>` +
+              `</div></div></div>`;
 
         const appearanceHtml =
           `<section class="mm-section" data-mm-group="appearance">` +
@@ -427,39 +426,20 @@
           ) +
           `<div class="mm-group-card">` +
           `<div class="mm-theme-showcase">${buildThemeCardMarkup('light', activeThemeMode)}${buildThemeCardMarkup('dark', activeThemeMode)}</div>` +
-          `${appearanceItems.map((item) => buildModuleRowMarkup(item, modState, prefState) + (item.id === 'companion' ? buildCompanionGalleryMarkup(modState, prefState) : '')).join('')}` +
+          `${appearanceItems
+            .map(
+              (item) =>
+                buildModuleRowMarkup(item, modState, prefState) +
+                (item.id === 'companion' ? buildCompanionGalleryMarkup(modState, prefState) : '') +
+                (item.id === 'metrics' ? buildMetricsCacheRow() : '')
+            )
+            .join('')}` +
           `</div></section>`;
-
-        const metricsSectionHtml = metricsItem
-          ? `<section class="mm-section">` +
-            buildSectionHeader(SECTION_META[1]) +
-            `<div class="mm-group-card">` +
-            `<div class="mm-pill-preview-stage">` +
-            `<span class="mm-pill-preview-label"><span>实时胶囊样式</span></span>` +
-            `<span class="mm-pill-preview-chip" data-mm-pill-preview="1"><span class="mm-pill-dot"></span><span data-mm-pill-text="1">${esc(
-              formatPillPreviewText(prefState.telemetryLayout, prefState.telemetryCacheMode)
-            )}</span></span>` +
-            `</div>` +
-            `${buildModuleRowMarkup(metricsItem, modState, prefState)}` +
-            `<div class="mm-row mm-row-sub">` +
-            `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('density', 13)}</span><span class="mm-row-name">状态栏密度</span></div>` +
-            `<div class="mm-row-right"><div class="mm-seg" role="group" aria-label="状态栏密度">` +
-            `<button type="button" class="mm-seg-btn${prefState.telemetryLayout === 'compact' ? ' is-active' : ''}" data-mm-pref="telemetryLayout" data-mm-val="compact">紧凑</button>` +
-            `<button type="button" class="mm-seg-btn${prefState.telemetryLayout === 'detailed' ? ' is-active' : ''}" data-mm-pref="telemetryLayout" data-mm-val="detailed">详细</button>` +
-            `</div></div></div>` +
-            `<div class="mm-row mm-row-sub">` +
-            `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('database', 13)}</span><span class="mm-row-name">缓存命中口径</span></div>` +
-            `<div class="mm-row-right"><div class="mm-seg" role="group" aria-label="缓存口径">` +
-            `<button type="button" class="mm-seg-btn${prefState.telemetryCacheMode === 'session' ? ' is-active' : ''}" data-mm-pref="telemetryCacheMode" data-mm-val="session">会话累计</button>` +
-            `<button type="button" class="mm-seg-btn${prefState.telemetryCacheMode === 'step' ? ' is-active' : ''}" data-mm-pref="telemetryCacheMode" data-mm-val="step">单步</button>` +
-            `</div></div></div>` +
-            `</div></section>`
-          : '';
 
         const prodHtml = prodItems.length
           ? `<section class="mm-section" data-mm-group="productivity">` +
             buildSectionHeader(
-              SECTION_META[2],
+              SECTION_META[1],
               `<span data-mm-gcount="productivity">${prodItems.filter((i) => modState[i.id] !== false).length}/${prodItems.length}</span>`
             ) +
             `<div class="mm-list">${prodItems.map((item) => buildModuleRowMarkup(item, modState, prefState)).join('')}</div>` +
@@ -469,7 +449,7 @@
         const sysHtml =
           `<section class="mm-section" data-mm-group="system">` +
           buildSectionHeader(
-            SECTION_META[3],
+            SECTION_META[2],
             `<span data-mm-gcount="system">${sysItems.filter((i) => modState[i.id] !== false).length}/${sysItems.length}</span>`
           ) +
           `<div class="mm-list">` +
@@ -483,11 +463,6 @@
           `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('activity', 14)}</span>` +
           `<span class="mm-row-text"><span class="mm-row-name">匿名安装统计</span><span class="mm-row-tag">仅上报版本与系统信息，不含账号或对话</span></span></div>` +
           `<div class="mm-row-right">${renderSwitch('data-mm-pref-switch="anonymousStats"', prefState.anonymousStats, '匿名安装统计')}</div>` +
-          `</div>` +
-          `<div class="mm-row">` +
-          `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('star', 14)}</span>` +
-          `<span class="mm-row-text"><span class="mm-row-name">支持作者</span><span class="mm-row-tag">喜欢的话，去 GitHub 点个 Star</span></span></div>` +
-          `<div class="mm-row-right"><button type="button" class="mm-btn mm-btn-ghost" data-mm-star="1">${svgIcon('star', 13)}<span>点个 Star</span></button></div>` +
           `</div>` +
           `</div></section>`;
 
@@ -518,6 +493,14 @@
             `</div>`
           : '';
 
+        const supportCardHtml =
+          `<div class="mm-list mm-support-card">` +
+          `<div class="mm-row">` +
+          `<div class="mm-row-meta"><span class="mm-icon-box mm-star-icon-box">${svgIcon('star', 14)}</span>` +
+          `<span class="mm-row-text"><span class="mm-row-name">支持作者</span><span class="mm-row-tag">喜欢的话，去 GitHub 点个 Star</span></span></div>` +
+          `<div class="mm-row-right"><button type="button" class="mm-btn mm-star-btn" data-mm-star="1">${svgIcon('star', 13)}<span>点个 Star</span></button></div>` +
+          `</div></div>`;
+
         return (
           `<div class="mm-inner">` +
           `<header class="mm-pane-head">` +
@@ -538,8 +521,9 @@
           (showCloseBtn ? `<button type="button" class="mm-btn" data-mm-close="1">关闭</button>` : '') +
           `</div>` +
           `</header>` +
+          `${supportCardHtml}` +
           `${pausedBanner}` +
-          `<div class="mm-body${masterEnabled ? '' : ' is-dimmed'}">${appearanceHtml}${metricsSectionHtml}${prodHtml}${sysHtml}${extHtml}</div>` +
+          `<div class="mm-body${masterEnabled ? '' : ' is-dimmed'}">${appearanceHtml}${prodHtml}${sysHtml}${extHtml}</div>` +
           `</div>`
         );
       }
@@ -559,7 +543,7 @@
         if (verTxt) verTxt.textContent = `${verStr} · ${onCount}/${catalog.length}`;
 
         for (const grpId of ['appearance', 'productivity', 'system']) {
-          const items = catalog.filter((m) => m.group === grpId && (grpId !== 'appearance' || m.id !== 'metrics'));
+          const items = catalog.filter((m) => m.group === grpId);
           const cntEl = container.querySelector(`[data-mm-gcount="${grpId}"]`);
           if (cntEl) cntEl.textContent = `${items.filter((i) => modState[i.id] !== false).length}/${items.length}`;
         }
@@ -613,16 +597,13 @@
           anonBtn.disabled = busy;
         }
 
-        const layoutVal = snapshot?.telemetryLayout || boot.telemetryLayout || 'compact';
         const cacheVal = snapshot?.telemetryCacheMode || boot.telemetryCacheMode || 'session';
-        container.querySelectorAll('[data-mm-pref="telemetryLayout"]').forEach((btn) => {
-          btn.classList.toggle('is-active', btn.getAttribute('data-mm-val') === layoutVal);
-        });
+        window.__agTelemetryCacheMode = cacheVal;
         container.querySelectorAll('[data-mm-pref="telemetryCacheMode"]').forEach((btn) => {
           btn.classList.toggle('is-active', btn.getAttribute('data-mm-val') === cacheVal);
         });
-        const pillTextEl = container.querySelector('[data-mm-pill-text]');
-        if (pillTextEl) pillTextEl.textContent = formatPillPreviewText(layoutVal, cacheVal);
+        const metricsSubEl = container.querySelector('[data-mm-metrics-sub]');
+        if (metricsSubEl) metricsSubEl.hidden = modState.metrics === false;
 
         const sel = container.querySelector('[data-mm-pref-select="promptSuggestionModel"]');
         if (sel && snapshot?.promptSuggestionModel) sel.value = snapshot.promptSuggestionModel;

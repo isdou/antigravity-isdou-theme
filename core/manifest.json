@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.12",
-  "programHash": "2238753613a8dcb366df7fccd6d622620ad733d0a4ad7a506a785ccd5a80a6b6",
+  "programHash": "32ed542e8bb47b663588eec887155a255e8c033cbce169250c94a7f4346411ce",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -18,8 +18,8 @@
       "bytes": 52061
     },
     "daemon/cdp-relaunch.mjs": {
-      "sha256": "a8cd63fc9520018c694514acb8e022fb7ae8fe1c5517731b1ac9138b59f4f848",
-      "bytes": 15459
+      "sha256": "30144bdc8ea148c56cb20b86d4358feaaf9ca75e4309be69e56c5f4bcbec83e1",
+      "bytes": 18118
     },
     "daemon/companion-assets.mjs": {
       "sha256": "509331bc3ea16942f4eda1d298c55f904c5d46992d19334782aa6dd154077d74",
@@ -102,8 +102,8 @@
       "bytes": 115238
     },
     "installer/cdp-launch.mjs": {
-      "sha256": "cacc42d2873471230f797c7547068ebbd213e564b3be037e561f1a2e424b9b95",
-      "bytes": 30771
+      "sha256": "90c8ffaca7ea4fe8de7df6924bd2c75471d5a335bd867794a9bb1c4159d3e8f6",
+      "bytes": 32962
     },
     "installer/env.mjs": {
       "sha256": "329e814a0efaf9795872c452f1f267ba9e7f291944dcb909309572331af88a3c",
@@ -162,8 +162,8 @@
       "bytes": 116632
     },
     "runtime/54-module-manager.js": {
-      "sha256": "7f9b62fec8769b2b2c71460ea8e06a2a2cbbc5546ae7b3ed75457cccbabb340b",
-      "bytes": 64572
+      "sha256": "05d21323effef0eefae8c1f5cef26ff9c77e06a13d385de52142bd7099d128ee",
+      "bytes": 62629
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -198,8 +198,8 @@
       "bytes": 23895
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "824f7cebf2171064c68d9ff9a88cc79cb2dbc07566975cdc4e4a556d004093bd",
-      "bytes": 113676
+      "sha256": "2792ee2360b355fc31302b0215a3349e925a73eaf2ba737d6b501618977981f5",
+      "bytes": 122061
     },
     "runtime/66-companion.js": {
       "sha256": "8f90ad4214cbf764b020aef1ce85096c5179f1da7f7035baff9d338779f59c49",
@@ -226,8 +226,8 @@
       "bytes": 2772
     },
     "shared.mjs": {
-      "sha256": "610f645ad2b98d8f65ec988bc2bb2cd32d94682ba2585957e8929d25949d5078",
-      "bytes": 12293
+      "sha256": "34f6a68fa97f194160f0513274c4d36503a412e02ccf338c193e0f5b7ba8dfdb",
+      "bytes": 12287
     },
     "styles/00-tokens.css": {
       "sha256": "9f4a8ef7736c362fe04cd9e73b1133aaacc4bf335557df510c35681d85b47c59",
@@ -246,12 +246,12 @@
       "bytes": 16450
     },
     "styles/30-composer.css": {
-      "sha256": "edcbe5a3296afbe90180540029b3ccc6dcdd6891ccb80c535f5ef7daf517f6aa",
-      "bytes": 13549
+      "sha256": "3e3ae447121c618f1e7bcdac816491665032d6ebe642bcc8798f1f1ea2281bc2",
+      "bytes": 13627
     },
     "styles/31-composer-bar.css": {
-      "sha256": "44ed24676ff979717ad6e377a71a76d57d2de47d07df34c5ce1d1b3aff72d366",
-      "bytes": 19518
+      "sha256": "6d0302eeb473efbd919c87c777fb355ec1f1abaa7c84d9a7895cea194dadf2e6",
+      "bytes": 19688
     },
     "styles/32-prompt-suggestions.css": {
       "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",
@@ -266,8 +266,8 @@
       "bytes": 16481
     },
     "styles/44-module-manager.css": {
-      "sha256": "20e03c287b8c17803fa7289d8245cb7db25b16344f6c20b7e0a62ebbb9512232",
-      "bytes": 23021
+      "sha256": "fa8c08fd8ce0c8a756b789382f499c58bb96a364a137198574ae6ef4abdc7c88",
+      "bytes": 22282
     },
     "styles/45-skilldex.css": {
       "sha256": "8c165599008a6cef1703ad7bec4f9bc626138068013340614f3bc35c03cec4da",

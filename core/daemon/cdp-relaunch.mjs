@@ -26,6 +26,10 @@ function readJsonGuardSafe(filePath) {
   }
 }
 
+export function buildDarwinOpenCdpArgs(appPath) {
+  return ['-n', '-a', appPath, '--args', '--remote-debugging-port=0'];
+}
+
 export function evaluateColdStartDecision({
   proc,
   hasActivePort = false,
@@ -52,30 +56,40 @@ export function evaluateColdStartDecision({
   return { action: 'relaunch', reason: proc.hasUpdatedFlag ? 'cold-start-post-update' : 'cold-start-unflagged' };
 }
 
-export function createCdpRelaunchController() {
+export function createCdpRelaunchController(deps = {}) {
   const ignoredUnflaggedHostPids = new Set();
   const exemptedHostPidByChannel = new Map();
   const knownNonHostPids = new Set();
   let isCdpRelaunching = false;
+  const runSpawnSync = deps.spawnSync || spawnSync;
+  const runSpawn = deps.spawn || spawn;
+  const killPid = deps.kill || ((pid, sig) => process.kill(pid, sig));
+  const checkPidAlive = deps.isPidAlive || isPidAlive;
+  const sleepMs = deps.sleepSync || sleepSync;
+  const guardFile = deps.guardFile || CDP_RELAUNCH_GUARD_FILE;
+  const targetPlatform = deps.platform || process.platform;
 
   function pruneStalePids() {
     for (const pid of Array.from(ignoredUnflaggedHostPids)) {
-      if (!isPidAlive(pid)) ignoredUnflaggedHostPids.delete(pid);
+      if (!checkPidAlive(pid)) ignoredUnflaggedHostPids.delete(pid);
     }
     for (const [ch, pid] of Array.from(exemptedHostPidByChannel.entries())) {
-      if (!isPidAlive(pid)) exemptedHostPidByChannel.delete(ch);
+      if (!checkPidAlive(pid)) exemptedHostPidByChannel.delete(ch);
     }
     for (const pid of Array.from(knownNonHostPids)) {
-      if (!isPidAlive(pid)) knownNonHostPids.delete(pid);
+      if (!checkPidAlive(pid)) knownNonHostPids.delete(pid);
     }
   }
 
   function probeRunningHostProcesses(channelMode = 'auto', endpoints = []) {
+    if (typeof deps.probeRunningHostProcesses === 'function') {
+      return deps.probeRunningHostProcesses(channelMode, endpoints);
+    }
     const allowStable = channelMode !== 'insiders';
     const allowInsiders = channelMode !== 'stable';
 
-    if (process.platform === 'darwin') {
-      const res = spawnSync('ps', ['-axo', 'pid=,etime=,command='], {
+    if (targetPlatform === 'darwin') {
+      const res = runSpawnSync('ps', ['-axww', '-o', 'pid=,etime=,command='], {
         encoding: 'utf8',
         timeout: 2500
       });
@@ -218,8 +232,8 @@ export function createCdpRelaunchController() {
         );
     }
 
-    if (process.platform === 'linux') {
-      const res = spawnSync('ps', ['-axo', 'pid=,etime=,command='], {
+    if (targetPlatform === 'linux') {
+      const res = runSpawnSync('ps', ['-axww', '-o', 'pid=,etime=,command='], {
         encoding: 'utf8',
         timeout: 2500
       });
@@ -297,7 +311,7 @@ export function createCdpRelaunchController() {
       const ep = (activeConfig.endpoints || []).find((e) => e.channel === proc.channel) || activeConfig.endpoints?.[0];
       const hasActivePort = Boolean(ep && readPortFromFile(ep.portFile));
       const hasActiveWal = !hasActivePort && hasActiveConversationWalWrite(ep, 15);
-      const guard = readJsonGuardSafe(CDP_RELAUNCH_GUARD_FILE);
+      const guard = readJsonGuardSafe(guardFile);
       const decision = evaluateColdStartDecision({
         proc,
         hasActivePort,
@@ -323,67 +337,118 @@ export function createCdpRelaunchController() {
 
       isCdpRelaunching = true;
       try {
-        ignoredUnflaggedHostPids.add(proc.pid);
+        const stopSinglePid = (pidToStop) => {
+          ignoredUnflaggedHostPids.add(pidToStop);
+          if (targetPlatform === 'win32') {
+            const stopPs = [
+              `$gp = Get-Process -Id ${pidToStop} -ErrorAction SilentlyContinue`,
+              `if ($gp) { [void]$gp.CloseMainWindow(); if (-not $gp.WaitForExit(1800)) { Stop-Process -Id ${pidToStop} -Force -ErrorAction SilentlyContinue } }`
+            ].join('; ');
+            runSpawnSync('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', stopPs], {
+              windowsHide: true,
+              stdio: 'ignore',
+              timeout: 4500
+            });
+          } else {
+            try {
+              killPid(pidToStop, 'SIGTERM');
+            } catch {}
+          }
+          for (let i = 0; i < 55; i++) {
+            if (!checkPidAlive(pidToStop)) break;
+            sleepMs(80);
+          }
+          if (checkPidAlive(pidToStop) && targetPlatform !== 'win32') {
+            try {
+              killPid(pidToStop, 'SIGKILL');
+            } catch {}
+            for (let i = 0; i < 15 && checkPidAlive(pidToStop); i++) {
+              sleepMs(60);
+            }
+          }
+        };
+
+        const launchWithCdpFlag = () => {
+          if (targetPlatform === 'darwin' && proc.appPath) {
+            runSpawnSync('/usr/bin/open', buildDarwinOpenCdpArgs(proc.appPath), {
+              stdio: 'ignore',
+              timeout: 5000
+            });
+          } else if (proc.exePath) {
+            const launchArgs = ['--remote-debugging-port=0'];
+            if (proc.wslDistroSwitch) launchArgs.push(proc.wslDistroSwitch);
+            const child = runSpawn(proc.exePath, launchArgs, {
+              detached: true,
+              stdio: 'ignore',
+              windowsHide: false
+            });
+            child?.unref?.();
+          }
+        };
+
+        const stoppedPids = [proc.pid];
+        stopSinglePid(proc.pid);
+        sleepMs(320);
+
+        // Sweep any unflagged straggler spawned concurrently by ShipIt / internal restarter during teardown.
+        const stragglersBeforeLaunch = probeRunningHostProcesses(proc.channel, activeConfig.endpoints || []).filter(
+          (p) => !p.hasCdpFlag && p.pid !== proc.pid && p.elapsedSec <= 8
+        );
+        for (const straggler of stragglersBeforeLaunch) {
+          stoppedPids.push(straggler.pid);
+          stopSinglePid(straggler.pid);
+        }
+        if (stragglersBeforeLaunch.length > 0) {
+          sleepMs(280);
+        }
+
+        launchWithCdpFlag();
+
+        // Verify the relaunched host actually carries --remote-debugging-port (or wrote DevToolsActivePort);
+        // if an updater helper raced in an unflagged process right after open, recover once immediately.
+        let verified = false;
+        let raceUnflagged = null;
+        for (let i = 0; i < 10; i++) {
+          sleepMs(250);
+          if (ep && readPortFromFile(ep.portFile)) {
+            verified = true;
+            break;
+          }
+          const currentProcs = probeRunningHostProcesses(proc.channel, activeConfig.endpoints || []);
+          if (currentProcs.some((p) => p.hasCdpFlag)) {
+            verified = true;
+            break;
+          }
+          const freshUnflagged = currentProcs.find(
+            (p) => !p.hasCdpFlag && !stoppedPids.includes(p.pid) && p.elapsedSec <= 6
+          );
+          if (freshUnflagged && i >= 2) {
+            raceUnflagged = freshUnflagged;
+            break;
+          }
+        }
+
+        if (!verified && raceUnflagged) {
+          stoppedPids.push(raceUnflagged.pid);
+          stopSinglePid(raceUnflagged.pid);
+          sleepMs(320);
+          launchWithCdpFlag();
+        }
+
         const handledPids = Array.isArray(guard.handledPids) ? guard.handledPids.map((n) => Number(n)).filter(Boolean) : [];
         const nextGuard = {
           lastRelaunchAtMs: Date.now(),
           lastChannel: proc.channel,
           lastOldPid: proc.pid,
           reason: decision.reason,
-          handledPids: Array.from(new Set([...handledPids.slice(-15), proc.pid]))
+          handledPids: Array.from(new Set([...handledPids.slice(-15), ...stoppedPids]))
         };
         try {
-          fs.writeFileSync(CDP_RELAUNCH_GUARD_FILE, `${JSON.stringify(nextGuard, null, 2)}\n`, 'utf8');
+          fs.writeFileSync(guardFile, `${JSON.stringify(nextGuard, null, 2)}\n`, 'utf8');
         } catch {}
 
-        if (process.platform === 'win32') {
-          const stopPs = [
-            `$gp = Get-Process -Id ${proc.pid} -ErrorAction SilentlyContinue`,
-            `if ($gp) { [void]$gp.CloseMainWindow(); if (-not $gp.WaitForExit(1800)) { Stop-Process -Id ${proc.pid} -Force -ErrorAction SilentlyContinue } }`
-          ].join('; ');
-          spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', stopPs], {
-            windowsHide: true,
-            stdio: 'ignore',
-            timeout: 4500
-          });
-        } else {
-          try {
-            process.kill(proc.pid, 'SIGTERM');
-          } catch {}
-        }
-
-        for (let i = 0; i < 55; i++) {
-          if (!isPidAlive(proc.pid)) break;
-          sleepSync(80);
-        }
-        if (isPidAlive(proc.pid) && process.platform !== 'win32') {
-          try {
-            process.kill(proc.pid, 'SIGKILL');
-          } catch {}
-          for (let i = 0; i < 15 && isPidAlive(proc.pid); i++) {
-            sleepSync(60);
-          }
-        }
-        sleepSync(180);
-
-        if (process.platform === 'darwin' && proc.appPath) {
-          spawnSync('/usr/bin/open', ['-a', proc.appPath, '--args', '--remote-debugging-port=0'], {
-            stdio: 'ignore',
-            timeout: 5000
-          });
-        } else if (proc.exePath) {
-          const launchArgs = ['--remote-debugging-port=0'];
-          if (proc.wslDistroSwitch) launchArgs.push(proc.wslDistroSwitch);
-          const child = spawn(proc.exePath, launchArgs, {
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: false
-          });
-          child.unref();
-        }
-
         console.log(
-          `[Daemon] Cold-start auto-relaunched Antigravity (${proc.channel}, old PID ${proc.pid}, age ${proc.elapsedSec}s) with --remote-debugging-port=0.`
+          `[Daemon] Cold-start auto-relaunched Antigravity (${proc.channel}, old PID ${stoppedPids.join(',')}, age ${proc.elapsedSec}s) with --remote-debugging-port=0.`
         );
         return true;
       } catch (err) {

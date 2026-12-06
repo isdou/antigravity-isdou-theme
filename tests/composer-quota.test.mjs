@@ -13,7 +13,7 @@ function loadComposerQuotaHelpers() {
   const head = src.slice(0, cut);
   const sandbox = {};
   vm.runInNewContext(
-    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, groupMagpieQuotaProviders, detectMagpieModelIntegration, selectVisibleQuotaChips, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel };`,
+    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, groupMagpieQuotaProviders, detectMagpieModelIntegration, selectVisibleQuotaChips, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel, pickLatestReduxQuotaSummary, hasDueQuotaReset };`,
     sandbox
   );
   return sandbox.__exports;
@@ -326,4 +326,83 @@ test('selectVisibleQuotaChips adapts from full unit strip to +N overflow preserv
     ['antigravity', 'grok']
   );
   assert.equal(tight.hidden.length, 2);
+});
+
+test('pickLatestReduxQuotaSummary selects the newest fulfilled query by fulfilledTimeStamp', () => {
+  const { pickLatestReduxQuotaSummary } = loadComposerQuotaHelpers();
+  const result = pickLatestReduxQuotaSummary({
+    older: {
+      status: 'fulfilled',
+      fulfilledTimeStamp: 1000,
+      data: {
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            buckets: [{ bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.82 }]
+          }
+        ]
+      }
+    },
+    pendingOne: {
+      status: 'pending',
+      fulfilledTimeStamp: 9999,
+      data: null
+    },
+    newest: {
+      status: 'fulfilled',
+      fulfilledTimeStamp: 2500,
+      data: {
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            buckets: [{ bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.64 }]
+          }
+        ]
+      }
+    }
+  });
+
+  assert.equal(result.fulfilledAt, 2500);
+  assert.equal(result.pools.length, 1);
+  assert.equal(result.pools[0].fiveHour.pct, 64);
+});
+
+test('hasDueQuotaReset detects expired reset timestamps only on non-full active buckets', () => {
+  const { hasDueQuotaReset } = loadComposerQuotaHelpers();
+
+  const futureOnly = [
+    {
+      fiveHour: { fraction: 0.4, resetSec: 2000, disabled: false },
+      weekly: { fraction: 0.8, resetSec: 5000, disabled: false },
+      extraBuckets: []
+    }
+  ];
+  assert.equal(hasDueQuotaReset(futureOnly, [], 1500), false);
+
+  const dueOfficial = [
+    {
+      fiveHour: { fraction: 0.0, resetSec: 1200, disabled: false },
+      weekly: { fraction: 0.8, resetSec: 5000, disabled: false },
+      extraBuckets: []
+    }
+  ];
+  assert.equal(hasDueQuotaReset(dueOfficial, [], 1500), true);
+
+  const fullAlready = [
+    {
+      fiveHour: { fraction: 1, resetSec: 1200, disabled: false },
+      weekly: null,
+      extraBuckets: []
+    }
+  ];
+  assert.equal(hasDueQuotaReset(fullAlready, [], 1500), false);
+
+  const dueMagpie = [
+    {
+      fiveHour: null,
+      weekly: { fraction: 0.25, resetSec: 1499, disabled: false },
+      extraBuckets: []
+    }
+  ];
+  assert.equal(hasDueQuotaReset([], dueMagpie, 1500), true);
 });

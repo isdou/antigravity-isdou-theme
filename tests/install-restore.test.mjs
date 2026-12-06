@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ensureArgvRemoteDebugging, restoreArgvRemoteDebugging } from '../core/installer/env.mjs';
 import { ensureCdpLaunchers, removeCdpLaunchers } from '../core/installer/cdp-launch.mjs';
+import { buildDarwinOpenCdpArgs, createCdpRelaunchController } from '../core/daemon/cdp-relaunch.mjs';
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-install-'));
@@ -59,4 +60,91 @@ test('Linux restores user launchers and retains later desktop edits and pre-exis
   fs.writeFileSync(file, legacy);
   removeCdpLaunchers();
   assert.equal(fs.readFileSync(file, 'utf8'), legacy);
+});
+
+test('darwin cold-start relaunch uses open -n -a, ps -axww, and recovers from ShipIt unflagged straggler race', t => {
+  const root = fixture(t);
+  const guardFile = path.join(root, 'relaunch-guard.json');
+  assert.deepEqual(
+    buildDarwinOpenCdpArgs('/Applications/Antigravity - Insiders.app'),
+    ['-n', '-a', '/Applications/Antigravity - Insiders.app', '--args', '--remote-debugging-port=0']
+  );
+
+  const killed = [];
+  const openCalls = [];
+  const psCalls = [];
+  const alive = new Set([88007]);
+  let phase = 'initial';
+
+  const ctrl = createCdpRelaunchController({
+    platform: 'darwin',
+    guardFile,
+    sleepSync: () => {},
+    isPidAlive: (pid) => alive.has(pid),
+    kill: (pid, sig) => {
+      killed.push([pid, sig]);
+      alive.delete(pid);
+      if (pid === 88007) {
+        // Simulate ShipIt / internal restarter spawning unflagged PID 88082 right after 88007 exits
+        alive.add(88082);
+        phase = 'shipit-raced';
+      }
+    },
+    spawnSync: (cmd, args) => {
+      if (cmd === 'ps') {
+        psCalls.push(args);
+        if (phase === 'initial') {
+          return {
+            status: 0,
+            stdout: '88007 00:01 /Applications/Antigravity - Insiders.app/Contents/MacOS/Antigravity - Insiders\n'
+          };
+        }
+        if (phase === 'shipit-raced') {
+          return {
+            status: 0,
+            stdout: '88082 00:01 /Applications/Antigravity - Insiders.app/Contents/MacOS/Antigravity - Insiders\n'
+          };
+        }
+        return {
+          status: 0,
+          stdout:
+            '88150 00:01 /Applications/Antigravity - Insiders.app/Contents/MacOS/Antigravity - Insiders --remote-debugging-port=0\n'
+        };
+      }
+      if (cmd === '/usr/bin/open') {
+        openCalls.push(args);
+        if (!alive.has(88082)) {
+          phase = 'flagged-running';
+          alive.add(88150);
+        }
+      }
+      return { status: 0, stdout: '' };
+    }
+  });
+
+  const relaunched = ctrl.maybeAutoRelaunchColdStartWithoutCdp({
+    activeConfig: {
+      enabled: true,
+      channel: 'auto',
+      modules: { cdpAutoRelaunch: true },
+      endpoints: [{ channel: 'insiders', portFile: path.join(root, 'DevToolsActivePort') }]
+    }
+  });
+
+  assert.equal(relaunched, true);
+  assert.deepEqual(psCalls[0], ['-axww', '-o', 'pid=,etime=,command=']);
+  assert.deepEqual(killed, [
+    [88007, 'SIGTERM'],
+    [88082, 'SIGTERM']
+  ]);
+  assert.equal(openCalls.length, 1);
+  assert.deepEqual(openCalls[0], [
+    '-n',
+    '-a',
+    '/Applications/Antigravity - Insiders.app',
+    '--args',
+    '--remote-debugging-port=0'
+  ]);
+  const savedGuard = JSON.parse(fs.readFileSync(guardFile, 'utf8'));
+  assert.deepEqual(savedGuard.handledPids, [88007, 88082]);
 });

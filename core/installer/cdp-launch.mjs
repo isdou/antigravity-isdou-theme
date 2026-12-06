@@ -63,7 +63,7 @@ export function readHostVersionAndProcesses(channel = 'auto') {
         : path.join(home, 'Applications', 'Antigravity (Codex Theme).app');
     launcherInstalled = fs.existsSync(path.join(launcherApp, 'Contents', 'MacOS', 'launcher'));
 
-    const ps = spawnSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8', timeout: 2500 });
+    const ps = spawnSync('ps', ['-axww', '-o', 'pid=,etime=,command='], { encoding: 'utf8', timeout: 2500 });
     if (ps.status === 0 && ps.stdout) {
       for (const line of String(ps.stdout).split(/\r?\n/)) {
         const m = line.trim().match(/^(\d+)\s+(\S+)\s+(.+)$/);
@@ -169,7 +169,7 @@ export function readHostVersionAndProcesses(channel = 'auto') {
         } catch {}
       }
     }
-    const ps = spawnSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8', timeout: 2500 });
+    const ps = spawnSync('ps', ['-axww', '-o', 'pid=,etime=,command='], { encoding: 'utf8', timeout: 2500 });
     if (ps.status === 0 && ps.stdout) {
       for (const line of String(ps.stdout).split(/\r?\n/)) {
         const m = line.trim().match(/^(\d+)\s+(\S+)\s+(.+)$/);
@@ -596,13 +596,20 @@ export async function relaunchAntigravityWithCdp({
   let launchTarget = procsToStop[0] || null;
   if (!launchTarget) {
     if (process.platform === 'darwin') {
-      const appPath =
+      const darwinCands =
         channel === 'insiders'
-          ? '/Applications/Antigravity - Insiders.app'
-          : ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')].find((p) =>
-              fs.existsSync(p)
-            ) || '/Applications/Antigravity.app';
-      launchTarget = { channel: channel === 'insiders' ? 'insiders' : 'stable', appPath, exePath: '' };
+          ? ['/Applications/Antigravity - Insiders.app', path.join(home, 'Applications/Antigravity - Insiders.app')]
+          : channel === 'stable'
+          ? ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')]
+          : [
+              '/Applications/Antigravity.app',
+              path.join(home, 'Applications/Antigravity.app'),
+              '/Applications/Antigravity - Insiders.app',
+              path.join(home, 'Applications/Antigravity - Insiders.app')
+            ];
+      const appPath = darwinCands.find((p) => fs.existsSync(p)) || darwinCands[0];
+      const resolvedCh = /Insiders/i.test(appPath) ? 'insiders' : 'stable';
+      launchTarget = { channel: resolvedCh, appPath, exePath: '' };
     } else if (process.platform === 'win32') {
       const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
       const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
@@ -612,17 +619,36 @@ export async function relaunchAntigravityWithCdp({
               path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe'),
               path.join(progFiles, 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
             ]
-          : [
+          : channel === 'stable'
+          ? [
               path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
               path.join(progFiles, 'Antigravity', 'Antigravity.exe')
+            ]
+          : [
+              path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
+              path.join(progFiles, 'Antigravity', 'Antigravity.exe'),
+              path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe'),
+              path.join(progFiles, 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
             ];
       const exePath = cands.find((p) => fs.existsSync(p)) || '';
-      launchTarget = { channel: channel === 'insiders' ? 'insiders' : 'stable', appPath: '', exePath };
+      const resolvedCh = /Insiders/i.test(exePath) || channel === 'insiders' ? 'insiders' : 'stable';
+      launchTarget = { channel: resolvedCh, appPath: '', exePath };
     } else {
-      const exePath = ['/usr/bin/antigravity', '/usr/local/bin/antigravity', '/opt/Antigravity/antigravity'].find((p) =>
-        fs.existsSync(p)
-      );
-      launchTarget = { channel: 'stable', appPath: '', exePath: exePath || 'antigravity' };
+      const linuxCands =
+        channel === 'insiders'
+          ? ['/usr/bin/antigravity-insiders', '/usr/local/bin/antigravity-insiders', '/opt/Antigravity - Insiders/antigravity-insiders']
+          : channel === 'stable'
+          ? ['/usr/bin/antigravity', '/usr/local/bin/antigravity', '/opt/Antigravity/antigravity']
+          : [
+              '/usr/bin/antigravity',
+              '/usr/local/bin/antigravity',
+              '/opt/Antigravity/antigravity',
+              '/usr/bin/antigravity-insiders',
+              '/usr/local/bin/antigravity-insiders'
+            ];
+      const exePath = linuxCands.find((p) => fs.existsSync(p)) || '';
+      const resolvedCh = /insiders/i.test(exePath) || channel === 'insiders' ? 'insiders' : 'stable';
+      launchTarget = { channel: resolvedCh, appPath: '', exePath: exePath || (resolvedCh === 'insiders' ? 'antigravity-insiders' : 'antigravity') };
     }
   }
 
@@ -652,11 +678,29 @@ export async function relaunchAntigravityWithCdp({
     }
   }
 
-  // Wait briefly for Electron SingletonLock release before launching with --remote-debugging-port=0
-  sleepSync(250);
+  // Wait briefly for Electron SingletonLock & macOS LaunchServices teardown, sweeping any straggler unflagged spawn
+  sleepSync(320);
+  const stragglers = readHostVersionAndProcesses(launchTarget.channel || channel).runningProcesses.filter(
+    (p) => !p.hasCdpFlag && p.elapsedSec <= 8
+  );
+  for (const s of stragglers) {
+    if (isPidAlive(s.pid)) {
+      try {
+        process.kill(s.pid, 'SIGTERM');
+      } catch {}
+      for (let i = 0; i < 25 && isPidAlive(s.pid); i++) sleepSync(80);
+    }
+    if (isPidAlive(s.pid) && process.platform !== 'win32') {
+      try {
+        process.kill(s.pid, 'SIGKILL');
+      } catch {}
+      for (let i = 0; i < 10 && isPidAlive(s.pid); i++) sleepSync(60);
+    }
+  }
+  if (stragglers.length > 0) sleepSync(250);
 
   if (process.platform === 'darwin' && launchTarget.appPath) {
-    spawnSync('/usr/bin/open', ['-a', launchTarget.appPath, '--args', '--remote-debugging-port=0'], {
+    spawnSync('/usr/bin/open', ['-n', '-a', launchTarget.appPath, '--args', '--remote-debugging-port=0'], {
       stdio: 'ignore',
       timeout: 5000
     });
