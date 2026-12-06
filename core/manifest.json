@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.13",
-  "programHash": "32ed542e8bb47b663588eec887155a255e8c033cbce169250c94a7f4346411ce",
+  "programHash": "2c41c6080e0ed8f01cac02ac4ed1c8ba121d2bfb93801269efe519b91034825a",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -110,16 +110,20 @@
       "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "8b4dbfde1c076d26c019c3368e1ef93e5c149b9e6668917bb2a70e566cd31c99",
-      "bytes": 8656
+      "sha256": "5327b6eff49ba1d2168c747293de0e1481e9110a764bb7a4e5fcd64ecd03d105",
+      "bytes": 8642
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
       "bytes": 1410
     },
     "installer/manifest.mjs": {
-      "sha256": "803178c1a71ef40639eba7b8f805c5407be223f0c9f16877f27d4932facf6c29",
-      "bytes": 8369
+      "sha256": "9d6bbab97b56a009780644aef87dd7bb29f0b5f7adb4be9c99f18ebc41149eab",
+      "bytes": 7985
+    },
+    "installer/plugins.mjs": {
+      "sha256": "0146a4d8ecb83fe1aeae7561352c0d0111c2d51bdf3c24be00ee0c2ececfae91",
+      "bytes": 9238
     },
     "installer/service.mjs": {
       "sha256": "39af71a4f46abc1a59bac26c899f1ccb1790d17cb0ddf380118cea7dceaa0346",
@@ -130,8 +134,8 @@
       "bytes": 20353
     },
     "installer/wsl.mjs": {
-      "sha256": "d882bc319afdd3fa3e30e040c86cf274c06b2ebf4eebe44f0eb931ead284bdd5",
-      "bytes": 23074
+      "sha256": "3f7aa7dc4c8956b861ca8de9d9ce129fa9bfc0ace0afdaf188a7f0f6ff4f02d0",
+      "bytes": 22586
     },
     "runtime/00-head.js": {
       "sha256": "8a6231cfc27d3fb5c91fe9e810bd30add10630d9ca6396e7fc5312ca6378106b",

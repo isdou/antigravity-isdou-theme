@@ -1,0 +1,18 @@
+{
+  "name": "asset-library",
+  "displayName": "UI 资产库",
+  "version": "1.0.0",
+  "description": "在对话中直接搜索、查看并调用 UI 资产库里的设计参考图、Logo、截图及 SVG/HTML/代码产物，支持一键复制到当前项目或将新产物收入资产库。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "列出我 UI 资产库里的全部图片和分组",
+    "调用资产库里最新的设计参考图，按这个视觉风格帮我改页面",
+    "把资产库里的 Logo 图片复制到当前项目的 public/images 目录"
+  ],
+  "author": {
+    "name": "isdou",
+    "url": "https://isdou.com"
+  },
+  "homepage": "https://github.com/isdou/antigravity-isdou-theme",
+  "repository": "https://github.com/isdou/antigravity-isdou-theme"
+}

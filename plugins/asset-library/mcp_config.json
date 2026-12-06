@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "asset-library": {
+      "command": "node",
+      "args": [
+        "--no-warnings=ExperimentalWarning",
+        "${PLUGIN_ROOT}/src/server.mjs"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

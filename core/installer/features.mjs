@@ -119,7 +119,7 @@ export const FEATURE_GROUPS = Object.freeze({
       '/core/runtime/56-project-board.js',
       '/core/styles/49-project-board.css',
       '/core/daemon/project-board.mjs',
-      '/plugins/project-board',
+      '/plugins',
       '/core/runtime/57-asset-library.js',
       '/core/runtime/57-ui-reviews.js',
       '/core/styles/47-asset-library.css',

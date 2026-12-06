@@ -3,6 +3,7 @@
  */
 import fs from 'node:fs';
 import os from 'node:os';
+import { copyBundledPlugins } from './plugins.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -386,18 +387,7 @@ function stagePackageTree(sourceRootDir, destDir, fsImpl = fs) {
       copyTreeFiltered(s, path.join(destDir, sub), fsImpl);
     }
   }
-  const srcPb = path.join(sourceRootDir, 'plugins', 'project-board');
-  if (fsImpl.existsSync(srcPb)) {
-    const destPb = path.join(destDir, 'plugins', 'project-board');
-    for (const entry of ['plugin.json', 'mcp_config.json', 'SPEC.md', 'assets', 'bin', 'dist', 'skills', 'src']) {
-      const s = path.join(srcPb, entry);
-      if (!fsImpl.existsSync(s)) continue;
-      const d = path.join(destPb, entry);
-      fsImpl.mkdirSync(path.dirname(d), { recursive: true });
-      if (fsImpl.statSync(s).isDirectory()) copyTreeFiltered(s, d, fsImpl);
-      else fsImpl.copyFileSync(s, d);
-    }
-  }
+  copyBundledPlugins(sourceRootDir, destDir, { fsImpl });
 }
 
 /**

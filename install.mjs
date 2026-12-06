@@ -39,6 +39,11 @@ import {
   uninstallSystemService
 } from './core/installer/service.mjs';
 import { maybeDelegateCliToWindowsHost } from './core/installer/wsl.mjs';
+import {
+  copyBundledPlugins,
+  mountPluginsToAntigravity,
+  unmountManagedPlugins
+} from './core/installer/plugins.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,7 +72,9 @@ const INSTALL_INTENT_FLAGS = [
   '--minimal',
   '--with-launcher',
   '--sync-user',
-  '--target-dir'
+  '--target-dir',
+  '--no-plugins',
+  '--force-plugins'
 ];
 const explicitSubcommand = args.find((a) => !a.startsWith('-'));
 const subcommand =
@@ -219,19 +226,7 @@ async function runInstall() {
     fs.rmSync(targetCore, { recursive: true, force: true });
     copyDirRecursive(srcCore, targetCore);
 
-    const srcPbPlugin = path.join(__dirname, 'plugins', 'project-board');
-    if (fs.existsSync(srcPbPlugin)) {
-      const targetPbPlugin = path.join(targetDir, 'plugins', 'project-board');
-      fs.rmSync(targetPbPlugin, { recursive: true, force: true });
-      for (const entry of ['plugin.json', 'mcp_config.json', 'SPEC.md', 'assets', 'bin', 'dist', 'skills', 'src']) {
-        const s = path.join(srcPbPlugin, entry);
-        const d = path.join(targetPbPlugin, entry);
-        if (!fs.existsSync(s)) continue;
-        fs.mkdirSync(path.dirname(d), { recursive: true });
-        if (fs.statSync(s).isDirectory()) copyDirRecursive(s, d);
-        else fs.copyFileSync(s, d);
-      }
-    }
+    copyBundledPlugins(__dirname, targetDir);
 
     if (minimalMode && featureSel.explicit) {
       for (const rel of getExcludedCoreRelPaths(featureSel.selected)) {
@@ -355,6 +350,19 @@ async function runInstall() {
 
   fs.writeFileSync(userConfigPath, JSON.stringify(currentCfg, null, 2) + '\n', 'utf8');
 
+  let themeVersion = '0.0.0';
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, 'package.json'), 'utf8'));
+    if (pkg?.version) themeVersion = String(pkg.version);
+  } catch {}
+  const pluginsStatus = mountPluginsToAntigravity({
+    sourceBaseDir: targetDir,
+    modulesConfig: currentCfg.modules,
+    themeVersion,
+    force: hasFlag('--force-plugins'),
+    disabled: hasFlag('--no-plugins')
+  });
+
   const argvStatus = ensureArgvRemoteDebugging(currentCfg.channel);
   const launcherInfo = ensureCdpLaunchers(currentCfg.channel, { withLauncher });
 
@@ -397,6 +405,7 @@ async function runInstall() {
         userSynced: syncUser,
         backupCreated,
         argvStatus,
+        pluginsStatus,
         serviceInfo,
         config: currentCfg,
         liveWindow: live
@@ -530,6 +539,7 @@ async function runUninstall() {
   uninstallSystemService(targetDir);
   removeCdpLaunchers();
   restoreArgvRemoteDebugging();
+  const pluginsCleanup = unmountManagedPlugins();
 
   if (fs.existsSync(userConfigPath) && fs.existsSync(realDaemon)) {
     try {
@@ -545,7 +555,7 @@ async function runUninstall() {
     } catch {}
   }
   console.log(
-    `[Uninstall] Stopped daemon, removed autostart services & CDP launchers, and restored original English UI. User config in ${path.join(targetDir, 'user')} is preserved.`
+    `[Uninstall] Stopped daemon, removed autostart services & CDP launchers, unmounted ${pluginsCleanup.removed.length} managed plugin(s)${pluginsCleanup.removed.length ? ` (${pluginsCleanup.removed.join(', ')})` : ''}, and restored original English UI. User config in ${path.join(targetDir, 'user')} is preserved.`
   );
 }
 
@@ -641,7 +651,7 @@ switch (subcommand) {
     antigravity-isdou-theme install --auto-update   (via Homebrew / global npm)
 
   Commands (node install.mjs <cmd> or antigravity-isdou-theme <cmd>):
-    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--auto-update | --no-auto-update]
+    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--auto-update | --no-auto-update]
     relaunch       [--channel auto|stable|insiders] [--force]
     doctor         [--channel auto|stable|insiders]
     update         [--check | --upgrade | --rollback] [--target-dir <dir>]
