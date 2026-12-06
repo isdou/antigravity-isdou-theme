@@ -210,12 +210,13 @@
       }
 
       function formatPillPreviewText(layout, cacheMode) {
-        const cacheLabel = cacheMode === 'step' ? 'Step 88.2%' : 'Cache 95.7%';
         if (layout === 'detailed') {
-          const fullCache = cacheMode === 'step' ? '单步缓存 88.2%' : '累计缓存 95.7%';
-          return `↑12.4k · ↓475 tok/s · 上下文 11% (44k) · ${fullCache}`;
+          const cacheLabel = cacheMode === 'step' ? '单步缓存' : '累计缓存';
+          const cacheRate = cacheMode === 'step' ? '88.2%' : '95.7%';
+          return `↑12.4k · ↓475 tok/s · 上下文 11% (44k) · ${cacheLabel} ${cacheRate}`;
         }
-        return `475 tok/s · Ctx 11% · ${cacheLabel}`;
+        const cacheRate = cacheMode === 'step' ? '88.2%' : '95.7%';
+        return `475 tok/s · Ctx 11% · Cache ${cacheRate}`;
       }
 
       function buildThemeCardMarkup(mode, activeMode) {

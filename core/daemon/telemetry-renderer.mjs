@@ -72,6 +72,7 @@ export function buildInlineTelemetryHtml({
   displayTps,
   ttft,
   lastCtx,
+  lastInTok,
   limitKStr,
   ctxClass,
   ctxPct,
@@ -83,17 +84,19 @@ export function buildInlineTelemetryHtml({
   if (telemetryLayout === 'detailed') {
     const inlineCtxHtml = compactedPending
       ? '<span class="ag-ctx-compacted">Ctx 已压缩</span>'
-      : `<span>Ctx ${fmtTok(lastCtx)}/${limitKStr} <span class="${ctxClass}">(${ctxPct}%)</span></span>`;
+      : `<span class="ag-live-metric-context">上下文 <b>${ctxPct}%</b> <span>(${fmtTok(lastCtx)})</span></span>`;
+    const cacheVal = telemetryCacheMode === 'step' ? lastCacheRate : sessionCacheRate;
+    const cacheLabel = telemetryCacheMode === 'step' ? '单步缓存' : '累计缓存';
     return (
       statusDotHtml +
       [
-        `<span>${Math.round(displayTps)} tok/s</span>`,
+        `<span class="ag-live-metric-up">↑${fmtTok(lastInTok)}</span>`,
         '<span class="ag-sep">·</span>',
-        `<span>TTFT ${Number(ttft || 0).toFixed(1)}s</span>`,
+        `<span class="ag-live-metric-speed">↓${Math.round(displayTps)} tok/s</span>`,
         '<span class="ag-sep">·</span>',
         inlineCtxHtml,
         '<span class="ag-sep">·</span>',
-        `<span>Out ${fmtTok(outTok)}</span>`
+        `<span class="ag-live-metric-cache"><span>${cacheLabel}</span> <b>${cacheVal}%</b></span>`
       ].join('')
     );
   }

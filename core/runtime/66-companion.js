@@ -401,11 +401,36 @@
         const wasHidden = layerEl.hidden;
         layerEl.hidden = false;
 
-        const minX = rect.left + 10;
-        const maxX = Math.max(minX, rect.right - ACTOR_W - 10);
-        const px = Math.round(minX + (maxX - minX) * clampCompanionRatio(xRatio));
-        const py = Math.round(rect.top - ACTOR_H + 3);
+        const viewportMinX = 8;
+        const viewportMaxX = Math.max(viewportMinX, window.innerWidth - ACTOR_W - 8);
+        const minX = Math.max(viewportMinX, rect.left + 10);
+        const maxX = Math.min(viewportMaxX, Math.max(minX, rect.right - ACTOR_W - 10));
+        let px = Math.round(minX + (maxX - minX) * clampCompanionRatio(xRatio));
+        let py = Math.round(rect.top - ACTOR_H + 3);
+        const metricsPill = document.getElementById('ag-live-metrics-pill');
+        const pillRect = metricsPill?.getBoundingClientRect();
+        const actorTop = py - 10;
+        const actorBottom = py + ACTOR_H;
+        const overlapsPill = pillRect?.width && pillRect?.height &&
+          actorTop < pillRect.bottom && actorBottom > pillRect.top &&
+          px < pillRect.right + 18 && px + ACTOR_W > pillRect.left - 18;
+        if (overlapsPill) {
+          const gap = 18;
+          const safeXs = [
+            Math.floor(pillRect.left - ACTOR_W - gap),
+            Math.ceil(pillRect.right + gap)
+          ].filter((x) => x >= minX && x <= maxX && x >= viewportMinX && x <= viewportMaxX);
+          if (!safeXs.length) {
+            actorEl.style.visibility = 'hidden';
+            return;
+          }
+          px = safeXs.reduce((best, x) => Math.abs(x - px) < Math.abs(best - px) ? x : best);
+          const span = maxX - minX;
+          if (span > 0) xRatio = clampCompanionRatio((px - minX) / span);
+          stopRoaming();
+        }
 
+        actorEl.style.visibility = '';
         actorEl.style.transform = `translate3d(${px}px, ${py}px, 0)`;
         if (wasHidden) syncSpriteLoop();
       }
@@ -431,7 +456,7 @@
           clearTimeout(roamScheduleTimer);
           roamScheduleTimer = 0;
         }
-        if (disposed || !roamingEnabled) return;
+        if (disposed || !roamingEnabled || document.getElementById('ag-live-metrics-pill')) return;
         const delay = 10000 + Math.floor(Math.random() * 9000);
         roamScheduleTimer = setTimeout(() => {
           roamScheduleTimer = 0;

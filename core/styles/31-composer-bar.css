@@ -83,21 +83,21 @@ html[data-ag-theme-mode="dark"] {
   gap: 3px !important;
 }
 
-/* 实时状态胶囊：与模块设置预览保持一致，主题颜色由上方变量跟随 */
+/* 实时状态胶囊：轻层次、清晰分组，颜色随主题切换 */
 .ag-live-metrics-pill {
   box-sizing: border-box !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex: 0 0 auto !important;
-  gap: 7px !important;
-  height: 26px !important;
-  min-height: 26px !important;
-  padding: 0 11px !important;
-  border: 1px solid var(--isdou-chip-border) !important;
+  gap: 8px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 12px !important;
+  border: 1px solid color-mix(in srgb, var(--isdou-chip-border) 82%, var(--isdou-fg-subtle)) !important;
   border-radius: 999px !important;
-  background: var(--isdou-chip-bg) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  background: color-mix(in srgb, var(--isdou-chip-bg) 96%, var(--isdou-fg-primary)) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.04) !important;
   color: var(--isdou-fg-primary) !important;
   font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
   font-variant-numeric: tabular-nums !important;
@@ -118,11 +118,38 @@ html[data-ag-theme-mode="dark"] {
 .ag-live-metrics-pill .ag-live-metrics-text {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 7px !important;
+  gap: 8px !important;
   color: inherit !important;
   font: inherit !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
+}
+
+.ag-live-metrics-pill .ag-sep {
+  color: var(--isdou-fg-subtle) !important;
+  opacity: 0.55 !important;
+  font-size: 10px !important;
+}
+
+.ag-live-metrics-pill .ag-live-metric-up {
+  color: #168b68 !important;
+  font-weight: 650 !important;
+}
+
+.ag-live-metrics-pill .ag-live-metric-speed {
+  color: var(--isdou-accent) !important;
+  font-weight: 600 !important;
+}
+
+.ag-live-metrics-pill .ag-live-metric-context,
+.ag-live-metrics-pill .ag-live-metric-cache > span {
+  color: var(--isdou-fg-subtle) !important;
+}
+
+.ag-live-metrics-pill .ag-live-metric-context b,
+.ag-live-metrics-pill .ag-live-metric-cache b {
+  color: var(--isdou-fg-primary) !important;
+  font-weight: 600 !important;
 }
 
 .ag-live-metrics-pill .ag-ctx-pending-dot {

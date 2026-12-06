@@ -458,6 +458,7 @@ export function createMetricsReader({ getDatabaseSync, getConfig }) {
         displayTps,
         ttft: last.ttft,
         lastCtx: last.ctx,
+        lastInTok: last.inTok,
         limitKStr,
         ctxClass,
         ctxPct,

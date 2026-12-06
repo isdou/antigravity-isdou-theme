@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.10",
-  "programHash": "887e9aa87e81301cd72e68bc864d31bb1f892545b7acf74c5b317a9f33d79d80",
+  "programHash": "4447fa3e9418600b602f1c0d32433ac8a8b31d631ef03d32994a69dac6636d14",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -78,12 +78,12 @@
       "bytes": 32946
     },
     "daemon/sqlite-metrics.mjs": {
-      "sha256": "360c2bc075b49164c8a1d19fd0105a783e350c7dff357d19b825e90b65b584b5",
-      "bytes": 22251
+      "sha256": "a168cf77e256e051fde5c369c3a31bba9d988e30f4edb6231596364ac88bbe7d",
+      "bytes": 22282
     },
     "daemon/telemetry-renderer.mjs": {
-      "sha256": "186e438512a681e2eccbbdbc15f771ce30f7602af6a27f5d56ee6dda1d636ef7",
-      "bytes": 19694
+      "sha256": "72a4aff0653ee98f5a61de3f252bab948bbb00db3cea34ee1d4b8eefa27bcca0",
+      "bytes": 19991
     },
     "daemon/trash.mjs": {
       "sha256": "3ce9ed3a3dcc9c4a25b9b7eded6648d61e873089ebb3c6747b6c75ba0d61063e",
@@ -162,8 +162,8 @@
       "bytes": 117013
     },
     "runtime/54-module-manager.js": {
-      "sha256": "541a39ddb29eb0c80a4252c5de4b8b59ac28e106bc89859d5457fa24c5d6ad28",
-      "bytes": 65810
+      "sha256": "f86d9700ba0a759c9350c8b62a63585ab505760aed3cd7c63ce8d1cd99b4a888",
+      "bytes": 65876
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -202,8 +202,8 @@
       "bytes": 65881
     },
     "runtime/66-companion.js": {
-      "sha256": "8f90ad4214cbf764b020aef1ce85096c5179f1da7f7035baff9d338779f59c49",
-      "bytes": 34817
+      "sha256": "4766e46a3602696a1898f31ba038b688c769b6623b94bf752c00752585fbd88e",
+      "bytes": 36121
     },
     "runtime/68-conversation-fork.js": {
       "sha256": "70a3e13360603797738c2276d3aad413cf1df6831780b9ca2a31e770d06330a4",
@@ -250,8 +250,8 @@
       "bytes": 13234
     },
     "styles/31-composer-bar.css": {
-      "sha256": "eb085c2a1ed6d12c2aa84820d644104d5e2f06a089b4c610235fac1a422ab226",
-      "bytes": 18908
+      "sha256": "6097213b1d8515853b26fc022064085d301cd8fc1f25279b99e7443ccbfaf1b6",
+      "bytes": 19703
     },
     "styles/32-prompt-suggestions.css": {
       "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",
