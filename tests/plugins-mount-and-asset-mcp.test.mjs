@@ -31,6 +31,7 @@ test('discoverBundledPlugins discovers project-board, worktree-cleaner and asset
   assert.ok(ids.includes('project-board'), 'should include project-board');
   assert.ok(ids.includes('worktree-cleaner'), 'should include worktree-cleaner');
   assert.ok(ids.includes('asset-library'), 'should include asset-library');
+  assert.ok(ids.includes('article-studio'), 'should include article-studio');
 });
 
 test('generic plugin mount, user-managed protection, module toggle and clean unmount', () => {
@@ -41,7 +42,8 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
 
     // 1. 打包复制到 theme targetDir/plugins
     const copied = copyBundledPlugins(REPO_ROOT, stagedTarget);
-    assert.deepEqual(copied, ['asset-library', 'project-board', 'worktree-cleaner']);
+    assert.deepEqual(copied, ['article-studio', 'asset-library', 'project-board', 'worktree-cleaner']);
+    assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'article-studio', 'scripts', 'article-studio-mcp.sh')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'project-board', 'scripts', 'project-board-mcp.sh')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'worktree-cleaner', 'scripts', 'WorktreeCleanerMCP')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'asset-library', 'src', 'server.mjs')));
@@ -59,7 +61,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
       pluginsDir,
       platform: 'darwin'
     });
-    assert.deepEqual(res1.mounted.sort(), ['asset-library', 'project-board']);
+    assert.deepEqual(res1.mounted.sort(), ['article-studio', 'asset-library', 'project-board']);
     assert.ok(res1.skipped.some((s) => s.id === 'worktree-cleaner' && s.reason === 'skipped_user_managed'));
     assert.ok(fs.existsSync(path.join(userWtcDir, 'custom-user-file.txt')), 'must not overwrite user-managed plugin');
     assert.ok(fs.existsSync(path.join(pluginsDir, 'asset-library', MANAGED_MARKER_FILE)));
@@ -72,7 +74,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
       pluginsDir: path.join(tmp, 'win-plugins'),
       platform: 'win32'
     });
-    assert.deepEqual(resWin.mounted.sort(), ['asset-library', 'project-board']);
+    assert.deepEqual(resWin.mounted.sort(), ['article-studio', 'asset-library', 'project-board']);
     assert.ok(resWin.skipped.some((s) => s.id === 'worktree-cleaner' && s.reason === 'skipped_platform'));
 
     // 5. 关闭 assetLibrary 模块后重新挂载，应自动移除托管的 asset-library
@@ -88,7 +90,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
 
     // 6. 卸载清理：仅移除托管插件（project-board），保留用户自装的 worktree-cleaner
     const cleanup = unmountManagedPlugins({ pluginsDir });
-    assert.deepEqual(cleanup.removed, ['project-board']);
+    assert.deepEqual(cleanup.removed.sort(), ['article-studio', 'project-board']);
     assert.ok(!fs.existsSync(path.join(pluginsDir, 'project-board')));
     assert.ok(fs.existsSync(path.join(userWtcDir, 'custom-user-file.txt')));
   } finally {

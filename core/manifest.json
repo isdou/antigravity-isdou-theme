@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.14",
-  "programHash": "68e64750e047c439b694db23abac7fcc129804748d20f908da767c6a641b495e",
+  "programHash": "fe47bc0ec2ebfdca93b753dc45bae3abff580caed38fce6133ccca6e69f79cbe",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -110,8 +110,8 @@
       "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "5327b6eff49ba1d2168c747293de0e1481e9110a764bb7a4e5fcd64ecd03d105",
-      "bytes": 8642
+      "sha256": "612d6cd04512b04a40d4a0c18e88fb675c9546eae78852dd7d75c4aa5ae68c07",
+      "bytes": 8659
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
@@ -122,8 +122,8 @@
       "bytes": 7985
     },
     "installer/plugins.mjs": {
-      "sha256": "22d7310e5436935ff9b73c349ebb41c66bdfa60e7bc725e3725655371b655724",
-      "bytes": 19584
+      "sha256": "cc9e4bf2a946c0bf6da27bb1f54e6e16893b1e496d767cfbeff42b7e283d9843",
+      "bytes": 19663
     },
     "installer/service.mjs": {
       "sha256": "39af71a4f46abc1a59bac26c899f1ccb1790d17cb0ddf380118cea7dceaa0346",
@@ -138,8 +138,8 @@
       "bytes": 22586
     },
     "runtime/00-head.js": {
-      "sha256": "8a6231cfc27d3fb5c91fe9e810bd30add10630d9ca6396e7fc5312ca6378106b",
-      "bytes": 19211
+      "sha256": "8591daf14095d14055bdfb5005f5aa6c4567c8ecc05d984bf5010de0ec931db8",
+      "bytes": 19275
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
@@ -166,8 +166,8 @@
       "bytes": 116632
     },
     "runtime/54-module-manager.js": {
-      "sha256": "05d21323effef0eefae8c1f5cef26ff9c77e06a13d385de52142bd7099d128ee",
-      "bytes": 62629
+      "sha256": "be3957a012c57168a37bdc8214e30b104db66c3aab0454222fb85559c5e18e3c",
+      "bytes": 62774
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -230,8 +230,8 @@
       "bytes": 2772
     },
     "shared.mjs": {
-      "sha256": "34f6a68fa97f194160f0513274c4d36503a412e02ccf338c193e0f5b7ba8dfdb",
-      "bytes": 12287
+      "sha256": "b8cd0af5d3113c5ed7585a6da3ea905770ecbdeeca3b2d365dff832d98ab5962",
+      "bytes": 12389
     },
     "styles/00-tokens.css": {
       "sha256": "9f4a8ef7736c362fe04cd9e73b1133aaacc4bf335557df510c35681d85b47c59",

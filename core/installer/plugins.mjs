@@ -53,6 +53,10 @@ export const PLUGIN_POLICIES = Object.freeze({
   'asset-library': {
     moduleKey: 'assetLibrary',
     platforms: null
+  },
+  'article-studio': {
+    moduleKey: 'articleStudio',
+    platforms: null
   }
 });
 
