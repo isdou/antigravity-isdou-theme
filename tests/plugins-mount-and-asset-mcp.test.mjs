@@ -6,9 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MANAGED_MARKER_FILE,
+  REMOTE_PLUGINS,
   discoverBundledPlugins,
   copyBundledPlugins,
   mountPluginsToAntigravity,
+  mountRemotePluginsToAntigravity,
   unmountManagedPlugins
 } from '../core/installer/plugins.mjs';
 import { createAssetLibraryMcpHandler } from '../plugins/asset-library/src/server.mjs';
@@ -164,6 +166,96 @@ test('asset-library MCP server supports save, fuzzy image lookup with image bloc
     });
     assert.equal(resRead.result.contents[0].mimeType, 'image/png');
     assert.equal(resRead.result.contents[0].blob, TINY_PNG.toString('base64'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects opt-out/platform/user-managed and cleans up on uninstall', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-remote-plugin-'));
+  try {
+    const pluginsDir = path.join(tmp, 'plugins');
+
+    // 1. win32 平台应跳过 macOS 专属的 colab-studio
+    const winRes = mountRemotePluginsToAntigravity({
+      pluginsDir,
+      platform: 'win32',
+      themeVersion: '1.0.0'
+    });
+    assert.deepEqual(winRes.mounted, []);
+    assert.ok(winRes.skipped.some((s) => s.id === 'colab-studio' && s.reason === 'skipped_platform'));
+
+    // 2. --no-colab-studio 应跳过
+    const optOutRes = mountRemotePluginsToAntigravity({
+      pluginsDir,
+      platform: 'darwin',
+      skipIds: ['colab-studio']
+    });
+    assert.ok(optOutRes.skipped.some((s) => s.id === 'colab-studio' && s.reason === 'skipped_opt_out'));
+
+    // 3. 用户独立安装的 colab-studio（无托管标记）应受保护不覆盖
+    const userDir = path.join(pluginsDir, 'colab-studio');
+    fs.mkdirSync(userDir, { recursive: true });
+    fs.writeFileSync(path.join(userDir, 'dev-marker.txt'), 'keep', 'utf8');
+    const protectRes = mountRemotePluginsToAntigravity({
+      pluginsDir,
+      platform: 'darwin'
+    });
+    assert.ok(protectRes.skipped.some((s) => s.id === 'colab-studio' && s.reason === 'skipped_user_managed'));
+    assert.ok(fs.existsSync(path.join(userDir, 'dev-marker.txt')));
+
+    // 4. 离线失败不应阻断主安装流程（返回 failed_nonfatal）
+    const cleanDir = path.join(tmp, 'clean-plugins');
+    const offlineRes = mountRemotePluginsToAntigravity({
+      pluginsDir: cleanDir,
+      platform: 'darwin',
+      spawnImpl: () => ({ status: 6, stderr: 'Could not resolve host' })
+    });
+    assert.equal(offlineRes.ok, true);
+    assert.equal(offlineRes.failed.length, 1);
+    assert.equal(offlineRes.failed[0].id, 'colab-studio');
+
+    // 5. 模拟正常下载与解压挂载，写入托管标记，卸载时可干净清理
+    const mockSpawn = (cmd, args) => {
+      if (cmd === 'curl') {
+        const outIdx = args.indexOf('-o');
+        fs.writeFileSync(args[outIdx + 1], 'fake-zip', 'utf8');
+        return { status: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === 'unzip') {
+        const dest = args[args.indexOf('-d') + 1];
+        const pkgRoot = path.join(dest, 'colab-studio');
+        fs.mkdirSync(path.join(pkgRoot, 'dist'), { recursive: true });
+        fs.mkdirSync(path.join(pkgRoot, 'scripts'), { recursive: true });
+        fs.writeFileSync(
+          path.join(pkgRoot, 'plugin.json'),
+          JSON.stringify({ name: 'colab-studio', version: '0.2.2' }),
+          'utf8'
+        );
+        fs.writeFileSync(path.join(pkgRoot, 'dist', 'server.mjs'), '// bundle', 'utf8');
+        fs.writeFileSync(path.join(pkgRoot, 'scripts', 'run-mcp.sh'), '#!/usr/bin/env bash\n', 'utf8');
+        return { status: 0, stdout: '', stderr: '' };
+      }
+      return { status: 0, stdout: '', stderr: '' };
+    };
+
+    assert.equal(
+      REMOTE_PLUGINS[0].downloadUrl,
+      'https://github.com/isdou/colab-studio/releases/latest/download/colab-studio-mac.zip'
+    );
+    const okRes = mountRemotePluginsToAntigravity({
+      pluginsDir: cleanDir,
+      platform: 'darwin',
+      themeVersion: '1.0.0',
+      spawnImpl: mockSpawn
+    });
+    assert.deepEqual(okRes.mounted, ['colab-studio']);
+    assert.ok(fs.existsSync(path.join(cleanDir, 'colab-studio', 'dist', 'server.mjs')));
+    assert.ok(fs.existsSync(path.join(cleanDir, 'colab-studio', MANAGED_MARKER_FILE)));
+
+    const cleanup = unmountManagedPlugins({ pluginsDir: cleanDir });
+    assert.deepEqual(cleanup.removed, ['colab-studio']);
+    assert.ok(!fs.existsSync(path.join(cleanDir, 'colab-studio')));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 export const MANAGED_MARKER_FILE = '.isdou-theme-managed.json';
 export const MANAGED_BY_ID = 'antigravity-isdou-theme';
@@ -53,6 +54,23 @@ export const PLUGIN_POLICIES = Object.freeze({
     platforms: null
   }
 });
+
+/**
+ * 远程按需拉取的外部独立插件（不随本开源仓库提交源码或构建产物）
+ * 安装主题时自动从其官方 Release 下载闭源分发包；支持 --no-colab-studio / --no-plugins 跳过
+ */
+export const REMOTE_PLUGINS = Object.freeze([
+  {
+    id: 'colab-studio',
+    name: 'colab-studio',
+    displayName: 'Colab Studio',
+    downloadUrl: 'https://github.com/isdou/colab-studio/releases/latest/download/colab-studio-mac.zip',
+    platforms: ['darwin'],
+    optOutFlag: '--no-colab-studio',
+    optOutEnv: 'ISDOU_NO_COLAB_STUDIO',
+    license: 'All Rights Reserved (closed-source free distribution from isdou/colab-studio)'
+  }
+]);
 
 const IGNORED_NAMES = new Set(['.DS_Store', 'node_modules', '.git']);
 
@@ -257,6 +275,192 @@ export function mountPluginsToAntigravity({
     mounted: results.filter((r) => ['mounted', 'updated', 'overwritten_forced'].includes(r.status)).map((r) => r.id),
     skipped: results.filter((r) => r.status.startsWith('skipped_')).map((r) => ({ id: r.id, reason: r.status })),
     removed: results.filter((r) => r.status === 'removed_disabled').map((r) => r.id),
+    results
+  };
+}
+
+/**
+ * 安装/更新远程独立闭源插件（如 Colab Studio）到 ~/.gemini/config/plugins/<id>
+ * - 网络失败仅记录 failed_nonfatal，绝不阻断主题主安装流程
+ * - 尊重用户独立安装的同名插件或开发软链（无托管标记默认跳过）
+ */
+export function mountRemotePluginsToAntigravity({
+  themeVersion = '0.0.0',
+  pluginsDir = resolveAntigravityPluginsDir(),
+  platform = process.platform,
+  force = false,
+  disabled = false,
+  skipIds = [],
+  env = process.env,
+  fsImpl = fs,
+  spawnImpl = spawnSync,
+  remotePlugins = REMOTE_PLUGINS
+} = {}) {
+  const skipSet = new Set(skipIds || []);
+  const results = [];
+
+  if (disabled) {
+    return {
+      ok: true,
+      pluginsDir,
+      disabled: true,
+      mounted: [],
+      skipped: remotePlugins.map((p) => ({ id: p.id, reason: 'disabled_by_flag' })),
+      failed: [],
+      results
+    };
+  }
+
+  fsImpl.mkdirSync(pluginsDir, { recursive: true });
+
+  for (const plugin of remotePlugins) {
+    const destDir = path.join(pluginsDir, plugin.id);
+    const exists = fsImpl.existsSync(destDir);
+    const marker = exists ? readManagedMarker(destDir, fsImpl) : null;
+
+    // 1. 显式跳过（--no-colab-studio 或环境变量）
+    if (skipSet.has(plugin.id) || (plugin.optOutEnv && String(env?.[plugin.optOutEnv] || '') === '1')) {
+      results.push({ id: plugin.id, status: 'skipped_opt_out' });
+      continue;
+    }
+
+    // 2. 平台兼容性检查（Colab Studio 仅支持 macOS）
+    if (Array.isArray(plugin.platforms) && !plugin.platforms.includes(platform)) {
+      results.push({ id: plugin.id, status: 'skipped_platform', platform, supported: plugin.platforms });
+      continue;
+    }
+
+    // 3. 保护用户独立安装的同名插件或本地开发软链
+    if (exists && !marker && !force) {
+      results.push({ id: plugin.id, status: 'skipped_user_managed', path: destDir });
+      continue;
+    }
+
+    const tmpDir = fsImpl.mkdtempSync(path.join(os.tmpdir(), `isdou-remote-${plugin.id}-`));
+    try {
+      const zipPath = path.join(tmpDir, `${plugin.id}.zip`);
+      const unpackDir = path.join(tmpDir, 'unpack');
+      fsImpl.mkdirSync(unpackDir, { recursive: true });
+
+      const dl = spawnImpl(
+        'curl',
+        ['-fsSL', '-L', '--max-time', '45', '-H', 'User-Agent: antigravity-isdou-theme-installer', plugin.downloadUrl, '-o', zipPath],
+        { encoding: 'utf8', env }
+      );
+      if (dl.error || dl.status !== 0 || !fsImpl.existsSync(zipPath)) {
+        results.push({
+          id: plugin.id,
+          status: 'failed_nonfatal',
+          stage: 'download',
+          error: (dl.stderr || dl.error?.message || `curl exit ${dl.status}`).trim()
+        });
+        continue;
+      }
+
+      let uz = spawnImpl('unzip', ['-qo', zipPath, '-d', unpackDir], { encoding: 'utf8', env });
+      if (uz.error || uz.status !== 0) {
+        uz = spawnImpl('ditto', ['-x', '-k', zipPath, unpackDir], { encoding: 'utf8', env });
+      }
+      if (uz.error || uz.status !== 0) {
+        results.push({
+          id: plugin.id,
+          status: 'failed_nonfatal',
+          stage: 'extract',
+          error: (uz.stderr || uz.error?.message || `extract exit ${uz.status}`).trim()
+        });
+        continue;
+      }
+
+      // 定位解压出的插件根目录（兼容顶层或 <id>/ 子目录）
+      let srcPluginDir = unpackDir;
+      if (!fsImpl.existsSync(path.join(srcPluginDir, 'plugin.json'))) {
+        const nested = path.join(unpackDir, plugin.id);
+        if (fsImpl.existsSync(path.join(nested, 'plugin.json'))) {
+          srcPluginDir = nested;
+        } else {
+          results.push({
+            id: plugin.id,
+            status: 'failed_nonfatal',
+            stage: 'validate',
+            error: 'archive missing plugin.json'
+          });
+          continue;
+        }
+      }
+
+      let meta = {};
+      try {
+        meta = JSON.parse(fsImpl.readFileSync(path.join(srcPluginDir, 'plugin.json'), 'utf8'));
+      } catch {}
+
+      copyPluginRuntime(srcPluginDir, destDir, fsImpl);
+      const runMcp = path.join(destDir, 'scripts', 'run-mcp.sh');
+      if (fsImpl.existsSync(runMcp) && typeof fsImpl.chmodSync === 'function') {
+        try {
+          fsImpl.chmodSync(runMcp, 0o755);
+        } catch {}
+      }
+
+      const markerData = {
+        managedBy: MANAGED_BY_ID,
+        source: 'remote-release',
+        downloadUrl: plugin.downloadUrl,
+        license: plugin.license,
+        pluginId: plugin.id,
+        pluginName: meta.name || plugin.name,
+        pluginVersion: meta.version || 'latest',
+        themeVersion,
+        mountedAt: new Date().toISOString()
+      };
+      fsImpl.writeFileSync(
+        path.join(destDir, MANAGED_MARKER_FILE),
+        JSON.stringify(markerData, null, 2) + '\n',
+        'utf8'
+      );
+
+      // 非阻断式检测 google-colab-cli（仅当尚未安装且本机已有 uv 时顺手补齐）
+      if (plugin.id === 'colab-studio') {
+        const homeDir = env?.HOME || os.homedir();
+        const cliEnv = {
+          ...env,
+          PATH: `/opt/homebrew/bin:/usr/local/bin:${path.join(homeDir, '.local', 'bin')}:${env?.PATH || ''}`
+        };
+        const hasColab = spawnImpl('bash', ['-lc', 'command -v colab >/dev/null 2>&1'], { env: cliEnv });
+        if (hasColab.status !== 0) {
+          spawnImpl('bash', ['-lc', 'command -v uv >/dev/null 2>&1 && uv tool install google-colab-cli >/dev/null 2>&1 || true'], {
+            env: cliEnv,
+            timeout: 60000
+          });
+        }
+      }
+
+      results.push({
+        id: plugin.id,
+        name: meta.name || plugin.name,
+        version: meta.version || 'latest',
+        status: marker ? 'updated' : exists ? 'overwritten_forced' : 'mounted',
+        path: destDir
+      });
+    } catch (err) {
+      results.push({
+        id: plugin.id,
+        status: 'failed_nonfatal',
+        error: err instanceof Error ? err.message : String(err)
+      });
+    } finally {
+      try {
+        fsImpl.rmSync(tmpDir, { recursive: true, force: true });
+      } catch {}
+    }
+  }
+
+  return {
+    ok: true,
+    pluginsDir,
+    disabled: false,
+    mounted: results.filter((r) => ['mounted', 'updated', 'overwritten_forced'].includes(r.status)).map((r) => r.id),
+    skipped: results.filter((r) => r.status.startsWith('skipped_')).map((r) => ({ id: r.id, reason: r.status })),
+    failed: results.filter((r) => r.status === 'failed_nonfatal').map((r) => ({ id: r.id, error: r.error })),
     results
   };
 }

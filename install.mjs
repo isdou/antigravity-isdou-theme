@@ -42,6 +42,7 @@ import { maybeDelegateCliToWindowsHost } from './core/installer/wsl.mjs';
 import {
   copyBundledPlugins,
   mountPluginsToAntigravity,
+  mountRemotePluginsToAntigravity,
   unmountManagedPlugins
 } from './core/installer/plugins.mjs';
 
@@ -74,7 +75,8 @@ const INSTALL_INTENT_FLAGS = [
   '--sync-user',
   '--target-dir',
   '--no-plugins',
-  '--force-plugins'
+  '--force-plugins',
+  '--no-colab-studio'
 ];
 const explicitSubcommand = args.find((a) => !a.startsWith('-'));
 const subcommand =
@@ -362,6 +364,13 @@ async function runInstall() {
     force: hasFlag('--force-plugins'),
     disabled: hasFlag('--no-plugins')
   });
+  const remotePluginsStatus = mountRemotePluginsToAntigravity({
+    themeVersion,
+    force: hasFlag('--force-plugins'),
+    disabled: hasFlag('--no-plugins'),
+    skipIds: hasFlag('--no-colab-studio') ? ['colab-studio'] : []
+  });
+  pluginsStatus.remotePlugins = remotePluginsStatus;
 
   const argvStatus = ensureArgvRemoteDebugging(currentCfg.channel);
   const launcherInfo = ensureCdpLaunchers(currentCfg.channel, { withLauncher });
@@ -651,7 +660,7 @@ switch (subcommand) {
     antigravity-isdou-theme install --auto-update   (via Homebrew / global npm)
 
   Commands (node install.mjs <cmd> or antigravity-isdou-theme <cmd>):
-    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--auto-update | --no-auto-update]
+    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--no-colab-studio] [--auto-update | --no-auto-update]
     relaunch       [--channel auto|stable|insiders] [--force]
     doctor         [--channel auto|stable|insiders]
     update         [--check | --upgrade | --rollback] [--target-dir <dir>]
