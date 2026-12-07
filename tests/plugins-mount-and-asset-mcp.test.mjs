@@ -215,10 +215,11 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
     assert.equal(offlineRes.failed.length, 1);
     assert.equal(offlineRes.failed[0].id, 'colab-studio');
 
-    // 5. 模拟正常下载与解压挂载，写入托管标记，卸载时可干净清理
-    const mockSpawn = (cmd, args) => {
+    // 5. 模拟 npm 拉取不可用时自动回退到 GitHub Release ZIP，并写入托管标记
+    const mockFallbackSpawn = (cmd, args) => {
       if (cmd === 'curl') {
         const outIdx = args.indexOf('-o');
+        if (outIdx === -1) return { status: 22, stdout: '', stderr: 'npm temporarily unavailable' };
         fs.writeFileSync(args[outIdx + 1], 'fake-zip', 'utf8');
         return { status: 0, stdout: '', stderr: '' };
       }
@@ -229,7 +230,7 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
         fs.mkdirSync(path.join(pkgRoot, 'scripts'), { recursive: true });
         fs.writeFileSync(
           path.join(pkgRoot, 'plugin.json'),
-          JSON.stringify({ name: 'colab-studio', version: '0.2.2' }),
+          JSON.stringify({ name: 'colab-studio', version: '0.3.0' }),
           'utf8'
         );
         fs.writeFileSync(path.join(pkgRoot, 'dist', 'server.mjs'), '// bundle', 'utf8');
@@ -239,6 +240,7 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
       return { status: 0, stdout: '', stderr: '' };
     };
 
+    assert.equal(REMOTE_PLUGINS[0].npmPackage, 'colab-studio');
     assert.equal(
       REMOTE_PLUGINS[0].downloadUrl,
       'https://github.com/isdou/colab-studio/releases/latest/download/colab-studio-mac.zip'
@@ -247,11 +249,55 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
       pluginsDir: cleanDir,
       platform: 'darwin',
       themeVersion: '1.0.0',
-      spawnImpl: mockSpawn
+      spawnImpl: mockFallbackSpawn
     });
     assert.deepEqual(okRes.mounted, ['colab-studio']);
     assert.ok(fs.existsSync(path.join(cleanDir, 'colab-studio', 'dist', 'server.mjs')));
     assert.ok(fs.existsSync(path.join(cleanDir, 'colab-studio', MANAGED_MARKER_FILE)));
+
+    // 6. 模拟 npm 优先路径命中（tarball 解压挂载）
+    const npmDir = path.join(tmp, 'npm-plugins');
+    const mockNpmSpawn = (cmd, args) => {
+      if (cmd === 'curl') {
+        const outIdx = args.indexOf('-o');
+        if (outIdx === -1) {
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              version: '0.3.0',
+              dist: { tarball: 'https://registry.npmjs.org/colab-studio/-/colab-studio-0.3.0.tgz' }
+            }),
+            stderr: ''
+          };
+        }
+        fs.writeFileSync(args[outIdx + 1], 'fake-tgz', 'utf8');
+        return { status: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === 'tar') {
+        const dest = args[args.indexOf('-C') + 1];
+        const pkgRoot = path.join(dest, 'package');
+        fs.mkdirSync(path.join(pkgRoot, 'dist'), { recursive: true });
+        fs.mkdirSync(path.join(pkgRoot, 'scripts'), { recursive: true });
+        fs.writeFileSync(
+          path.join(pkgRoot, 'plugin.json'),
+          JSON.stringify({ name: 'colab-studio', version: '0.3.0' }),
+          'utf8'
+        );
+        fs.writeFileSync(path.join(pkgRoot, 'dist', 'server.mjs'), '// npm bundle', 'utf8');
+        fs.writeFileSync(path.join(pkgRoot, 'scripts', 'run-mcp.sh'), '#!/usr/bin/env bash\n', 'utf8');
+        return { status: 0, stdout: '', stderr: '' };
+      }
+      return { status: 0, stdout: '', stderr: '' };
+    };
+    const npmRes = mountRemotePluginsToAntigravity({
+      pluginsDir: npmDir,
+      platform: 'darwin',
+      themeVersion: '1.0.0',
+      spawnImpl: mockNpmSpawn
+    });
+    assert.deepEqual(npmRes.mounted, ['colab-studio']);
+    const npmMarker = JSON.parse(fs.readFileSync(path.join(npmDir, 'colab-studio', MANAGED_MARKER_FILE), 'utf8'));
+    assert.ok(npmMarker.source.startsWith('npm:'));
 
     const cleanup = unmountManagedPlugins({ pluginsDir: cleanDir });
     assert.deepEqual(cleanup.removed, ['colab-studio']);

@@ -7,6 +7,7 @@
  * - 尊重用户独立安装的同名插件（无托管标记默认跳过，不静默覆盖）
  * - 卸载主题时仅清理带托管标记的插件目录，绝不触碰用户其他插件或手改 config.json
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -64,6 +65,8 @@ export const REMOTE_PLUGINS = Object.freeze([
     id: 'colab-studio',
     name: 'colab-studio',
     displayName: 'Colab Studio',
+    npmPackage: 'colab-studio',
+    npmRegistries: ['https://registry.npmjs.org', 'https://registry.npmmirror.com'],
     downloadUrl: 'https://github.com/isdou/colab-studio/releases/latest/download/colab-studio-mac.zip',
     platforms: ['darwin'],
     optOutFlag: '--no-colab-studio',
@@ -338,45 +341,114 @@ export function mountRemotePluginsToAntigravity({
 
     const tmpDir = fsImpl.mkdtempSync(path.join(os.tmpdir(), `isdou-remote-${plugin.id}-`));
     try {
-      const zipPath = path.join(tmpDir, `${plugin.id}.zip`);
       const unpackDir = path.join(tmpDir, 'unpack');
       fsImpl.mkdirSync(unpackDir, { recursive: true });
 
-      const dl = spawnImpl(
-        'curl',
-        ['-fsSL', '-L', '--max-time', '45', '-H', 'User-Agent: antigravity-isdou-theme-installer', plugin.downloadUrl, '-o', zipPath],
-        { encoding: 'utf8', env }
-      );
-      if (dl.error || dl.status !== 0 || !fsImpl.existsSync(zipPath)) {
-        results.push({
-          id: plugin.id,
-          status: 'failed_nonfatal',
-          stage: 'download',
-          error: (dl.stderr || dl.error?.message || `curl exit ${dl.status}`).trim()
-        });
-        continue;
+      let srcPluginDir = null;
+      let resolvedSource = 'github-release';
+      let lastErr = '';
+
+      // 优先从 npm 拉取（国内更稳更快），支持多镜像容灾 + SHA-1 完整性校验
+      if (plugin.npmPackage) {
+        const registries = Array.isArray(plugin.npmRegistries) && plugin.npmRegistries.length > 0
+          ? plugin.npmRegistries
+          : ['https://registry.npmjs.org'];
+        for (const reg of registries) {
+          const metaRes = spawnImpl(
+            'curl',
+            ['-fsSL', '--max-time', '12', '-H', 'Accept: application/json', `${reg}/${plugin.npmPackage}/latest`],
+            { encoding: 'utf8', env }
+          );
+          if (metaRes.error || metaRes.status !== 0 || !metaRes.stdout) {
+            lastErr = (metaRes.stderr || metaRes.error?.message || `npm meta exit ${metaRes.status}`).trim();
+            continue;
+          }
+          let npmMeta = null;
+          try {
+            npmMeta = JSON.parse(metaRes.stdout);
+          } catch {
+            lastErr = 'invalid npm registry json';
+            continue;
+          }
+          const tarballUrl = npmMeta?.dist?.tarball;
+          const expectedShasum = npmMeta?.dist?.shasum;
+          if (!tarballUrl) {
+            lastErr = 'missing npm tarball url';
+            continue;
+          }
+
+          const tgzPath = path.join(tmpDir, `${plugin.id}.tgz`);
+          const dlTgz = spawnImpl(
+            'curl',
+            ['-fsSL', '-L', '--max-time', '45', '-H', 'User-Agent: antigravity-isdou-theme-installer', tarballUrl, '-o', tgzPath],
+            { encoding: 'utf8', env }
+          );
+          if (dlTgz.error || dlTgz.status !== 0 || !fsImpl.existsSync(tgzPath)) {
+            lastErr = (dlTgz.stderr || dlTgz.error?.message || `tarball download exit ${dlTgz.status}`).trim();
+            continue;
+          }
+
+          if (expectedShasum) {
+            const actualSha1 = crypto.createHash('sha1').update(fsImpl.readFileSync(tgzPath)).digest('hex').toLowerCase();
+            if (actualSha1 !== String(expectedShasum).toLowerCase()) {
+              lastErr = 'npm tarball shasum mismatch';
+              continue;
+            }
+          }
+
+          const npmUnpack = path.join(tmpDir, 'npm-unpack');
+          fsImpl.mkdirSync(npmUnpack, { recursive: true });
+          const untar = spawnImpl('tar', ['-xzf', tgzPath, '-C', npmUnpack], { encoding: 'utf8', env });
+          if (untar.error || untar.status !== 0) {
+            lastErr = (untar.stderr || untar.error?.message || `tar exit ${untar.status}`).trim();
+            continue;
+          }
+          const pkgCandidate = path.join(npmUnpack, 'package');
+          if (fsImpl.existsSync(path.join(pkgCandidate, 'plugin.json'))) {
+            srcPluginDir = pkgCandidate;
+            resolvedSource = `npm:${reg}`;
+            break;
+          }
+          lastErr = 'npm package missing plugin.json';
+        }
       }
 
-      let uz = spawnImpl('unzip', ['-qo', zipPath, '-d', unpackDir], { encoding: 'utf8', env });
-      if (uz.error || uz.status !== 0) {
-        uz = spawnImpl('ditto', ['-x', '-k', zipPath, unpackDir], { encoding: 'utf8', env });
-      }
-      if (uz.error || uz.status !== 0) {
-        results.push({
-          id: plugin.id,
-          status: 'failed_nonfatal',
-          stage: 'extract',
-          error: (uz.stderr || uz.error?.message || `extract exit ${uz.status}`).trim()
-        });
-        continue;
-      }
+      // 若 npm 拉取不可用，自动回退至 GitHub Release ZIP
+      if (!srcPluginDir) {
+        const zipPath = path.join(tmpDir, `${plugin.id}.zip`);
+        const dl = spawnImpl(
+          'curl',
+          ['-fsSL', '-L', '--max-time', '45', '-H', 'User-Agent: antigravity-isdou-theme-installer', plugin.downloadUrl, '-o', zipPath],
+          { encoding: 'utf8', env }
+        );
+        if (dl.error || dl.status !== 0 || !fsImpl.existsSync(zipPath)) {
+          results.push({
+            id: plugin.id,
+            status: 'failed_nonfatal',
+            stage: 'download',
+            error: (dl.stderr || dl.error?.message || lastErr || `curl exit ${dl.status}`).trim()
+          });
+          continue;
+        }
 
-      // 定位解压出的插件根目录（兼容顶层或 <id>/ 子目录）
-      let srcPluginDir = unpackDir;
-      if (!fsImpl.existsSync(path.join(srcPluginDir, 'plugin.json'))) {
-        const nested = path.join(unpackDir, plugin.id);
-        if (fsImpl.existsSync(path.join(nested, 'plugin.json'))) {
-          srcPluginDir = nested;
+        let uz = spawnImpl('unzip', ['-qo', zipPath, '-d', unpackDir], { encoding: 'utf8', env });
+        if (uz.error || uz.status !== 0) {
+          uz = spawnImpl('ditto', ['-x', '-k', zipPath, unpackDir], { encoding: 'utf8', env });
+        }
+        if (uz.error || uz.status !== 0) {
+          results.push({
+            id: plugin.id,
+            status: 'failed_nonfatal',
+            stage: 'extract',
+            error: (uz.stderr || uz.error?.message || `extract exit ${uz.status}`).trim()
+          });
+          continue;
+        }
+
+        if (fsImpl.existsSync(path.join(unpackDir, 'plugin.json'))) {
+          srcPluginDir = unpackDir;
+        } else if (fsImpl.existsSync(path.join(unpackDir, plugin.id, 'plugin.json'))) {
+          srcPluginDir = path.join(unpackDir, plugin.id);
         } else {
           results.push({
             id: plugin.id,
@@ -403,7 +475,8 @@ export function mountRemotePluginsToAntigravity({
 
       const markerData = {
         managedBy: MANAGED_BY_ID,
-        source: 'remote-release',
+        source: resolvedSource,
+        npmPackage: plugin.npmPackage || null,
         downloadUrl: plugin.downloadUrl,
         license: plugin.license,
         pluginId: plugin.id,
