@@ -53,16 +53,13 @@ export const PLUGIN_POLICIES = Object.freeze({
   'asset-library': {
     moduleKey: 'assetLibrary',
     platforms: null
-  },
-  'article-studio': {
-    moduleKey: 'articleStudio',
-    platforms: null
   }
 });
 
 /**
- * 远程按需拉取的外部独立插件（不随本开源仓库提交源码或构建产物）
- * 安装主题时自动从其官方 Release 下载闭源分发包；支持 --no-colab-studio / --no-plugins 跳过
+ * 远程按需拉取的外部独立插件（单一事实源，不随本主题仓库重复维护源码或构建产物）
+ * 安装主题时优先从 npm（含国内镜像）拉取，不可用时自动回退官方 Release ZIP；
+ * 支持 --no-colab-studio / --no-article-studio / --no-plugins 跳过
  */
 export const REMOTE_PLUGINS = Object.freeze([
   {
@@ -76,6 +73,19 @@ export const REMOTE_PLUGINS = Object.freeze([
     optOutFlag: '--no-colab-studio',
     optOutEnv: 'ISDOU_NO_COLAB_STUDIO',
     license: 'All Rights Reserved (closed-source free distribution from isdou/colab-studio)'
+  },
+  {
+    id: 'article-studio',
+    name: 'article-studio',
+    displayName: 'Article Studio',
+    moduleKey: 'articleStudio',
+    npmPackage: 'article-studio',
+    npmRegistries: ['https://registry.npmjs.org', 'https://registry.npmmirror.com'],
+    downloadUrl: 'https://github.com/isdou/article-studio/releases/latest/download/article-studio.zip',
+    platforms: null,
+    optOutFlag: '--no-article-studio',
+    optOutEnv: 'ISDOU_NO_ARTICLE_STUDIO',
+    license: 'MIT (standalone plugin from isdou/article-studio)'
   }
 ]);
 
@@ -293,6 +303,7 @@ export function mountPluginsToAntigravity({
  */
 export function mountRemotePluginsToAntigravity({
   themeVersion = '0.0.0',
+  modulesConfig = {},
   pluginsDir = resolveAntigravityPluginsDir(),
   platform = process.platform,
   force = false,
@@ -325,13 +336,24 @@ export function mountRemotePluginsToAntigravity({
     const exists = fsImpl.existsSync(destDir);
     const marker = exists ? readManagedMarker(destDir, fsImpl) : null;
 
-    // 1. 显式跳过（--no-colab-studio 或环境变量）
+    // 1. 显式跳过（--no-<plugin> 或环境变量）
     if (skipSet.has(plugin.id) || (plugin.optOutEnv && String(env?.[plugin.optOutEnv] || '') === '1')) {
       results.push({ id: plugin.id, status: 'skipped_opt_out' });
       continue;
     }
 
-    // 2. 平台兼容性检查（Colab Studio 仅支持 macOS）
+    // 1.5 按主题模块开关决定是否启用
+    if (plugin.moduleKey && modulesConfig?.[plugin.moduleKey] === false) {
+      if (exists && marker) {
+        fsImpl.rmSync(destDir, { recursive: true, force: true });
+        results.push({ id: plugin.id, status: 'removed_disabled' });
+      } else {
+        results.push({ id: plugin.id, status: 'skipped_disabled' });
+      }
+      continue;
+    }
+
+    // 2. 平台兼容性检查
     if (Array.isArray(plugin.platforms) && !plugin.platforms.includes(platform)) {
       results.push({ id: plugin.id, status: 'skipped_platform', platform, supported: plugin.platforms });
       continue;
@@ -470,10 +492,14 @@ export function mountRemotePluginsToAntigravity({
       } catch {}
 
       copyPluginRuntime(srcPluginDir, destDir, fsImpl);
-      const runMcp = path.join(destDir, 'scripts', 'run-mcp.sh');
-      if (fsImpl.existsSync(runMcp) && typeof fsImpl.chmodSync === 'function') {
+      const scriptsDir = path.join(destDir, 'scripts');
+      if (fsImpl.existsSync(scriptsDir) && typeof fsImpl.chmodSync === 'function') {
         try {
-          fsImpl.chmodSync(runMcp, 0o755);
+          for (const f of fsImpl.readdirSync(scriptsDir)) {
+            if (f.endsWith('.sh')) {
+              fsImpl.chmodSync(path.join(scriptsDir, f), 0o755);
+            }
+          }
         } catch {}
       }
 

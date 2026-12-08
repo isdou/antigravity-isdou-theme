@@ -364,11 +364,15 @@ async function runInstall() {
     force: hasFlag('--force-plugins'),
     disabled: hasFlag('--no-plugins')
   });
+  const remoteSkipIds = [];
+  if (hasFlag('--no-colab-studio')) remoteSkipIds.push('colab-studio');
+  if (hasFlag('--no-article-studio')) remoteSkipIds.push('article-studio');
   const remotePluginsStatus = mountRemotePluginsToAntigravity({
     themeVersion,
+    modulesConfig: currentCfg.modules,
     force: hasFlag('--force-plugins'),
     disabled: hasFlag('--no-plugins'),
-    skipIds: hasFlag('--no-colab-studio') ? ['colab-studio'] : []
+    skipIds: remoteSkipIds
   });
   pluginsStatus.remotePlugins = remotePluginsStatus;
 

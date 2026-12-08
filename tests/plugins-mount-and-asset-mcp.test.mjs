@@ -31,7 +31,7 @@ test('discoverBundledPlugins discovers project-board, worktree-cleaner and asset
   assert.ok(ids.includes('project-board'), 'should include project-board');
   assert.ok(ids.includes('worktree-cleaner'), 'should include worktree-cleaner');
   assert.ok(ids.includes('asset-library'), 'should include asset-library');
-  assert.ok(ids.includes('article-studio'), 'should include article-studio');
+  assert.ok(!ids.includes('article-studio'), 'article-studio is distributed via REMOTE_PLUGINS single source of truth');
 });
 
 test('generic plugin mount, user-managed protection, module toggle and clean unmount', () => {
@@ -42,8 +42,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
 
     // 1. 打包复制到 theme targetDir/plugins
     const copied = copyBundledPlugins(REPO_ROOT, stagedTarget);
-    assert.deepEqual(copied, ['article-studio', 'asset-library', 'project-board', 'worktree-cleaner']);
-    assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'article-studio', 'scripts', 'article-studio-mcp.sh')));
+    assert.deepEqual(copied, ['asset-library', 'project-board', 'worktree-cleaner']);
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'project-board', 'scripts', 'project-board-mcp.sh')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'worktree-cleaner', 'scripts', 'WorktreeCleanerMCP')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'asset-library', 'src', 'server.mjs')));
@@ -61,7 +60,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
       pluginsDir,
       platform: 'darwin'
     });
-    assert.deepEqual(res1.mounted.sort(), ['article-studio', 'asset-library', 'project-board']);
+    assert.deepEqual(res1.mounted.sort(), ['asset-library', 'project-board']);
     assert.ok(res1.skipped.some((s) => s.id === 'worktree-cleaner' && s.reason === 'skipped_user_managed'));
     assert.ok(fs.existsSync(path.join(userWtcDir, 'custom-user-file.txt')), 'must not overwrite user-managed plugin');
     assert.ok(fs.existsSync(path.join(pluginsDir, 'asset-library', MANAGED_MARKER_FILE)));
@@ -74,7 +73,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
       pluginsDir: path.join(tmp, 'win-plugins'),
       platform: 'win32'
     });
-    assert.deepEqual(resWin.mounted.sort(), ['article-studio', 'asset-library', 'project-board']);
+    assert.deepEqual(resWin.mounted.sort(), ['asset-library', 'project-board']);
     assert.ok(resWin.skipped.some((s) => s.id === 'worktree-cleaner' && s.reason === 'skipped_platform'));
 
     // 5. 关闭 assetLibrary 模块后重新挂载，应自动移除托管的 asset-library
@@ -90,7 +89,7 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
 
     // 6. 卸载清理：仅移除托管插件（project-board），保留用户自装的 worktree-cleaner
     const cleanup = unmountManagedPlugins({ pluginsDir });
-    assert.deepEqual(cleanup.removed.sort(), ['article-studio', 'project-board']);
+    assert.deepEqual(cleanup.removed.sort(), ['project-board']);
     assert.ok(!fs.existsSync(path.join(pluginsDir, 'project-board')));
     assert.ok(fs.existsSync(path.join(userWtcDir, 'custom-user-file.txt')));
   } finally {
@@ -173,38 +172,47 @@ test('asset-library MCP server supports save, fuzzy image lookup with image bloc
   }
 });
 
-test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects opt-out/platform/user-managed and cleans up on uninstall', () => {
+test('mountRemotePluginsToAntigravity fetches colab-studio and article-studio, respects opt-out/module/platform/user-managed and cleans up on uninstall', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-remote-plugin-'));
   try {
     const pluginsDir = path.join(tmp, 'plugins');
 
-    // 1. win32 平台应跳过 macOS 专属的 colab-studio
+    // 1. win32 平台应跳过 macOS 专属的 colab-studio；跳过 article-studio 测试时隔离验证
     const winRes = mountRemotePluginsToAntigravity({
       pluginsDir,
       platform: 'win32',
-      themeVersion: '1.0.0'
+      themeVersion: '1.0.0',
+      skipIds: ['article-studio']
     });
     assert.deepEqual(winRes.mounted, []);
     assert.ok(winRes.skipped.some((s) => s.id === 'colab-studio' && s.reason === 'skipped_platform'));
+    assert.ok(winRes.skipped.some((s) => s.id === 'article-studio' && s.reason === 'skipped_opt_out'));
 
-    // 2. --no-colab-studio 应跳过
+    // 2. --no-colab-studio 与关闭 articleStudio 模块均应跳过
     const optOutRes = mountRemotePluginsToAntigravity({
       pluginsDir,
       platform: 'darwin',
+      modulesConfig: { articleStudio: false },
       skipIds: ['colab-studio']
     });
     assert.ok(optOutRes.skipped.some((s) => s.id === 'colab-studio' && s.reason === 'skipped_opt_out'));
+    assert.ok(optOutRes.skipped.some((s) => s.id === 'article-studio' && s.reason === 'skipped_disabled'));
 
-    // 3. 用户独立安装的 colab-studio（无托管标记）应受保护不覆盖
+    // 3. 用户独立安装的 colab-studio 与 article-studio（无托管标记）应受保护不覆盖
     const userDir = path.join(pluginsDir, 'colab-studio');
+    const userAsDir = path.join(pluginsDir, 'article-studio');
     fs.mkdirSync(userDir, { recursive: true });
+    fs.mkdirSync(userAsDir, { recursive: true });
     fs.writeFileSync(path.join(userDir, 'dev-marker.txt'), 'keep', 'utf8');
+    fs.writeFileSync(path.join(userAsDir, 'standalone.txt'), 'keep', 'utf8');
     const protectRes = mountRemotePluginsToAntigravity({
       pluginsDir,
       platform: 'darwin'
     });
     assert.ok(protectRes.skipped.some((s) => s.id === 'colab-studio' && s.reason === 'skipped_user_managed'));
+    assert.ok(protectRes.skipped.some((s) => s.id === 'article-studio' && s.reason === 'skipped_user_managed'));
     assert.ok(fs.existsSync(path.join(userDir, 'dev-marker.txt')));
+    assert.ok(fs.existsSync(path.join(userAsDir, 'standalone.txt')));
 
     // 4. 离线失败不应阻断主安装流程（返回 failed_nonfatal）
     const cleanDir = path.join(tmp, 'clean-plugins');
@@ -214,8 +222,8 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
       spawnImpl: () => ({ status: 6, stderr: 'Could not resolve host' })
     });
     assert.equal(offlineRes.ok, true);
-    assert.equal(offlineRes.failed.length, 1);
-    assert.equal(offlineRes.failed[0].id, 'colab-studio');
+    assert.equal(offlineRes.failed.length, 2);
+    assert.deepEqual(offlineRes.failed.map((f) => f.id).sort(), ['article-studio', 'colab-studio']);
 
     // 5. 模拟 npm 拉取不可用时自动回退到 GitHub Release ZIP，并写入托管标记
     const mockFallbackSpawn = (cmd, args) => {
@@ -226,17 +234,19 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
         return { status: 0, stdout: '', stderr: '' };
       }
       if (cmd === 'unzip') {
+        const zipArg = args[1] || '';
         const dest = args[args.indexOf('-d') + 1];
-        const pkgRoot = path.join(dest, 'colab-studio');
+        const isArticle = zipArg.includes('article-studio');
+        const pkgRoot = isArticle ? dest : path.join(dest, 'colab-studio');
         fs.mkdirSync(path.join(pkgRoot, 'dist'), { recursive: true });
         fs.mkdirSync(path.join(pkgRoot, 'scripts'), { recursive: true });
         fs.writeFileSync(
           path.join(pkgRoot, 'plugin.json'),
-          JSON.stringify({ name: 'colab-studio', version: '0.3.0' }),
+          JSON.stringify({ name: isArticle ? 'article-studio' : 'colab-studio', version: isArticle ? '2.1.0' : '0.3.0' }),
           'utf8'
         );
-        fs.writeFileSync(path.join(pkgRoot, 'dist', 'server.mjs'), '// bundle', 'utf8');
-        fs.writeFileSync(path.join(pkgRoot, 'scripts', 'run-mcp.sh'), '#!/usr/bin/env bash\n', 'utf8');
+        fs.writeFileSync(path.join(pkgRoot, 'dist', isArticle ? 'app.html' : 'server.mjs'), '// bundle', 'utf8');
+        fs.writeFileSync(path.join(pkgRoot, 'scripts', isArticle ? 'article-studio-mcp.sh' : 'run-mcp.sh'), '#!/usr/bin/env bash\n', 'utf8');
         return { status: 0, stdout: '', stderr: '' };
       }
       return { status: 0, stdout: '', stderr: '' };
@@ -247,15 +257,22 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
       REMOTE_PLUGINS[0].downloadUrl,
       'https://github.com/isdou/colab-studio/releases/latest/download/colab-studio-mac.zip'
     );
+    assert.equal(REMOTE_PLUGINS[1].npmPackage, 'article-studio');
+    assert.equal(
+      REMOTE_PLUGINS[1].downloadUrl,
+      'https://github.com/isdou/article-studio/releases/latest/download/article-studio.zip'
+    );
     const okRes = mountRemotePluginsToAntigravity({
       pluginsDir: cleanDir,
       platform: 'darwin',
       themeVersion: '1.0.0',
       spawnImpl: mockFallbackSpawn
     });
-    assert.deepEqual(okRes.mounted, ['colab-studio']);
+    assert.deepEqual(okRes.mounted.sort(), ['article-studio', 'colab-studio']);
     assert.ok(fs.existsSync(path.join(cleanDir, 'colab-studio', 'dist', 'server.mjs')));
+    assert.ok(fs.existsSync(path.join(cleanDir, 'article-studio', 'dist', 'app.html')));
     assert.ok(fs.existsSync(path.join(cleanDir, 'colab-studio', MANAGED_MARKER_FILE)));
+    assert.ok(fs.existsSync(path.join(cleanDir, 'article-studio', MANAGED_MARKER_FILE)));
 
     // 6. 模拟 npm 优先路径命中（tarball 解压挂载）
     const npmDir = path.join(tmp, 'npm-plugins');
@@ -263,11 +280,15 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
       if (cmd === 'curl') {
         const outIdx = args.indexOf('-o');
         if (outIdx === -1) {
+          const url = args[args.length - 1] || '';
+          const isArticle = url.includes('/article-studio/');
+          const pkg = isArticle ? 'article-studio' : 'colab-studio';
+          const ver = isArticle ? '2.1.0' : '0.3.0';
           return {
             status: 0,
             stdout: JSON.stringify({
-              version: '0.3.0',
-              dist: { tarball: 'https://registry.npmjs.org/colab-studio/-/colab-studio-0.3.0.tgz' }
+              version: ver,
+              dist: { tarball: `https://registry.npmjs.org/${pkg}/-/${pkg}-${ver}.tgz` }
             }),
             stderr: ''
           };
@@ -276,17 +297,19 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
         return { status: 0, stdout: '', stderr: '' };
       }
       if (cmd === 'tar') {
+        const tgzArg = args[1] || '';
+        const isArticle = tgzArg.includes('article-studio');
         const dest = args[args.indexOf('-C') + 1];
         const pkgRoot = path.join(dest, 'package');
         fs.mkdirSync(path.join(pkgRoot, 'dist'), { recursive: true });
         fs.mkdirSync(path.join(pkgRoot, 'scripts'), { recursive: true });
         fs.writeFileSync(
           path.join(pkgRoot, 'plugin.json'),
-          JSON.stringify({ name: 'colab-studio', version: '0.3.0' }),
+          JSON.stringify({ name: isArticle ? 'article-studio' : 'colab-studio', version: isArticle ? '2.1.0' : '0.3.0' }),
           'utf8'
         );
-        fs.writeFileSync(path.join(pkgRoot, 'dist', 'server.mjs'), '// npm bundle', 'utf8');
-        fs.writeFileSync(path.join(pkgRoot, 'scripts', 'run-mcp.sh'), '#!/usr/bin/env bash\n', 'utf8');
+        fs.writeFileSync(path.join(pkgRoot, 'dist', isArticle ? 'app.html' : 'server.mjs'), '// npm bundle', 'utf8');
+        fs.writeFileSync(path.join(pkgRoot, 'scripts', isArticle ? 'article-studio-mcp.sh' : 'run-mcp.sh'), '#!/usr/bin/env bash\n', 'utf8');
         return { status: 0, stdout: '', stderr: '' };
       }
       return { status: 0, stdout: '', stderr: '' };
@@ -297,13 +320,14 @@ test('mountRemotePluginsToAntigravity fetches colab-studio on darwin, respects o
       themeVersion: '1.0.0',
       spawnImpl: mockNpmSpawn
     });
-    assert.deepEqual(npmRes.mounted, ['colab-studio']);
-    const npmMarker = JSON.parse(fs.readFileSync(path.join(npmDir, 'colab-studio', MANAGED_MARKER_FILE), 'utf8'));
+    assert.deepEqual(npmRes.mounted.sort(), ['article-studio', 'colab-studio']);
+    const npmMarker = JSON.parse(fs.readFileSync(path.join(npmDir, 'article-studio', MANAGED_MARKER_FILE), 'utf8'));
     assert.ok(npmMarker.source.startsWith('npm:'));
 
     const cleanup = unmountManagedPlugins({ pluginsDir: cleanDir });
-    assert.deepEqual(cleanup.removed, ['colab-studio']);
+    assert.deepEqual(cleanup.removed.sort(), ['article-studio', 'colab-studio']);
     assert.ok(!fs.existsSync(path.join(cleanDir, 'colab-studio')));
+    assert.ok(!fs.existsSync(path.join(cleanDir, 'article-studio')));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
