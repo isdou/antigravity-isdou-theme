@@ -13,7 +13,7 @@ function loadComposerQuotaHelpers() {
   const head = src.slice(0, cut);
   const sandbox = {};
   vm.runInNewContext(
-    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, groupMagpieQuotaProviders, detectMagpieModelIntegration, selectVisibleQuotaChips, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel, pickLatestReduxQuotaSummary, hasDueQuotaReset };`,
+    `${head}\nthis.__exports = { parseQuotaSummaryGroups, parseMagpieQuotaResponse, groupMagpieQuotaProviders, detectMagpieModelIntegration, selectVisibleQuotaChips, findPoolForSelectedModel, resolveDualWindowQuota, normalizeQuotaPctLabel, pickLatestReduxQuotaSummary, invokeQuotaSummaryClient, hasDueQuotaReset };`,
     sandbox
   );
   return sandbox.__exports;
@@ -405,4 +405,92 @@ test('hasDueQuotaReset detects expired reset timestamps only on non-full active 
     }
   ];
   assert.equal(hasDueQuotaReset([], dueMagpie, 1500), true);
+});
+
+test('pickLatestReduxQuotaSummary prefers matching WSL/remote scope entry when preferredScope is provided', () => {
+  const { pickLatestReduxQuotaSummary } = loadComposerQuotaHelpers();
+  const queries = {
+    all: {
+      status: 'fulfilled',
+      fulfilledTimeStamp: 5000,
+      data: {
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            buckets: [{ bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.9 }]
+          }
+        ]
+      }
+    },
+    'scope:wsl-ubuntu': {
+      status: 'fulfilled',
+      fulfilledTimeStamp: 4200,
+      data: {
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            buckets: [{ bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.45 }]
+          }
+        ]
+      }
+    }
+  };
+
+  const scoped = pickLatestReduxQuotaSummary(queries, 'wsl-ubuntu');
+  assert.equal(scoped.fulfilledAt, 4200);
+  assert.equal(scoped.pools[0].fiveHour.pct, 45);
+
+  const fallbackAll = pickLatestReduxQuotaSummary(queries, 'unknown-scope');
+  assert.equal(fallbackAll.fulfilledAt, 5000);
+  assert.equal(fallbackAll.pools[0].fiveHour.pct, 90);
+});
+
+test('invokeQuotaSummaryClient supports Antigravity 2.39.0 cloudCodeService boolean signature, scope fallback, and legacy lsClient fallback', async () => {
+  const { invokeQuotaSummaryClient } = loadComposerQuotaHelpers();
+
+  const calls = [];
+  const sampleResp = {
+    response: {
+      groups: [
+        {
+          displayName: 'Claude and GPT models',
+          buckets: [{ bucketId: '3p-5h', window: '5h', remainingFraction: 0.77 }]
+        }
+      ]
+    }
+  };
+
+  const resp239 = await invokeQuotaSummaryClient(
+    {
+      cloudCodeService: {
+        retrieveUserQuotaSummary: async (force, scope) => {
+          calls.push(['ccs', force, scope]);
+          if (scope === 'wsl-empty') return { response: { groups: [] } };
+          return sampleResp;
+        }
+      }
+    },
+    { forceRefresh: true, scope: 'wsl-empty' }
+  );
+  assert.equal(resp239, sampleResp);
+  assert.deepEqual(calls, [
+    ['ccs', true, 'wsl-empty'],
+    ['ccs', true, undefined]
+  ]);
+
+  const legacyCalls = [];
+  const respLegacy = await invokeQuotaSummaryClient(
+    {
+      client: {
+        retrieveUserQuotaSummary: async (req) => {
+          legacyCalls.push(req);
+          if (req && req.forceRefresh) throw new Error('legacy strict schema');
+          return sampleResp;
+        }
+      }
+    },
+    { forceRefresh: true }
+  );
+  assert.equal(respLegacy, sampleResp);
+  assert.deepEqual(JSON.parse(JSON.stringify(legacyCalls)), [{ forceRefresh: true }, {}]);
 });

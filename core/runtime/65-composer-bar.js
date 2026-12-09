@@ -525,12 +525,24 @@
     };
   }
 
-  function pickLatestReduxQuotaSummary(queries) {
+  function pickLatestReduxQuotaSummary(queries, preferredScope) {
     if (!queries || typeof queries !== 'object') return { pools: [], fulfilledAt: 0 };
-    const candidates = Object.values(queries)
-      .filter((entry) => entry && entry.status === 'fulfilled' && Array.isArray(entry.data?.groups) && entry.data.groups.length > 0)
-      .sort((a, b) => (Number(b.fulfilledTimeStamp) || 0) - (Number(a.fulfilledTimeStamp) || 0));
-    for (const entry of candidates) {
+    const isFulfilledWithGroups = (entry) =>
+      Boolean(entry && entry.status === 'fulfilled' && Array.isArray(entry.data?.groups) && entry.data.groups.length > 0);
+
+    const scopeStr = typeof preferredScope === 'string' && preferredScope.trim() ? preferredScope.trim() : '';
+    const allEntries = Object.entries(queries)
+      .filter(([, entry]) => isFulfilledWithGroups(entry))
+      .sort(([, a], [, b]) => (Number(b.fulfilledTimeStamp) || 0) - (Number(a.fulfilledTimeStamp) || 0));
+
+    const ordered = scopeStr
+      ? [
+          ...allEntries.filter(([key, entry]) => key === `scope:${scopeStr}` || entry?.originalArgs?.scope === scopeStr),
+          ...allEntries.filter(([key, entry]) => key !== `scope:${scopeStr}` && entry?.originalArgs?.scope !== scopeStr)
+        ]
+      : allEntries;
+
+    for (const [, entry] of ordered) {
       const parsed = parseQuotaSummaryGroups(entry.data);
       if (parsed.length > 0) {
         return {
@@ -540,6 +552,39 @@
       }
     }
     return { pools: [], fulfilledAt: 0 };
+  }
+
+  async function invokeQuotaSummaryClient(handles, { forceRefresh = false, scope } = {}) {
+    const force = Boolean(forceRefresh);
+    const scopeArg = typeof scope === 'string' && scope.trim() ? scope.trim() : undefined;
+    const ccs = handles?.cloudCodeService;
+    if (ccs && typeof ccs.retrieveUserQuotaSummary === 'function') {
+      try {
+        if (scopeArg !== undefined) {
+          try {
+            const scopedResp = await ccs.retrieveUserQuotaSummary(force, scopeArg);
+            if (parseQuotaSummaryGroups(scopedResp).length > 0) return scopedResp;
+          } catch {}
+        }
+        return await ccs.retrieveUserQuotaSummary(force);
+      } catch (err) {
+        if (!handles?.client || typeof handles.client.retrieveUserQuotaSummary !== 'function') {
+          throw err;
+        }
+      }
+    }
+    const client = handles?.client;
+    if (client && typeof client.retrieveUserQuotaSummary === 'function') {
+      if (force) {
+        try {
+          return await client.retrieveUserQuotaSummary({ forceRefresh: true });
+        } catch {
+          return await client.retrieveUserQuotaSummary({});
+        }
+      }
+      return await client.retrieveUserQuotaSummary({});
+    }
+    return null;
   }
 
   function hasDueQuotaReset(pools = [], magpieGroups = [], nowSec = Math.floor(Date.now() / 1000)) {
@@ -648,6 +693,7 @@
       let view = 'quota';
       let frame = 0;
       let lastSnapshot = '';
+      let cachedCloudCodeService = null;
       let cachedQuotaClient = null;
       let cachedReduxStore = null;
       let cachedAuthService = null;
@@ -882,18 +928,51 @@
           a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
       }
 
-      function getActiveMetricsStats(footer) {
+      function readFooterQuotaScope(footer) {
+        const btn = footer?.querySelector?.('[data-testid="model-selector-trigger"]');
+        if (!btn) return undefined;
+        try {
+          const fk = Object.keys(btn).find(
+            (k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')
+          );
+          let cur = fk ? btn[fk] : null;
+          let passedController = false;
+          for (let i = 0; i < 28 && cur; i++, cur = cur.return) {
+            const p = cur.memoizedProps;
+            if (
+              p &&
+              p.selectedModel &&
+              Array.isArray(p.modelOptions) &&
+              typeof p.setSelectedModel === 'function'
+            ) {
+              passedController = true;
+              continue;
+            }
+            if (passedController && cur.tag === 10 && p && 'value' in p) {
+              if (p.value === undefined) return undefined;
+              if (typeof p.value === 'string' && p.value.trim()) return p.value.trim();
+            }
+          }
+        } catch {}
+        return undefined;
+      }
+
+      function getActiveMetricsPayload(footer) {
         const sideContent = footer?.closest?.('[data-testid="side-question-tab-content"]');
         if (sideContent) {
           const conv = sideContent.querySelector('[data-testid="side-question-tab-conversation"][data-cascade-id]');
           const sideCid = conv ? conv.getAttribute('data-cascade-id') : '';
           const sidePayload = sideCid && window.__ag_metrics_by_cid ? window.__ag_metrics_by_cid[sideCid] : null;
-          if (sidePayload && sidePayload.hasData && sidePayload.stats) return sidePayload.stats;
+          if (sidePayload && sidePayload.hasData && sidePayload.stats) return sidePayload;
           return null;
         }
         const m = window.__ag_last_metrics;
         if (!m || !m.hasData || !m.stats) return null;
-        return m.stats;
+        return m;
+      }
+
+      function getActiveMetricsStats(footer) {
+        return getActiveMetricsPayload(footer)?.stats || null;
       }
 
       function buildRingSvg(pct, tone) {
@@ -932,15 +1011,19 @@
       }
 
       function resolveQuotaContextHandles(footer = null) {
-        if (
-          cachedQuotaClient &&
-          typeof cachedQuotaClient.retrieveUserQuotaSummary === 'function' &&
-          cachedReduxStore &&
-          cachedAuthService
-        ) {
-          return { client: cachedQuotaClient, store: cachedReduxStore, authService: cachedAuthService };
+        const hasQuotaTransport =
+          (cachedCloudCodeService && typeof cachedCloudCodeService.retrieveUserQuotaSummary === 'function') ||
+          (cachedQuotaClient && typeof cachedQuotaClient.retrieveUserQuotaSummary === 'function');
+        if (hasQuotaTransport && cachedReduxStore && cachedAuthService) {
+          return {
+            cloudCodeService: cachedCloudCodeService,
+            client: cachedQuotaClient,
+            store: cachedReduxStore,
+            authService: cachedAuthService
+          };
         }
         const anchors = [
+          footer?.querySelector?.('[data-testid="model-selector-trigger"]'),
           footer,
           footer?.closest?.('.surface-composer'),
           document.querySelector('.surface-composer'),
@@ -959,13 +1042,29 @@
             while (dep) {
               const mv = dep.memoizedValue;
               if (mv && typeof mv === 'object') {
+                if (!cachedCloudCodeService) {
+                  if (typeof mv.core?.cloudCodeService?.retrieveUserQuotaSummary === 'function') {
+                    cachedCloudCodeService = mv.core.cloudCodeService;
+                  } else if (
+                    typeof mv.retrieveUserQuotaSummary === 'function' &&
+                    (typeof mv.getUserAccountSettings === 'function' || typeof mv.loadCodeAssist === 'function')
+                  ) {
+                    cachedCloudCodeService = mv;
+                  }
+                }
                 if (!cachedQuotaClient) {
-                  if (typeof mv.retrieveUserQuotaSummary === 'function') {
+                  if (
+                    typeof mv.retrieveUserQuotaSummary === 'function' &&
+                    mv !== cachedCloudCodeService &&
+                    typeof mv.getUserAccountSettings !== 'function'
+                  ) {
                     cachedQuotaClient = mv;
                   } else if (typeof mv._lsClient?.retrieveUserQuotaSummary === 'function') {
                     cachedQuotaClient = mv._lsClient;
                   } else if (typeof mv.core?.lsClient?.retrieveUserQuotaSummary === 'function') {
                     cachedQuotaClient = mv.core.lsClient;
+                  } else if (typeof mv.core?.authService?._lsClient?.retrieveUserQuotaSummary === 'function') {
+                    cachedQuotaClient = mv.core.authService._lsClient;
                   }
                 }
                 if (!cachedReduxStore && mv.store && typeof mv.store.getState === 'function') {
@@ -981,31 +1080,44 @@
               }
               dep = dep.next;
             }
-            if (cachedQuotaClient && cachedReduxStore && cachedAuthService) break;
+            if ((cachedCloudCodeService || cachedQuotaClient) && cachedReduxStore && cachedAuthService) break;
           }
-          if (cachedQuotaClient && cachedReduxStore && cachedAuthService) break;
+          if ((cachedCloudCodeService || cachedQuotaClient) && cachedReduxStore && cachedAuthService) break;
         }
-        return { client: cachedQuotaClient, store: cachedReduxStore, authService: cachedAuthService };
+        return {
+          cloudCodeService: cachedCloudCodeService,
+          client: cachedQuotaClient,
+          store: cachedReduxStore,
+          authService: cachedAuthService
+        };
       }
 
       function readReduxSummaryPools(footer = null) {
         const { store } = resolveQuotaContextHandles(footer);
         const queries = store?.getState?.()?.modelQuotaApi?.queries;
-        return pickLatestReduxQuotaSummary(queries);
+        return pickLatestReduxQuotaSummary(queries, readFooterQuotaScope(footer));
       }
 
       function refreshUserStatusSilently(footer = null) {
-        const { authService } = resolveQuotaContextHandles(footer);
-        if (!authService || typeof authService.refreshUserStatus !== 'function') {
+        const targetFooter =
+          footer ||
+          anchor?.closest?.('.agy-composer-footer, [data-agent-composer-root]') ||
+          document.querySelector('.agy-composer-footer, [data-agent-composer-root]');
+        const modelBtn = targetFooter?.querySelector?.('[data-testid="model-selector-trigger"]');
+        const ctrl = readModelFiberController(modelBtn);
+        const { authService } = resolveQuotaContextHandles(targetFooter);
+        if (authService?._authState?.state && authService._authState.state !== 'signedIn') {
           return Promise.resolve();
         }
-        if (authService._authState?.state && authService._authState.state !== 'signedIn') {
-          return Promise.resolve();
+        const jobs = [];
+        if (typeof ctrl?.refreshModels === 'function') {
+          jobs.push(Promise.resolve().then(() => ctrl.refreshModels()).catch(() => {}));
         }
-        return Promise.resolve()
-          .then(() => authService.refreshUserStatus())
-          .then(() => scheduleSync(40))
-          .catch(() => {});
+        if (authService && typeof authService.refreshUserStatus === 'function') {
+          jobs.push(Promise.resolve().then(() => authService.refreshUserStatus()).catch(() => {}));
+        }
+        if (jobs.length === 0) return Promise.resolve();
+        return Promise.allSettled(jobs).then(() => scheduleSync(40));
       }
 
       function ensureQuotaSummaryFresh(force = false, footer = null, bypassCooldown = false) {
@@ -1013,17 +1125,27 @@
           return Promise.resolve(quotaSummaryState.pools);
         }
         const now = Date.now();
-        const ttl = bypassCooldown ? 0 : force ? 1000 : 15000;
+        const ttl = bypassCooldown ? 0 : force ? 1000 : 25000;
         if (quotaSummaryState.promise) return quotaSummaryState.promise;
         if (ttl > 0 && quotaSummaryState.fetchedAt > 0 && now - quotaSummaryState.fetchedAt < ttl) {
           return Promise.resolve(quotaSummaryState.pools);
         }
-        const { client } = resolveQuotaContextHandles(footer);
-        if (!client || typeof client.retrieveUserQuotaSummary !== 'function') {
+        const targetFooter =
+          footer ||
+          anchor?.closest?.('.agy-composer-footer, [data-agent-composer-root]') ||
+          document.querySelector('.agy-composer-footer, [data-agent-composer-root]');
+        const handles = resolveQuotaContextHandles(targetFooter);
+        const canFetch =
+          (handles.cloudCodeService && typeof handles.cloudCodeService.retrieveUserQuotaSummary === 'function') ||
+          (handles.client && typeof handles.client.retrieveUserQuotaSummary === 'function');
+        if (!canFetch) {
           return Promise.resolve(quotaSummaryState.pools);
         }
+        const scope = readFooterQuotaScope(targetFooter);
+        // Antigravity 2.39.0+ 在 language_server 内置了 retrieveUserQuotaSummaryCache，
+        // 本地由 quotaSummaryState (25s TTL) 节流，实际发起 RPC 时始终传 forceRefresh=true 穿透服务端旧缓存
         const p = Promise.resolve()
-          .then(() => client.retrieveUserQuotaSummary({}))
+          .then(() => invokeQuotaSummaryClient(handles, { forceRefresh: true, scope }))
           .then((resp) => {
             if (disposed) return quotaSummaryState.pools;
             const pools = parseQuotaSummaryGroups(resp);
@@ -1035,6 +1157,7 @@
             return quotaSummaryState.pools;
           })
           .catch(() => {
+            cachedCloudCodeService = null;
             cachedQuotaClient = null;
             return quotaSummaryState.pools;
           })
@@ -1126,16 +1249,18 @@
         }
       }
 
-      function observeFooterTurnActivity(footer, stats, magpieConnected) {
+      function observeFooterTurnActivity(footer, metricsPayload, magpieConnected) {
         if (!footer) return;
-        const composerRoot = footer.closest?.('.surface-composer') || footer;
+        const stats = metricsPayload?.stats || null;
+        const composerRoot = footer.closest?.('[data-testid="agent-input-box"], .surface-composer') || footer;
         const hasCancelBtn = Boolean(
-          footer.querySelector('[data-testid="input-cancel-button"]') ||
-          composerRoot.querySelector?.('[data-testid="input-cancel-button"]')
+          footer.querySelector('[data-testid="input-cancel-button"], .agy-stop-button') ||
+          composerRoot.querySelector?.('[data-testid="input-cancel-button"], .agy-stop-button')
         );
         const isGenerating = hasCancelBtn || Boolean(stats?.generatingPending);
         const genIdx = Number.isFinite(stats?.genIdx) ? stats.genIdx : -1;
-        const steps = Number.isFinite(stats?.steps) ? stats.steps : -1;
+        const rawSteps = metricsPayload?.status?.totalSteps ?? stats?.steps;
+        const steps = Number.isFinite(rawSteps) ? rawSteps : -1;
 
         const prev = footerTurnStates.get(footer);
         if (!prev) {
@@ -1163,15 +1288,19 @@
         }
       }
 
-      function triggerManualQuotaRefresh() {
+      function triggerManualQuotaRefresh(footer = null) {
         if (manualRefreshing) return;
         manualRefreshing = true;
         magpieQuotaState.refreshing = true;
         const startedAt = performance.now();
+        const targetFooter =
+          footer ||
+          anchor?.closest?.('.agy-composer-footer, [data-agent-composer-root]') ||
+          document.querySelector('.agy-composer-footer, [data-agent-composer-root]');
         scheduleSync(0);
         const tasks = [
-          refreshUserStatusSilently(),
-          ensureQuotaSummaryFresh(true, null, true)
+          refreshUserStatusSilently(targetFooter),
+          ensureQuotaSummaryFresh(true, targetFooter, true)
         ];
         if (lastKnownMagpieConnected || typeof window.__agMagpieQuotaRequest === 'function') {
           tasks.push(ensureMagpieQuotasFresh(true, true));
@@ -1219,7 +1348,8 @@
       function usageState(ctrl, footer) {
         const rows = readUsageModels(ctrl);
         const identity = getIdentity(ctrl);
-        const stats = getActiveMetricsStats(footer);
+        const metricsPayload = getActiveMetricsPayload(footer);
+        const stats = metricsPayload?.stats || null;
         const userQuotaSig = rows
           .map((r) => `${r.name}:${r.q ? `${r.q.pct}:${r.q.resetSec}` : ''}`)
           .join('|');
@@ -1268,7 +1398,7 @@
           }
         }
 
-        observeFooterTurnActivity(footer, stats, magpieConnected);
+        observeFooterTurnActivity(footer, metricsPayload, magpieConnected);
 
         if (
           hasDueQuotaReset(officialPools, magpieGroups) &&
@@ -1680,7 +1810,7 @@
         button.setAttribute('aria-expanded', 'true');
         if (button.dataset.view === 'quota') {
           const ownerFooter = button.closest?.('.agy-composer-footer, [data-agent-composer-root]') || null;
-          triggerSilentQuotaRefresh(ownerFooter, Boolean(button.__usageState?.magpieConnected), false);
+          triggerSilentQuotaRefresh(ownerFooter, Boolean(button.__usageState?.magpieConnected), Boolean(pin));
         }
         renderPopover(button.__usageState, reset || !el.dataset.open);
         el.dataset.open = 'true';
@@ -1749,7 +1879,8 @@
         button.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          triggerManualQuotaRefresh();
+          const ownerFooter = button.closest?.('.agy-composer-footer, [data-agent-composer-root]') || null;
+          triggerManualQuotaRefresh(ownerFooter);
         });
         return button;
       }
