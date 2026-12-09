@@ -2041,7 +2041,7 @@
                 agyIcon +
                 `<span class="isdou-q-tag">5h</span><strong data-tone="${tone5}">${escapeHtml(val5)}</strong>` +
                 `<span class="isdou-q-sep">·</span>` +
-                `<span class="isdou-q-tag">周</span><strong data-tone="${toneW}">${escapeHtml(valW)}</strong>`;
+                `<span class="isdou-q-tag">7D</span><strong data-tone="${toneW}">${escapeHtml(valW)}</strong>`;
             }
             quotaAriaLabel = `5小时剩余 ${val5} · 本周剩余 ${valW}`;
           } else if (agyPrimary) {
