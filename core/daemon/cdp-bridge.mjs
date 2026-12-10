@@ -1013,8 +1013,30 @@ export function createCdpManager({
                     const result = applyModuleConfigAction({ userDir: USER_DIR, req, activeConfig });
                     out = result.snapshot;
                     if (result.changed) {
-                      // 交由 sync() 统一触发 rebuildBundleIfNeeded，避免提前消费 bundleChanged 信号
-                      void sync();
+                      const isLightweightCompanionPref =
+                        req?.action === 'setPreference' &&
+                        (req?.key === 'companionOffsetRatio' || req?.key === 'companionRoaming');
+                      if (isLightweightCompanionPref) {
+                        bundleCtrl.rebuildBundleIfNeeded();
+                        const livePrefs =
+                          req.key === 'companionOffsetRatio'
+                            ? { offsetRatio: out.companionOffsetRatio }
+                            : { roaming: out.companionRoaming };
+                        const livePrefsJson = JSON.stringify(livePrefs);
+                        for (const [tid, peer] of attachedTargets.entries()) {
+                          if (!peer.hostConfirmed || typeof peer.send !== 'function') continue;
+                          if (req.key === 'companionOffsetRatio' && tid === target.id) continue;
+                          void peer
+                            .send('Runtime.evaluate', {
+                              expression: `window.__isdouCompanion?.applyPrefs?.(${livePrefsJson})`,
+                              returnByValue: false
+                            })
+                            .catch(() => {});
+                        }
+                      } else {
+                        // 交由 sync() 统一触发 rebuildBundleIfNeeded，避免提前消费 bundleChanged 信号
+                        void sync();
+                      }
                     }
                   } else if (isProjectBoard) {
                     out = await projectBoardEngine.handleRequest(req);

@@ -167,7 +167,186 @@ test('bundle controller strips companion stylesheet and payload when companion m
     const offScript = ctrl.getState().cachedInjectScript;
     assert.ok(!offScript.includes('.isdou-pet-jelly-wrap {'));
     assert.ok(offScript.includes('"companion":null'));
+
+    // 轻量伴侣偏好（位置与巡游）更新 cachedInjectScript 但不变更 cachedPatchVersion，避免已挂载页面全量重注入闪烁
+    fs.writeFileSync(
+      path.join(sandbox, 'user/config.json'),
+      JSON.stringify({
+        enabled: true,
+        companionId: 'xiaodou-claude-code',
+        companionOffsetRatio: 0.32,
+        companionRoaming: true,
+        modules: { companion: true }
+      })
+    );
+    ctrl.rebuildBundleIfNeeded();
+    const baseVersion = ctrl.getState().cachedPatchVersion;
+    assert.ok(ctrl.getState().cachedInjectScript.includes('"offsetRatio":0.32'));
+
+    const futureTime = new Date(Date.now() + 3000);
+    const cfgPath = path.join(sandbox, 'user/config.json');
+    fs.writeFileSync(
+      cfgPath,
+      JSON.stringify({
+        enabled: true,
+        companionId: 'xiaodou-claude-code',
+        companionOffsetRatio: 0.74,
+        companionRoaming: false,
+        modules: { companion: true }
+      })
+    );
+    fs.utimesSync(cfgPath, futureTime, futureTime);
+    ctrl.rebuildBundleIfNeeded();
+    assert.equal(ctrl.getState().cachedPatchVersion, baseVersion);
+    assert.equal(ctrl.getState().activeConfig.companionOffsetRatio, 0.74);
+    assert.equal(ctrl.getState().activeConfig.companionRoaming, false);
+    assert.ok(ctrl.getState().cachedInjectScript.includes('"offsetRatio":0.74'));
+    assert.ok(ctrl.getState().cachedInjectScript.includes('"roaming":false'));
+
+    // 切换伴侣角色 ID 则应当变更 cachedPatchVersion 以热更精灵图资源
+    const futureTime2 = new Date(Date.now() + 6000);
+    fs.writeFileSync(
+      cfgPath,
+      JSON.stringify({
+        enabled: true,
+        companionId: 'xiaodou-opencode',
+        companionOffsetRatio: 0.74,
+        companionRoaming: false,
+        modules: { companion: true }
+      })
+    );
+    fs.utimesSync(cfgPath, futureTime2, futureTime2);
+    ctrl.rebuildBundleIfNeeded();
+    assert.notEqual(ctrl.getState().cachedPatchVersion, baseVersion);
   } finally {
     fs.rmSync(sandbox, { recursive: true, force: true });
   }
+});
+
+test('56-project-board hot-reload preserves sidebar row and cached project count without double-cleanup removal', async () => {
+  const pbSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/56-project-board.js'), 'utf8');
+
+  const elementsById = new Map();
+  const makeNode = (tag) => {
+    const node = {
+      tagName: String(tag).toUpperCase(),
+      id: '',
+      type: '',
+      title: '',
+      textContent: '',
+      parentElement: null,
+      children: [],
+      _html: '',
+      _badgeText: '',
+      set innerHTML(v) {
+        this._html = String(v);
+        const m = this._html.match(/class="pb-sb-count">([^<]*)</);
+        this._badgeText = m ? m[1] : '';
+      },
+      get innerHTML() {
+        return this._html;
+      },
+      setAttribute() {},
+      addEventListener() {},
+      insertAdjacentElement() {},
+      insertBefore(child) {
+        child.parentElement = this;
+        if (!this.children.includes(child)) this.children.push(child);
+        if (child.id) elementsById.set(child.id, child);
+      },
+      prepend(child) {
+        this.insertBefore(child);
+      },
+      remove() {
+        if (this.parentElement) {
+          this.parentElement.children = this.parentElement.children.filter((c) => c !== this);
+          this.parentElement = null;
+        }
+        if (this.id && elementsById.get(this.id) === this) {
+          elementsById.delete(this.id);
+        }
+      },
+      querySelector(sel) {
+        if (sel === '.pb-sb-count') {
+          const owner = this;
+          return {
+            get textContent() {
+              return owner._badgeText;
+            },
+            set textContent(val) {
+              owner._badgeText = String(val);
+            }
+          };
+        }
+        return null;
+      }
+    };
+    return node;
+  };
+
+  const sidebar = makeNode('aside');
+  let pendingSummaryReqId = '';
+  const windowObj = {
+    __ag_cleanup_fns: [],
+    __agProjectBoardRequest: (raw) => {
+      const parsed = JSON.parse(raw);
+      if (parsed.action === 'summary') pendingSummaryReqId = parsed.reqId;
+    },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const documentObj = {
+    body: makeNode('body'),
+    documentElement: makeNode('html'),
+    getElementById: (id) => elementsById.get(id) || null,
+    createElement: (tag) => makeNode(tag),
+    querySelector: () => null,
+    addEventListener() {},
+    removeEventListener() {}
+  };
+
+  const sandbox = {
+    window: windowObj,
+    document: documentObj,
+    localStorage: { getItem: () => '' },
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    CSS: { escape: (s) => String(s) },
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    IS_SWARM_PLUGIN_FRAME: false,
+    ENABLED: true,
+    MODULES: { projectBoard: true },
+    boot: { platform: 'darwin' },
+    findConversationSidebar: () => sidebar,
+    isConversationSidebarStructure: (el) => el === sidebar,
+    findSidebarScrollArea: () => null
+  };
+
+  // 第一次注入：创建侧栏行并回填计数 12
+  vm.runInNewContext(pbSrc, sandbox);
+  const firstRow = elementsById.get('isdou-projectboard-sidebar-row');
+  assert.ok(firstRow, '首次注入应创建 #isdou-projectboard-sidebar-row');
+  windowObj.__ag_on_project_board_response(pendingSummaryReqId, { ok: true, visibleCount: 12 });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(firstRow._badgeText, '12');
+  assert.equal(windowObj.__ag_pb_last_count, 12);
+
+  // 模拟 00-head.js 热重载先执行上一轮 __ag_cleanup_fns，随后再次执行 56-project-board.js
+  const prevFns = windowObj.__ag_cleanup_fns.splice(0, windowObj.__ag_cleanup_fns.length);
+  for (const fn of prevFns) fn();
+  pendingSummaryReqId = '';
+  vm.runInNewContext(pbSrc, sandbox);
+
+  const reloadedRow = elementsById.get('isdou-projectboard-sidebar-row');
+  assert.ok(reloadedRow, '热重载后新建的 #isdou-projectboard-sidebar-row 不应被尾部旧 prevCleanup 误删');
+  assert.equal(reloadedRow._badgeText, '12', '热重载新建侧栏行应同步回填缓存的项目计数，避免 15 秒空白');
+
+  // 清理避免泄露句柄
+  for (const fn of windowObj.__ag_cleanup_fns.splice(0)) fn();
 });

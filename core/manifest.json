@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.19",
-  "programHash": "cb3c4c155fc555652ae388a7cf1ed541afcb1dc6dfc244289675a6790c2ce8d7",
+  "programHash": "bff769239a81bfc080d6b03551f91fc6afeec883cb954eb71f3985e6955cedd1",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -14,8 +14,8 @@
       "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "912c976c88a7567f4fae0344c45b0f69d20efd43829362b7b88a107f8996753a",
-      "bytes": 53710
+      "sha256": "75e3c6a8cae26e95859cd5962762675b0311633cf3c9099e66cfddd6205f669c",
+      "bytes": 55031
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "30144bdc8ea148c56cb20b86d4358feaaf9ca75e4309be69e56c5f4bcbec83e1",
@@ -62,8 +62,8 @@
       "bytes": 10804
     },
     "daemon/paths.mjs": {
-      "sha256": "d3d6912a6e163963fbfdeed4ed10a257a9d166903abbad661ee3940be53c965c",
-      "bytes": 21759
+      "sha256": "82db464612eb255e0c27e4b0f0514bc864e57ec6eb604446f319c959fd1293a4",
+      "bytes": 21699
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -178,12 +178,12 @@
       "bytes": 28492
     },
     "runtime/56-project-board.js": {
-      "sha256": "a294858b90b742e36b23a2d01b7d7f50c39efaa4e9783238c26628569777477a",
-      "bytes": 15850
+      "sha256": "b97c5251cf0dc540d22f960a1492c8b63fb43441b36f674b075fbad08e62a43a",
+      "bytes": 16621
     },
     "runtime/57-asset-library.js": {
-      "sha256": "73c95efb71f8dc36decf51edc81138af242efcaf12c852e41fe45a9355233547",
-      "bytes": 92130
+      "sha256": "6ed1e5e32e1ad4c47358751efa49b1f5b9db0df9dd74acecc890b3d6657077f1",
+      "bytes": 92930
     },
     "runtime/57-ui-reviews.js": {
       "sha256": "533a0e9bad75b9f8225592c4537d7474dce2c174702a2bd01519451b13f0ff47",
@@ -214,8 +214,8 @@
       "bytes": 128436
     },
     "runtime/66-companion.js": {
-      "sha256": "8f90ad4214cbf764b020aef1ce85096c5179f1da7f7035baff9d338779f59c49",
-      "bytes": 34817
+      "sha256": "b007a63860c278fd34a8fd6146b5b55054806632e5e3b096a83ddbf0821fb424",
+      "bytes": 35593
     },
     "runtime/68-conversation-fork.js": {
       "sha256": "70a3e13360603797738c2276d3aad413cf1df6831780b9ca2a31e770d06330a4",

@@ -457,8 +457,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
           telemetryCacheMode,
           quotaSource,
           companionId: activeCompanion ? activeCompanion.id : '',
-          companionOffsetRatio,
-          companionRoaming,
           modules,
           themeVars,
           selectors: activeConfig.selectors

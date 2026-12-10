@@ -123,7 +123,10 @@
       let detailViewMode = 'preview'; // 'preview' | 'source'
       let assets = [];
       let collections = [];
-      let counts = { totalAll: 0, totalProject: 0, totalGlobal: 0 };
+      let counts =
+        window.__ag_al_last_counts && typeof window.__ag_al_last_counts === 'object'
+          ? Object.assign({ totalAll: 0, totalProject: 0, totalGlobal: 0 }, window.__ag_al_last_counts)
+          : { totalAll: 0, totalProject: 0, totalGlobal: 0 };
       let total = 0;
       let createGroupOpen = false;
       let removeGroup = null;
@@ -1575,6 +1578,11 @@
       }
 
       function updateSidebarRowCount(projCount, allCount) {
+        window.__ag_al_last_counts = {
+          totalAll: Number(allCount) || 0,
+          totalProject: Number(projCount) || 0,
+          totalGlobal: Number(counts?.totalGlobal) || 0
+        };
         const countEl = document.querySelector(`#${SIDEBAR_ROW_ID} .al-sb-count`);
         if (!countEl) return;
         const proj = resolveActiveProject();
@@ -1619,6 +1627,16 @@
             e.stopPropagation();
             toggleModal();
           });
+          const countEl = row.querySelector('.al-sb-count');
+          if (countEl) {
+            const proj = resolveActiveProject();
+            countEl.textContent =
+              proj.projectId && Number(counts.totalProject) > 0
+                ? `${counts.totalProject}`
+                : Number(counts.totalAll) > 0
+                  ? String(counts.totalAll)
+                  : '';
+          }
         }
         const sbHeader = document.getElementById('isdou-t3-sidebar-header');
         const scrollArea = findSidebarScrollArea(sidebar);

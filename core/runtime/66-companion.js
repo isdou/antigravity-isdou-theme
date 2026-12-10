@@ -891,9 +891,32 @@
       if (document.body) bootCompanion();
       else window.addEventListener('DOMContentLoaded', bootCompanion, { once: true });
 
+      function applyPrefs(prefs = {}) {
+        if (disposed || !prefs || typeof prefs !== 'object') return;
+        if (prefs.offsetRatio !== undefined && !isDragging) {
+          const nextRatio = clampCompanionRatio(prefs.offsetRatio, xRatio);
+          if (Math.abs(nextRatio - xRatio) > 0.0005) {
+            stopRoaming();
+            xRatio = nextRatio;
+            applyActorPosition();
+            scheduleNextRoam();
+          }
+        }
+        if (typeof prefs.roaming === 'boolean' && prefs.roaming !== roamingEnabled) {
+          roamingEnabled = prefs.roaming;
+          if (!roamingEnabled) {
+            stopRoaming();
+            refreshCompanionState();
+          } else {
+            scheduleNextRoam();
+          }
+        }
+      }
+
       window.__isdouCompanion = {
         getState: () => ({ id: petSpec.id, state: curState, xRatio, roaming: roamingEnabled }),
-        wake: wakeUpActivity
+        wake: wakeUpActivity,
+        applyPrefs
       };
 
       window.__ag_cleanup_fns.push(() => {

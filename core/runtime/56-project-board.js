@@ -26,11 +26,19 @@
         '<path d="M18 6 6 18M6 6l12 12"></path>' +
         '</svg>';
 
+      const prevCleanup = window.__ag_cleanup_project_board;
+      if (typeof prevCleanup === 'function') {
+        try {
+          prevCleanup();
+        } catch {}
+      }
+
       let disposed = false;
       let isOpen = false;
       let cachedHtml = '';
       let reqSeq = 1;
       let lastIconsSig = '';
+      let lastVisibleCount = Number.isFinite(window.__ag_pb_last_count) ? window.__ag_pb_last_count : null;
       let sidebarObs = null;
       let syncTimer = 0;
       let themeObs = null;
@@ -118,10 +126,13 @@
       }
 
       function updateSidebarCount(count) {
+        const numeric = Number(count);
+        lastVisibleCount = Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 0;
+        window.__ag_pb_last_count = lastVisibleCount;
         const row = document.getElementById(SIDEBAR_ROW_ID);
         const badge = row?.querySelector('.pb-sb-count');
         if (!badge) return;
-        badge.textContent = Number(count) > 0 ? String(count) : '';
+        badge.textContent = lastVisibleCount > 0 ? String(lastVisibleCount) : '';
       }
 
       function refreshSidebarSummary() {
@@ -148,9 +159,10 @@
           row.type = 'button';
           row.setAttribute('data-ag-i18n-exclude', 'true');
           row.title = `项目看板 (${SHORTCUT_LABEL})`;
+          const initialCount = Number(lastVisibleCount) > 0 ? String(lastVisibleCount) : '';
           row.innerHTML =
             `<span class="pb-sb-left">${BOARD_SVG}<span>项目看板</span></span>` +
-            `<span class="pb-sb-count"></span>`;
+            `<span class="pb-sb-count">${initialCount}</span>`;
           row.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -377,23 +389,27 @@
         toggle: toggleModal
       };
 
-      const prevCleanup = window.__ag_cleanup_project_board;
-      if (typeof prevCleanup === 'function') {
-        try { prevCleanup(); } catch {}
-      }
-      window.__ag_cleanup_project_board = () => {
+      const cleanupProjectBoard = () => {
+        if (window.__ag_cleanup_project_board === cleanupProjectBoard) {
+          delete window.__ag_cleanup_project_board;
+        }
+        if (disposed) return;
         disposed = true;
         clearInterval(pollId);
         if (syncTimer) clearTimeout(syncTimer);
         sidebarObs?.disconnect();
         themeObs?.disconnect();
+        pendingReqs.clear();
         window.removeEventListener('message', handleIframeMessage);
         document.removeEventListener('keydown', onKeyDown, true);
         document.getElementById(SIDEBAR_ROW_ID)?.remove();
         document.getElementById(BACKDROP_ID)?.remove();
+        delete window.__ag_on_project_board_response;
+        delete window.__ag_project_board_api;
       };
+      window.__ag_cleanup_project_board = cleanupProjectBoard;
       if (Array.isArray(window.__ag_cleanup_fns)) {
-        window.__ag_cleanup_fns.push(window.__ag_cleanup_project_board);
+        window.__ag_cleanup_fns.push(cleanupProjectBoard);
       }
     })();
   }
