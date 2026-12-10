@@ -47,6 +47,8 @@
           '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
         star:
           '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        eye:
+          '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
         eyeOff:
           '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
         users:
@@ -78,6 +80,7 @@
         i18n: 'globe',
         metrics: 'gauge',
         assetLibrary: 'grid',
+        filePreview: 'eye',
         projectBoard: 'columns',
         skillDex: 'book',
         worktreeCleaner: 'gitBranch',
@@ -186,6 +189,7 @@
           { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
           { id: 'metrics', group: 'appearance', label: '会话与回答统计', shortcut: '' },
           { id: 'assetLibrary', group: 'productivity', label: '项目 UI 资产库', shortcut: '⌥⇧A · @@' },
+          { id: 'filePreview', group: 'productivity', label: '右侧文件渲染预览', shortcut: '' },
           { id: 'projectBoard', group: 'productivity', label: '项目进度看板', shortcut: '⌥⇧B' },
           { id: 'skillDex', group: 'productivity', label: 'SkillDex 技能图鉴', shortcut: '⌘⇧K' },
           { id: 'worktreeCleaner', group: 'productivity', label: 'Worktree 清理工作台', shortcut: '⌥⇧W' },

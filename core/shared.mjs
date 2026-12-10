@@ -304,6 +304,7 @@ export const BUILTIN_MODULES_CATALOG = Object.freeze([
   { id: 'i18n', group: 'appearance', label: '中文界面本地化', shortcut: '' },
   { id: 'metrics', group: 'appearance', label: '会话与回答统计', shortcut: '' },
   { id: 'assetLibrary', group: 'productivity', label: 'UI 参考图资产库', shortcut: '⌥⇧A · @@' },
+  { id: 'filePreview', group: 'productivity', label: '右侧文件渲染预览', shortcut: '' },
   { id: 'projectBoard', group: 'productivity', label: '项目进度看板', shortcut: '⌥⇧B' },
   { id: 'skillDex', group: 'productivity', label: 'SkillDex 技能图鉴', shortcut: '⌘⇧K' },
   { id: 'worktreeCleaner', group: 'productivity', label: 'Worktree 清理工作台', shortcut: '⌥⇧W' },

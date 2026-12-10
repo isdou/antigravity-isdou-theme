@@ -112,13 +112,16 @@ export const FEATURE_GROUPS = Object.freeze({
   fixes: {
     id: 'fixes',
     label: '设置死锁修复、侧栏项目隐藏、UI 资产库、项目进度看板、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
-    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'projectBoard', 'skillDex', 'worktreeCleaner', 'articleStudio', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
+    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'filePreview', 'projectBoard', 'skillDex', 'worktreeCleaner', 'articleStudio', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
     sparsePaths: [
       '/core/runtime/10-guards.js',
       '/core/runtime/55-project-hider.js',
       '/core/runtime/56-project-board.js',
       '/core/styles/49-project-board.css',
       '/core/daemon/project-board.mjs',
+      '/core/runtime/64-file-preview.js',
+      '/core/styles/42-file-preview.css',
+      '/core/daemon/file-preview.mjs',
       '/plugins',
       '/core/runtime/57-asset-library.js',
       '/core/runtime/57-ui-reviews.js',

@@ -1,21 +1,21 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.18",
-  "programHash": "c23994b6eb157fd4d4c8f590c05a8620f4b62585902101881698333a75437855",
+  "programHash": "cb3c4c155fc555652ae388a7cf1ed541afcb1dc6dfc244289675a6790c2ce8d7",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
     "daemon.mjs": {
-      "sha256": "a164b813927bc2a68a8767aaa4ed9347bb882bdb13f2d5070e1bf40fe2f9e7fa",
-      "bytes": 5933
+      "sha256": "3e2028bd524ee504681afe827e4fbbe66dd06d745a64e3d12cbcab9373ee5783",
+      "bytes": 6126
     },
     "daemon/asset-library.mjs": {
       "sha256": "755a63330698764858e0773ed16883bfbbb8460672e4483a09504b6da2809988",
       "bytes": 44334
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "3a0760e4360f22450ef13c034312519c18d03300e1bd9b0b8ab7a7d8cd796f99",
-      "bytes": 52061
+      "sha256": "912c976c88a7567f4fae0344c45b0f69d20efd43829362b7b88a107f8996753a",
+      "bytes": 53710
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "30144bdc8ea148c56cb20b86d4358feaaf9ca75e4309be69e56c5f4bcbec83e1",
@@ -36,6 +36,10 @@
     "daemon/extensions.mjs": {
       "sha256": "d9c24425ac8c70b3028063b58d2f6714f5680b443074b45ed08639435b21ba85",
       "bytes": 3004
+    },
+    "daemon/file-preview.mjs": {
+      "sha256": "68028f4a7f1da2c5f0c44d413482007b1fa49e737313191a74bdf4984c45d720",
+      "bytes": 17583
     },
     "daemon/fork-lineage.mjs": {
       "sha256": "d7e9572512e15340c68312c198aaaa69c6702b985e85840fe12bef0aa680d2de",
@@ -58,8 +62,8 @@
       "bytes": 10804
     },
     "daemon/paths.mjs": {
-      "sha256": "99dc307e037302f7cd1bda8ed7c7ebfb3874ed2dbf56b3966b16318996013a34",
-      "bytes": 21445
+      "sha256": "d3d6912a6e163963fbfdeed4ed10a257a9d166903abbad661ee3940be53c965c",
+      "bytes": 21759
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -110,8 +114,8 @@
       "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "612d6cd04512b04a40d4a0c18e88fb675c9546eae78852dd7d75c4aa5ae68c07",
-      "bytes": 8659
+      "sha256": "34c2a718223abc17e03a0b1214fa09e69bc12f17eb372a9beeb7e806a4f1ad83",
+      "bytes": 8797
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
@@ -138,8 +142,8 @@
       "bytes": 22586
     },
     "runtime/00-head.js": {
-      "sha256": "8591daf14095d14055bdfb5005f5aa6c4567c8ecc05d984bf5010de0ec931db8",
-      "bytes": 19275
+      "sha256": "2f92a11bf22d1d330a8904b8563fcd99ebdcad21181f30b97e512d202a50f96b",
+      "bytes": 19351
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
@@ -166,8 +170,8 @@
       "bytes": 116632
     },
     "runtime/54-module-manager.js": {
-      "sha256": "be3957a012c57168a37bdc8214e30b104db66c3aab0454222fb85559c5e18e3c",
-      "bytes": 62774
+      "sha256": "49a4cf85800e1a9bdd3c0b3ee0feb35b09183bfaacafce3ed18c641284182040",
+      "bytes": 63025
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -201,6 +205,10 @@
       "sha256": "826bb8bea09e899f9307a938de0c65e4ba7f1153ab44c46dc0f31c027b21026d",
       "bytes": 23895
     },
+    "runtime/64-file-preview.js": {
+      "sha256": "bd370e40c787e9f6d2a753d8c6ec1c3ef630fe7df578ff668f7e8ba3a975110f",
+      "bytes": 44892
+    },
     "runtime/65-composer-bar.js": {
       "sha256": "76cf3bfac125b9161a5c1db500044ce8335eff987a316de58218802ecc5df2b8",
       "bytes": 128436
@@ -230,8 +238,8 @@
       "bytes": 2772
     },
     "shared.mjs": {
-      "sha256": "b8cd0af5d3113c5ed7585a6da3ea905770ecbdeeca3b2d365dff832d98ab5962",
-      "bytes": 12389
+      "sha256": "b19b34f4f2a65cf7002f2efe355f648644df0fe0fa824e1f0cc1e792908254d8",
+      "bytes": 12486
     },
     "styles/00-tokens.css": {
       "sha256": "9f4a8ef7736c362fe04cd9e73b1133aaacc4bf335557df510c35681d85b47c59",
@@ -268,6 +276,10 @@
     "styles/40-modals-home.css": {
       "sha256": "4b8adef6d2117a27c67ff4b0653a1cff73ba7a1d4b63c2f55e2899f549917f2b",
       "bytes": 16481
+    },
+    "styles/42-file-preview.css": {
+      "sha256": "4fcc8e53880811c962c0934705d3ae9f70d8d429c15d94ef3822b4dfb9bebb35",
+      "bytes": 14222
     },
     "styles/44-module-manager.css": {
       "sha256": "fa8c08fd8ce0c8a756b789382f499c58bb96a364a137198574ae6ef4abdc7c88",

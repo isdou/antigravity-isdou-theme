@@ -303,6 +303,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasProjectBoardFiles =
       fs.existsSync(path.join(RUNTIME_DIR, '56-project-board.js')) &&
       fs.existsSync(path.join(CORE_DIR, 'daemon', 'project-board.mjs'));
+    const hasFilePreviewFiles =
+      fs.existsSync(path.join(RUNTIME_DIR, '64-file-preview.js')) &&
+      fs.existsSync(path.join(CORE_DIR, 'daemon', 'file-preview.mjs'));
     const hasSkillDexFile = fs.existsSync(path.join(RUNTIME_DIR, '58-skilldex.js'));
     const hasWorktreeCleanerFile = fs.existsSync(path.join(RUNTIME_DIR, '59-worktree-cleaner.js'));
     const hasAccountSwitcherFile = fs.existsSync(path.join(RUNTIME_DIR, '62-account-switcher.js'));
@@ -318,6 +321,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     if (!hasProjectHiderFile) modules.projectHider = false;
     if (!hasAssetLibraryFiles) modules.assetLibrary = false;
     if (!hasProjectBoardFiles) modules.projectBoard = false;
+    if (!hasFilePreviewFiles) modules.filePreview = false;
     if (!hasSkillDexFile) modules.skillDex = false;
     if (!hasWorktreeCleanerFile) modules.worktreeCleaner = false;
     if (!hasAccountSwitcherFile) modules.accountSwitcher = false;
@@ -416,6 +420,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         if (name === '31-composer-bar.css') return modules.composerBar !== false;
         if (name === '32-prompt-suggestions.css') return modules.promptSuggestions !== false;
         if (name === '33-companion.css') return modules.companion !== false;
+        if (name === '42-file-preview.css') return modules.filePreview !== false;
         if (name === '44-module-manager.css') return true;
         if (name === '45-skilldex.css') return modules.skillDex !== false;
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;

@@ -120,6 +120,7 @@ export function createCdpManager({
   forkLineageEngine = null,
   assetLibraryEngine = null,
   projectBoardEngine = null,
+  filePreviewEngine = null,
   extensionEngines = null,
   verifyEndpoint = ownsWorkbenchEndpoint,
   hasSqlite,
@@ -457,7 +458,7 @@ export function createCdpManager({
           if (!isSwarmIframe) {
             const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
               '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
-              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agHiddenProjectsRequest',
+              '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agFilePreviewRequest', '__agHiddenProjectsRequest',
               '__agMagpieQuotaRequest'];
             const added = await Promise.all(bindings.map(name =>
               send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
@@ -648,6 +649,43 @@ export function createCdpManager({
                   try {
                     await send('Runtime.evaluate', {
                       expression: `if (typeof window.__ag_on_skilldex_response === 'function') { window.__ag_on_skilldex_response(${JSON.stringify(reqId)}, ${payloadJson}); }`,
+                      returnByValue: false
+                    });
+                  } catch {}
+                }
+              })();
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agFilePreviewRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (
+                isSwarmIframe ||
+                !hostConfirmed ||
+                !filePreviewEngine ||
+                !activeConfig.enabled ||
+                activeConfig.modules.filePreview === false
+              ) {
+                return;
+              }
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              void (async () => {
+                let out;
+                try {
+                  out = await filePreviewEngine.handleRequest(req);
+                } catch (err) {
+                  out = { ok: false, error: err?.message || String(err || 'File Preview error') };
+                }
+                if (ws.readyState === WebSocket.OPEN) {
+                  const payloadJson = JSON.stringify(out)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  try {
+                    await send('Runtime.evaluate', {
+                      expression: `if (typeof window.__ag_on_file_preview === 'function') { window.__ag_on_file_preview(${JSON.stringify(reqId)}, ${payloadJson}); }`,
                       returnByValue: false
                     });
                   } catch {}
