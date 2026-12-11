@@ -143,3 +143,22 @@ test('createFilePreviewEngine resolves relative paths, reads HTML/SVG/MD, and de
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('createFilePreviewEngine renders large 8MB HTML reports with embedded base64 images directly', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-fp-large-'));
+  try {
+    const bigHtmlPath = path.join(tmpDir, 'ui-audit.html');
+    const fakeBase64 = 'A'.repeat(8 * 1024 * 1024);
+    const html = `<!doctype html><html><body><img src="data:image/png;base64,${fakeBase64}" /><h1>Audit</h1></body></html>`;
+    fs.writeFileSync(bigHtmlPath, html, 'utf8');
+
+    const engine = createFilePreviewEngine();
+    const res = await engine.handleRequest({ action: 'read', filePath: bigHtmlPath });
+    assert.equal(res.ok, true);
+    assert.equal(res.kind, 'html');
+    assert.ok(res.size > 8 * 1024 * 1024);
+    assert.ok(res.renderedHtml.includes('<h1>Audit</h1>'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

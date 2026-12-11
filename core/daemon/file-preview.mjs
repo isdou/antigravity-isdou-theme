@@ -15,7 +15,8 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stripUtf8Bom } from '../shared.mjs';
 
-const MAX_MAIN_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_MAIN_FILE_BYTES = 32 * 1024 * 1024;
+const MAX_FORCE_FILE_BYTES = 128 * 1024 * 1024;
 const MAX_INLINE_ASSET_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_INLINE_BYTES = 24 * 1024 * 1024;
 const MAX_SEARCH_DEPTH = 4;
@@ -153,7 +154,7 @@ function readAssetAsDataUri(filePath, budget) {
 
 function inlineCssUrls(cssText, cssDir, budget) {
   return String(cssText || '').replace(
-    /url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi,
+    /url\(\s*(['"]?)(?!(?:https?:|data:|blob:|#|\/\/))([^)'"]+)\1\s*\)/gi,
     (match, quote, ref) => {
       if (isExternalUrl(ref)) return match;
       const assetPath = resolveLocalAssetPath(cssDir, ref);
@@ -231,9 +232,9 @@ export function inlineHtmlLocalAssets(htmlText, htmlFilePath) {
     }
   });
 
-  // 4. 内联 <img src="..."> / <source src="..."> / <video poster="...">
+  // 4. 内联 <img src="..."> / <source src="..."> / <video poster="...">（直接跳过 data:/http: 等大串或外链）
   out = out.replace(
-    /(<(?:img|source|video)\b[^>]*?\b(?:src|poster)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi,
+    /(<(?:img|source|video)\b[^>]*?\b(?:src|poster)\s*=\s*)(?:"(?!(?:https?:|data:|blob:|#|\/\/))([^"]*)"|'(?!(?:https?:|data:|blob:|#|\/\/))([^']*)')/gi,
     (match, prefix, dq, sq) => {
       const ref = dq ?? sq ?? '';
       if (!ref || isExternalUrl(ref)) return match;
@@ -516,10 +517,12 @@ export function createFilePreviewEngine({ extraRoots = [] } = {}) {
         return { ok: false, error: err?.message || '读取文件状态失败' };
       }
       if (!st.isFile()) return { ok: false, error: '目标不是普通文件' };
-      if (st.size > MAX_MAIN_FILE_BYTES) {
+      const forceLarge = Boolean(req.force);
+      const sizeLimit = forceLarge ? MAX_FORCE_FILE_BYTES : MAX_MAIN_FILE_BYTES;
+      if (st.size > sizeLimit) {
         return {
           ok: false,
-          tooLarge: true,
+          tooLarge: !forceLarge,
           size: st.size,
           path: resolved,
           error: `文件体积过大（${(st.size / (1024 * 1024)).toFixed(1)} MB），已跳过自动渲染`

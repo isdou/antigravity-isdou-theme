@@ -45,7 +45,7 @@
           const timer = setTimeout(() => {
             pendingRpc.delete(reqId);
             resolve({ ok: false, timeout: true, error: '读取预览超时' });
-          }, 8000);
+          }, 20000);
           pendingRpc.set(reqId, (res) => {
             clearTimeout(timer);
             resolve(res || { ok: false, error: '空响应' });
@@ -78,6 +78,7 @@
       let activeDescriptor = null;
       let activeData = null;
       let activeError = '';
+      let activeErrorMeta = null;
       let activeLoading = false;
       let loadToken = 0;
       let viewportMode = 'desktop'; // 'desktop' | 'mobile'
@@ -725,6 +726,7 @@
         activeDescriptor = null;
         activeData = null;
         activeError = '';
+        activeErrorMeta = null;
         activeLoading = false;
       }
 
@@ -764,6 +766,8 @@
             setCurrentMode('source');
           } else if (act === 'refresh') {
             void loadActiveFile(true);
+          } else if (act === 'force-render') {
+            void loadActiveFile(true, { forceLarge: true });
           } else if (act === 'vp-desktop') {
             viewportMode = 'desktop';
             renderOverlay();
@@ -786,7 +790,7 @@
             if (activeDescriptor) {
               void callFilePreview({
                 action: 'openExternal',
-                filePath: activeData?.path || activeDescriptor.filePath,
+                filePath: activeData?.path || activeErrorMeta?.path || activeDescriptor.filePath,
                 relativePath: activeDescriptor.relativePath,
                 fileName: activeDescriptor.fileName,
                 projectName: activeDescriptor.projectName
@@ -832,7 +836,7 @@
         }
 
         const externalBtn =
-          activeData?.path || activeDescriptor.filePath
+          activeData?.path || activeErrorMeta?.path || activeDescriptor.filePath
             ? `<button type="button" class="isdou-fp-icon-btn" data-fp-act="open-external" title="在系统默认应用中打开">${ICONS.external}</button>`
             : '';
 
@@ -863,10 +867,16 @@
         }
 
         if (activeError && !activeData) {
+          const forceBtn = activeErrorMeta?.tooLarge
+            ? `<button type="button" class="isdou-fp-state-btn is-primary" data-fp-act="force-render">仍然渲染</button>`
+            : '';
+          const openExtBtn = activeErrorMeta?.path
+            ? `<button type="button" class="isdou-fp-state-btn" data-fp-act="open-external">浏览器打开</button>`
+            : '';
           stage.innerHTML =
             `<div class="isdou-fp-state is-error">` +
             `<div class="isdou-fp-state-msg">${escHtml(activeError)}</div>` +
-            `<button type="button" class="isdou-fp-state-btn" data-fp-act="mode-source">切换到源码</button>` +
+            `<div class="isdou-fp-state-actions">${forceBtn}${openExtBtn}<button type="button" class="isdou-fp-state-btn" data-fp-act="mode-source">切换到源码</button></div>` +
             `</div>`;
           return;
         }
@@ -919,12 +929,13 @@
         }
       }
 
-      async function loadActiveFile(force = false) {
+      async function loadActiveFile(force = false, opts = {}) {
         if (!activeDescriptor || disposed) return;
         const desc = activeDescriptor;
         const token = ++loadToken;
         activeLoading = true;
         activeError = '';
+        activeErrorMeta = null;
         if (force || !activeData) renderOverlay();
 
         const res = await callFilePreview({
@@ -932,7 +943,8 @@
           filePath: desc.filePath,
           relativePath: desc.relativePath,
           fileName: desc.fileName,
-          projectName: desc.projectName
+          projectName: desc.projectName,
+          force: Boolean(opts.forceLarge)
         });
 
         if (disposed || token !== loadToken || !activeDescriptor || activeDescriptor.key !== desc.key) return;
@@ -941,6 +953,16 @@
         if (res && res.ok) {
           activeData = res;
           activeError = '';
+          activeErrorMeta = null;
+          renderOverlay();
+          return;
+        }
+
+        // 文件确实存在但超限时，不走 DOM 截断降级，直接给用户提供「仍然渲染 / 浏览器打开 / 切源码」
+        if (res && res.tooLarge) {
+          activeData = null;
+          activeError = res.error || '文件体积过大，已跳过自动渲染';
+          activeErrorMeta = { tooLarge: true, path: res.path || desc.filePath || '' };
           renderOverlay();
           return;
         }
@@ -961,12 +983,14 @@
             fromDomFallback: true
           };
           activeError = '';
+          activeErrorMeta = null;
           renderOverlay();
           return;
         }
 
         activeData = null;
         activeError = res?.error || '暂无法读取该文件进行渲染';
+        activeErrorMeta = res?.path ? { path: res.path } : null;
         renderOverlay();
       }
 

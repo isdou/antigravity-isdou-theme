@@ -274,6 +274,14 @@ body.dark .isdou-fp-icon-btn.is-active {
   text-align: center;
 }
 
+.isdou-fp-state-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .isdou-fp-state-btn {
   appearance: none;
   border: 1px solid var(--isdou-sidebar-border, rgba(0, 0, 0, 0.12));
@@ -286,8 +294,19 @@ body.dark .isdou-fp-icon-btn.is-active {
   cursor: pointer;
 }
 
+.isdou-fp-state-btn.is-primary {
+  background: var(--isdou-fg-primary, #171717);
+  color: var(--isdou-canvas-bg, #ffffff);
+  border-color: transparent;
+}
+
 .isdou-fp-state-btn:hover {
   background: var(--isdou-sidebar-hover, rgba(0, 0, 0, 0.05));
+}
+
+.isdou-fp-state-btn.is-primary:hover {
+  opacity: 0.88;
+  background: var(--isdou-fg-primary, #171717);
 }
 
 /* HTML 预览容器 */
