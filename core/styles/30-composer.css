@@ -1,35 +1,35 @@
 /* ============================================================================
- * 30-composer.css — Linear Precision Composer, Action Chips & Popover Menus
+ * 30-composer.css — Arc / Dia Floating Glass Composer & Organic Pill Controls
  *
  * 设计准则：
- * - 无顶部附栏时消除双层套娃外框，收敛为单层 10px 精密几何微卡
- * - 书写区与底部控制栏通过 1px 极淡发丝线建立清晰秩序
- * - 全面淘汰臃肿圆球（rounded-full），模型/权限选择器化为 6px Linear 属性芯片（12px 字号）
- * - 发送/取消与图标按钮统一为 26×26px 的 6px 精密小方钮
+ * - 悬浮 20px 连续大圆角玻璃白卡，靠多层柔光浮影自然悬浮于对话区底部
+ * - 取消将输入框一劈两半的灰底与硬分割线，让书写区与底栏融为一体
+ * - 发送/语音/取消按钮回归温润 28px 正圆球，配按压微弹阻尼，彻底告别尖锐小方钮
+ * - 关联弹出菜单（模型/权限/上下文）统一采用克制毛玻璃浮层质感
  * ============================================================================ */
 
 /* ----------------------------------------------------------------------------
- * 1. 输入框容器（单层纯净模式 vs 含顶部项目条托盘模式）
+ * 1. 输入框容器（单层悬浮大圆角卡 vs 含顶部项目条托盘模式）
  * ---------------------------------------------------------------------------- */
 :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) {
   background-color: var(--isdou-composer-tray) !important;
   border: 1px solid var(--isdou-sidebar-border) !important;
-  border-radius: 12px !important;
+  border-radius: var(--isdou-radius-xl) !important;
   box-shadow: none !important;
-  transition: border-color 140ms ease !important;
+  transition: border-color 160ms ease !important;
 }
 
-/* 无顶部上下文条时：彻底隐去外层套娃框，仅保留单层纯净输入卡 */
+/* 无顶部上下文条时：彻底隐去外层套娃框，仅保留单层纯净悬浮大圆角卡 */
 :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer):has(> .surface-composer-card:only-child) {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
-  border-radius: 12px !important;
+  border-radius: var(--isdou-radius-xl) !important;
 }
 
-/* 顶部项目/分支附栏（存在时）收紧为 6px 利落小按钮 */
+/* 顶部项目/分支附栏（存在时）收紧为柔和圆角按钮 */
 [id="antigravity.agentSidePanelInputBox"] > div:first-child:not(.surface-composer-card) {
-  padding: 4px 8px !important;
+  padding: 5px 10px !important;
 }
 
 [id="antigravity.agentSidePanelInputBox"] > div:first-child:not(.surface-composer-card) button {
@@ -37,7 +37,7 @@
   font-size: 12px !important;
   font-weight: 480 !important;
   color: var(--isdou-fg-secondary) !important;
-  transition: background-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
 }
 
 [id="antigravity.agentSidePanelInputBox"] > div:first-child:not(.surface-composer-card) button:hover {
@@ -45,67 +45,69 @@
   color: var(--isdou-fg-primary) !important;
 }
 
-/* 输入框主卡片 */
+/* 输入框主卡片（Dia 20px 悬浮玻璃白卡） */
 body[data-agy-theme] .surface-composer > .surface-composer-card,
 .surface-composer-card.bg-card,
 [id="antigravity.agentSidePanelInputBox"] .surface-composer-card,
 [id="antigravity.agentSidePanelInputBox"] > div.bg-card {
   background-color: var(--isdou-composer-card) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
   border: 1px solid var(--isdou-composer-border) !important;
-  border-radius: 12px !important;
+  border-radius: var(--isdou-radius-xl) !important;
   padding: 0 !important;
   box-shadow: var(--isdou-composer-shadow) !important;
-  transition: border-color 140ms ease, box-shadow 140ms ease !important;
+  transition: border-color 160ms ease, box-shadow 180ms ease !important;
 }
 
 .surface-composer:focus-within > .surface-composer-card,
 [id="antigravity.agentSidePanelInputBox"]:focus-within .surface-composer-card {
   border-color: var(--isdou-composer-focus-border) !important;
-  box-shadow: var(--isdou-composer-shadow), 0 0 0 3px var(--isdou-composer-focus-ring) !important;
+  box-shadow: var(--isdou-composer-focus-shadow), 0 0 0 3px var(--isdou-composer-focus-ring) !important;
 }
 
 /* ----------------------------------------------------------------------------
- * 2. Lexical 文本编辑区与原生占位符
+ * 2. Lexical 文本编辑区与原生占位符（呼吸感内边距）
  * ---------------------------------------------------------------------------- */
 #antigravity\.agentSidePanelInputBox [data-lexical-editor="true"],
 .surface-composer-card [data-lexical-editor="true"] {
-  padding: 12px 14px 10px !important;
+  padding: 14px 16px 8px !important;
   font-family: var(--font-sans) !important;
   font-size: 14px !important;
   font-weight: 420 !important;
-  line-height: 1.56 !important;
+  line-height: 1.58 !important;
   letter-spacing: -0.006em !important;
   color: var(--isdou-fg-primary) !important;
 }
 
 #antigravity\.agentSidePanelInputBox div:not([data-ag-has-suggestion="true"]):has(> [data-lexical-editor="true"]) > p.pointer-events-none,
 .surface-composer-card div:not([data-ag-has-suggestion="true"]) > [data-lexical-editor="true"] ~ p.pointer-events-none {
-  left: 14px !important;
-  right: 14px !important;
-  top: 12px !important;
+  left: 16px !important;
+  right: 16px !important;
+  top: 14px !important;
   font-family: var(--font-sans) !important;
   font-size: 14px !important;
   font-weight: 400 !important;
-  line-height: 1.56 !important;
+  line-height: 1.58 !important;
   color: var(--isdou-fg-subtle) !important;
   opacity: 1 !important;
 }
 
 /* ----------------------------------------------------------------------------
- * 3. 底部控制工具栏（.agy-composer-footer — Linear Action Bar）
+ * 3. 底部控制工具栏（.agy-composer-footer — 无割裂线通透一体底栏）
  * ---------------------------------------------------------------------------- */
 .agy-composer-footer,
 [data-agent-composer-root] {
-  padding: 5px 8px !important;
-  border-top: 1px solid var(--isdou-composer-divider) !important;
+  padding: 4px 10px 9px !important;
+  border-top: none !important;
   gap: 6px !important;
   overflow: hidden !important;
 }
 
 .surface-composer-card .agy-composer-footer {
-  background-color: color-mix(in srgb, var(--isdou-composer-card) 65%, var(--isdou-composer-tray));
-  border-end-start-radius: 11px;
-  border-end-end-radius: 11px;
+  background-color: transparent !important;
+  border-end-start-radius: var(--isdou-radius-xl);
+  border-end-end-radius: var(--isdou-radius-xl);
 }
 
 .agy-composer-footer > div:first-child {
@@ -131,25 +133,25 @@ body[data-agy-theme] .surface-composer > .surface-composer-card,
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 3px !important;
+  gap: 4px !important;
   flex-shrink: 0 !important;
 }
 
-/* 模型选择器与权限选择器：去冗余框、极简通透单行风格 */
+/* 模型选择器与权限选择器：通透柔和胶囊感 */
 .agy-composer-footer :is(
   button[data-testid="model-selector-trigger"],
   button[data-testid="permissions-selector-trigger"]
 ) {
-  height: 24px !important;
+  height: 26px !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  padding: 0 6px !important;
-  gap: 4px !important;
-  border-radius: 5px !important;
+  padding: 0 8px !important;
+  gap: 5px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   background-color: transparent !important;
   border: 1px solid transparent !important;
   font-family: var(--font-sans) !important;
-  font-size: 12px !important;
+  font-size: 12.25px !important;
   font-weight: 500 !important;
   letter-spacing: -0.01em !important;
   color: var(--isdou-fg-primary) !important;
@@ -157,7 +159,7 @@ body[data-agy-theme] .surface-composer > .surface-composer-card,
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  transition: background-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
 }
 
 .agy-composer-footer button[data-testid="model-selector-trigger"] span {
@@ -174,7 +176,7 @@ body[data-agy-theme] .surface-composer > .surface-composer-card,
 
 .agy-composer-footer[data-isdou-density="compact"] button[data-testid="permissions-selector-trigger"],
 .agy-composer-footer[data-isdou-density="ultra"] button[data-testid="permissions-selector-trigger"] {
-  padding: 0 5px !important;
+  padding: 0 6px !important;
 }
 
 .agy-composer-footer :is(
@@ -190,8 +192,8 @@ body[data-agy-theme] .surface-composer > .surface-composer-card,
   button[data-testid="model-selector-trigger"],
   button[data-testid="permissions-selector-trigger"]
 ) span {
-  font-size: 12px !important;
-  font-weight: 480 !important;
+  font-size: 12.25px !important;
+  font-weight: 490 !important;
   color: inherit !important;
 }
 
@@ -204,7 +206,7 @@ body[data-agy-theme] .surface-composer > .surface-composer-card,
   color: var(--isdou-fg-muted) !important;
 }
 
-/* 隐藏旧版冗余顶部状态胶囊及遗留浮层（已由 Linear 外置用量微徽章与 #isdou-usage-popover 接管），保留每轮对话尾部统计行（.ag-turn-metrics） */
+/* 隐藏旧版冗余顶部状态胶囊及遗留浮层（已由外置用量微徽章与 #isdou-usage-popover 接管），保留每轮对话尾部统计行（.ag-turn-metrics） */
 #ag-live-metrics-pill,
 .ag-live-metrics-pill,
 #ag-side-metrics-pill,
@@ -217,21 +219,21 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
   display: none !important;
 }
 
-/* 纯图标辅助按钮（添加上下文 +、语音输入、开启语音模式）：统一 24×24px 5px 圆角防挤压 */
+/* 纯图标辅助按钮（添加上下文 +、语音输入、开启语音模式）：26×26 柔和圆角按钮 */
 .agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh) {
-  width: 24px !important;
-  height: 24px !important;
-  min-width: 24px !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
   flex-shrink: 0 !important;
   padding: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: 5px !important;
+  border-radius: 999px !important;
   background-color: transparent !important;
   border: 1px solid transparent !important;
   color: var(--isdou-fg-muted) !important;
-  transition: background-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 .agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh):hover:not(:disabled) {
@@ -244,57 +246,72 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
   height: 15px !important;
 }
 
-/* 语音按钮外层圆球包裹容器也统一收敛为 6px 小方钮 */
+/* 语音按钮外层圆球包裹容器保持温润正圆 */
 .agy-composer-footer div.rounded-full:has(> button[data-testid="voice-start-button"]) {
-  width: 26px !important;
-  height: 26px !important;
-  border-radius: var(--isdou-radius-sm) !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
 }
 
-/* 主发送按钮（Linear 靛紫蓝 6px 小方钮）与禁用空状态 */
+/* 主发送按钮：温润 28px 正圆球 + 微光影 + 按压微弹 */
 #antigravity\.agentSidePanelInputBox :is(button[data-testid="send-button"], .agy-send-button) {
-  width: 26px !important;
-  height: 26px !important;
-  border-radius: var(--isdou-radius-sm) !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
   box-shadow: none !important;
-  transition: background-color 110ms ease, border-color 110ms ease, opacity 110ms ease !important;
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease,
+    opacity 130ms ease,
+    box-shadow 130ms ease,
+    transform 130ms cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 #antigravity\.agentSidePanelInputBox :is(button[data-testid="send-button"], .agy-send-button):not(:disabled) {
   background-color: var(--isdou-accent) !important;
-  border: 1px solid var(--isdou-accent) !important;
+  border: 1px solid transparent !important;
   color: #FFFFFF !important;
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--isdou-accent) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
 #antigravity\.agentSidePanelInputBox :is(button[data-testid="send-button"], .agy-send-button):not(:disabled):hover {
   background-color: var(--isdou-accent-hover) !important;
-  border-color: var(--isdou-accent-hover) !important;
+  transform: translateY(-0.5px) !important;
+}
+
+#antigravity\.agentSidePanelInputBox :is(button[data-testid="send-button"], .agy-send-button):not(:disabled):active {
+  transform: scale(0.94) !important;
 }
 
 #antigravity\.agentSidePanelInputBox :is(button[data-testid="send-button"], .agy-send-button):disabled {
   background-color: var(--isdou-chip-bg) !important;
-  border: 1px solid var(--isdou-chip-border) !important;
+  border: 1px solid transparent !important;
   color: var(--isdou-fg-subtle) !important;
-  opacity: 0.75 !important;
+  opacity: 0.7 !important;
 }
 
-/* 取消生成按钮（6px 石板灰小方钮） */
+/* 取消生成按钮（28px 柔和正圆球） */
 #antigravity\.agentSidePanelInputBox button[data-testid="input-cancel-button"] {
-  width: 26px !important;
-  height: 26px !important;
+  width: 28px !important;
+  height: 28px !important;
   margin-left: 4px !important;
-  border-radius: var(--isdou-radius-sm) !important;
-  background-color: var(--isdou-sidebar-selected) !important;
+  border-radius: 999px !important;
+  background-color: var(--isdou-chip-hover-bg) !important;
   border: 1px solid var(--isdou-chip-border) !important;
   color: var(--isdou-fg-primary) !important;
+  transition: background-color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 #antigravity\.agentSidePanelInputBox button[data-testid="input-cancel-button"]:hover {
-  background-color: var(--isdou-chip-hover-bg) !important;
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#antigravity\.agentSidePanelInputBox button[data-testid="input-cancel-button"]:active {
+  transform: scale(0.94) !important;
 }
 
 /* ----------------------------------------------------------------------------
- * 4. 关联弹出菜单（模型选择列表 / 权限菜单 / 上下文菜单）统一 Linear 质感
+ * 4. 关联弹出菜单（模型选择列表 / 权限菜单 / 上下文菜单）统一 Arc / Dia 毛玻璃浮层
  *    仅匹配非空容器，避免 Lexical 常驻空 div[role="listbox"] 被边框撑成 2x2 可见点
  * ---------------------------------------------------------------------------- */
 [role="menu"]:not(:empty),
@@ -302,15 +319,17 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
 [data-select-popup]:not(:empty),
 [data-radix-menu-content]:not(:empty),
 .agy-overlay:not(:empty) {
-  border-radius: var(--isdou-radius-md) !important;
-  border: 1px solid var(--isdou-code-border) !important;
-  background-color: var(--isdou-composer-card) !important;
-  box-shadow: var(--isdou-popover-shadow) !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--isdou-glass-border) !important;
+  background-color: var(--isdou-glass-surface) !important;
+  backdrop-filter: var(--isdou-glass-blur) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur) !important;
+  box-shadow: var(--isdou-popover-shadow), var(--isdou-glass-highlight) !important;
   font-family: var(--font-sans) !important;
 }
 
 :is([role="menu"], [role="listbox"], .agy-overlay) :is([role="menuitem"], [role="option"], .agy-overlay-item) {
-  border-radius: 5px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   font-size: 12.75px !important;
   font-weight: 440 !important;
   letter-spacing: -0.008em !important;

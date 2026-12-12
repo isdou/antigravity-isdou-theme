@@ -11,28 +11,28 @@
  * 1. 系统设置弹窗与通用对话框（Settings Modal & Dialogs）
  * ---------------------------------------------------------------------------- */
 .settings-modal-backdrop {
-  background-color: rgba(15, 16, 18, 0.30) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  background-color: rgba(15, 23, 42, 0.24) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 
 html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
-  background-color: rgba(0, 0, 0, 0.62) !important;
+  background-color: rgba(0, 0, 0, 0.54) !important;
 }
 
 .settings-modal-container,
 [role="dialog"] {
-  border-radius: var(--isdou-radius-lg, 12px) !important;
-  border: 1px solid var(--isdou-composer-border) !important;
+  border-radius: var(--isdou-radius-lg, 16px) !important;
+  border: 1px solid var(--isdou-glass-border) !important;
   background-color: var(--isdou-canvas-bg) !important;
   box-shadow: var(--isdou-popover-shadow) !important;
   font-family: var(--font-sans) !important;
   color: var(--isdou-fg-primary) !important;
 }
 
-/* 保留 Antigravity 原生系统设置弹窗慷慨的 rounded-2xl (16px) 柔和外圆角 */
+/* Arc / Dia 连续大圆角设置弹窗 */
 .settings-modal-container {
-  border-radius: 16px !important;
+  border-radius: 20px !important;
 }
 
 /* 设置弹窗左侧导航栏：与主侧边栏保持 100% 视觉同构并保留上下呼吸间距 */
@@ -137,14 +137,16 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
 }
 
 /* ----------------------------------------------------------------------------
- * 2. 全局命令面板 / 快速跳转（⌘K Quick Input & Fastpick）
+ * 2. 全局命令面板 / 快速跳转（⌘K Quick Input & Fastpick — 毛玻璃浮层）
  * ---------------------------------------------------------------------------- */
 .agy-fastpick,
 .quick-input-widget {
-  border-radius: 10px !important;
-  border: 1px solid var(--isdou-composer-border) !important;
-  background-color: var(--isdou-composer-card) !important;
-  box-shadow: var(--isdou-popover-shadow) !important;
+  border-radius: var(--isdou-radius-lg) !important;
+  border: 1px solid var(--isdou-glass-border) !important;
+  background-color: var(--isdou-glass-surface) !important;
+  backdrop-filter: var(--isdou-glass-blur) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur) !important;
+  box-shadow: var(--isdou-popover-shadow), var(--isdou-glass-highlight) !important;
 }
 
 [data-testid="new-tab-search-input"],
@@ -179,16 +181,16 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   color: var(--isdou-fg-muted) !important;
 }
 
-/* 首页快捷建议芯片 / 模板按钮收敛为 6px Linear 细框微芯片 */
+/* 首页快捷建议芯片 / 模板按钮改为柔和圆胶囊 */
 [data-testid="home-splash-content"] :is(button, a):not(#antigravity\.agentSidePanelInputBox *) {
-  border-radius: var(--isdou-radius-sm) !important;
+  border-radius: 999px !important;
   border: 1px solid var(--isdou-chip-border) !important;
   background-color: var(--isdou-chip-bg) !important;
   font-size: 12.5px !important;
   font-weight: 460 !important;
   color: var(--isdou-fg-secondary) !important;
   box-shadow: none !important;
-  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
 }
 
 [data-testid="home-splash-content"] :is(button, a):not(#antigravity\.agentSidePanelInputBox *):hover {

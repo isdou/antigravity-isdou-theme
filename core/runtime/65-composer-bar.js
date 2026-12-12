@@ -2003,7 +2003,6 @@
 
           const budgetPx = measureQuotaChipBudget(footer, right, showSession, showQuota);
           const layout = selectVisibleQuotaChips(chips, budgetPx);
-          const unitHtml = layout.showUnitLabel ? `<span class="isdou-q-unit">剩余</span>` : '';
           const chipsHtml = layout.visible.map(renderProviderChipHtml).join('');
           let moreHtml = '';
           if (layout.hidden.length > 0) {
@@ -2012,7 +2011,7 @@
               .join('，');
             moreHtml = `<span class="isdou-q-more" title="${escapeHtml('其余：' + hiddenSummary)}">+${layout.hidden.length}</span>`;
           }
-          quotaMarkup = `<span class="isdou-q-strip">${unitHtml}${chipsHtml}${moreHtml}</span>`;
+          quotaMarkup = `<span class="isdou-q-strip">${chipsHtml}${moreHtml}</span>`;
           quotaAriaLabel =
             '剩余额度：' +
             chips.map((c) => `${c.label} ${c.q ? quotaLabel(c.q) : '--'}`).join(' · ');
@@ -2037,7 +2036,6 @@
                 `<strong data-tone="${toneW}">${escapeHtml(valW)}</strong>`;
             } else {
               quotaMarkup =
-                `<span class="isdou-q-unit">剩余</span>` +
                 agyIcon +
                 `<span class="isdou-q-tag">5h</span><strong data-tone="${tone5}">${escapeHtml(val5)}</strong>` +
                 `<span class="isdou-q-sep">·</span>` +
@@ -2045,10 +2043,7 @@
             }
             quotaAriaLabel = `5小时剩余 ${val5} · 本周剩余 ${valW}`;
           } else if (agyPrimary) {
-            quotaMarkup =
-              (!ultraCompact && !compact ? `<span class="isdou-q-unit">剩余</span>` : '') +
-              agyIcon +
-              `<strong>${escapeHtml(quotaValue)}</strong>`;
+            quotaMarkup = agyIcon + `<strong>${escapeHtml(quotaValue)}</strong>`;
             quotaAriaLabel = ('模型剩余额度 ' + quotaValue).trim();
           }
         }

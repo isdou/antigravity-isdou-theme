@@ -280,16 +280,44 @@
         return true;
       }
 
+      function isSafeAvatarUrl(url) {
+        if (typeof url !== 'string') return false;
+        const clean = url.trim();
+        return /^https?:\/\/\S+$/i.test(clean) || /^data:image\/(?:png|webp|jpeg|jpg|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(clean);
+      }
+
+      function findNativeAvatarUrl() {
+        try {
+          const settingsBtn = document.querySelector('[data-testid="settings-button"]');
+          const host = settingsBtn?.parentElement;
+          const img = host?.querySelector('img[src]');
+          if (img && isSafeAvatarUrl(img.getAttribute('src') || img.src)) {
+            return (img.getAttribute('src') || img.src).trim();
+          }
+        } catch {}
+        return '';
+      }
+
       function getCurrentAccountInfo() {
         const store = findReduxStore();
         const us = store?.getState?.()?.userStatus;
         if (!us || typeof us !== 'object') {
-          return { email: '', name: '', tier: '' };
+          return { email: '', name: '', tier: '', avatarUrl: '' };
         }
+        const rawAvatar =
+          us.picture ||
+          us.photoUrl ||
+          us.avatarUrl ||
+          us.profilePictureUrl ||
+          us.profilePicture ||
+          us.avatar ||
+          '';
+        const avatarUrl = isSafeAvatarUrl(rawAvatar) ? rawAvatar.trim() : findNativeAvatarUrl();
         return {
           email: typeof us.email === 'string' ? us.email : '',
           name: typeof us.name === 'string' ? us.name : '',
-          tier: typeof us.userTier?.name === 'string' ? us.userTier.name : ''
+          tier: typeof us.userTier?.name === 'string' ? us.userTier.name : '',
+          avatarUrl
         };
       }
 

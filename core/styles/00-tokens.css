@@ -1,90 +1,105 @@
 /* ============================================================================
- * 00-tokens.css — Linear Design System Tokens (Daylight & Obsidian Dark)
+ * 00-tokens.css — Arc / Dia Modern Translucent Desktop Design Tokens
  *
- * 全局单一变量源：修改这里的色阶、圆角或字重，全局侧边栏/聊天区/输入框同步联动。
+ * 全局单一变量源：
+ * - 浅色（Daylight Cloud）：柔雾云灰壳体 + 浮起纯净主画布 + 连续柔和圆角 + 克制毛玻璃景深
+ * - 深色（Obsidian Mist）：深邃雾黑壳体 + 微抬暗面主画布 + 极淡顶部玻璃高光
  * ============================================================================ */
 
 :root {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif !important;
-  --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, ui-monospace, SFMono-Regular, monospace !important;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", sans-serif !important;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, SFMono-Regular, monospace !important;
 
-  --iu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --iu-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 
-  /* 精密几何圆角体系 */
-  --isdou-radius-xs: 4px;
-  --isdou-radius-sm: 6px;
-  --isdou-radius-md: 8px;
-  --isdou-radius-lg: 12px;
+  /* Arc / Dia 连续柔和圆角体系（淘汰尖锐小方格） */
+  --isdou-radius-xs: 6px;
+  --isdou-radius-sm: 9px;
+  --isdou-radius-md: 12px;
+  --isdou-radius-lg: 16px;
+  --isdou-radius-xl: 20px;
 }
 
 /* 宿主未显式写入自定义强调色时提供的低优先级默认强调色，绝不覆盖 <html style="--primary"> */
 :where(:root) {
-  --primary: #5E6AD2;
+  --primary: #3B6EF6;
   --primary-foreground: #FFFFFF;
-  --editor-selection-background: rgba(94, 106, 210, 0.2);
+  --editor-selection-background: rgba(59, 110, 246, 0.18);
 }
 
 /* ----------------------------------------------------------------------------
- * Daylight（浅色模式）
+ * Daylight Cloud（浅色主力模式 — Arc / Dia 现代通透桌面风）
  * ---------------------------------------------------------------------------- */
 html:not([data-ag-theme-mode="dark"]):not(:has(> body.dark)),
 html:not([data-ag-theme-mode="dark"]) body:not(.dark) {
-  --iu-secondary: #626975;
-  --iu-track: #E7EAEE;
-  --iu-accent: var(--primary, #326FAE);
-  --iu-warning: #8A5A0A;
-  --iu-critical: #B63F36;
-  --isdou-accent: var(--primary, #5E6AD2);
+  --iu-secondary: #687082;
+  --iu-track: #E6E8EE;
+  --iu-accent: var(--primary, #3B6EF6);
+  --iu-warning: #B4690E;
+  --iu-critical: #D13B3B;
+  --isdou-accent: var(--primary, #3B6EF6);
   --isdou-accent-hover: color-mix(in srgb, var(--isdou-accent) 88%, #000000);
-  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 13%, transparent);
+  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 11%, transparent);
 
+  /* 三层通透明度阶梯：柔雾壳体(#F2F3F6) → 浮起主画布(#FFFFFF) → 毛玻璃浮层 */
+  --isdou-shell-bg: #F1F2F6;
   --isdou-canvas-bg: #FFFFFF;
-  --isdou-sidebar-bg: #FAFAFA;
-  --isdou-sidebar-border: #E4E4E7;
-  --isdou-sidebar-divider: #EBEBED;
-  --isdou-sidebar-hover: rgba(24, 24, 27, 0.045);
-  --isdou-sidebar-selected: #ECECEE;
+  --isdou-sidebar-bg: #F1F2F6;
+  --isdou-sidebar-border: rgba(15, 23, 42, 0.065);
+  --isdou-sidebar-divider: rgba(15, 23, 42, 0.055);
+  --isdou-sidebar-hover: rgba(15, 23, 42, 0.042);
+  --isdou-sidebar-selected: rgba(255, 255, 255, 0.94);
   --isdou-sidebar-card-active: #FFFFFF;
-  --isdou-sidebar-selected-ring: rgba(228, 228, 231, 0.92);
-  --isdou-sidebar-selected-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --isdou-sidebar-guide: #E4E4E7;
-  --isdou-sidebar-meta: #71717A;
+  --isdou-sidebar-selected-ring: rgba(15, 23, 42, 0.06);
+  --isdou-sidebar-selected-shadow: 0 1px 2px rgba(15, 23, 42, 0.055), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  --isdou-sidebar-guide: rgba(15, 23, 42, 0.07);
+  --isdou-sidebar-meta: #7C8292;
+
+  /* 浮起主画布与毛玻璃浮层材质 */
+  --isdou-sheet-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+  --isdou-glass-surface: rgba(255, 255, 255, 0.84);
+  --isdou-glass-border: rgba(15, 23, 42, 0.075);
+  --isdou-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --isdou-glass-blur: blur(20px) saturate(165%);
 
   --isdou-t3-working: #2563EB;
   --isdou-t3-approval: #D97706;
   --isdou-t3-done: #059669;
   --isdou-t3-failed: #DC2626;
 
-  --isdou-fg-primary: #16171A;
-  --isdou-fg-secondary: #494E56;
-  --isdou-fg-muted: #656B75;
-  --isdou-fg-subtle: #707680;
+  /* 温润深石墨字阶（告别刺眼纯黑） */
+  --isdou-fg-primary: #1B1D24;
+  --isdou-fg-secondary: #4B5162;
+  --isdou-fg-muted: #6C7384;
+  --isdou-fg-subtle: #8B92A3;
 
-  --isdou-composer-tray: #F4F5F7;
-  --isdou-composer-card: #FFFFFF;
-  --isdou-composer-border: #E2E5EA;
-  --isdou-composer-focus-border: color-mix(in srgb, var(--isdou-accent) 45%, #B8BEC8);
-  --isdou-composer-focus-ring: color-mix(in srgb, var(--isdou-accent) 14%, transparent);
-  --isdou-composer-divider: #F0F1F4;
-  --isdou-composer-shadow: 0 1px 3px rgba(0, 0, 0, 0.035), 0 4px 14px rgba(0, 0, 0, 0.025);
-  --isdou-chip-bg: #F6F7F9;
-  --isdou-chip-hover-bg: #ECEEF2;
-  --isdou-chip-border: #E5E7EC;
-  --isdou-chip-hover-border: #D5D9E0;
-  --isdou-popover-shadow: 0 8px 28px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+  /* 悬浮大圆角输入框与轻盈芯片 */
+  --isdou-composer-tray: #F5F6FA;
+  --isdou-composer-card: rgba(255, 255, 255, 0.96);
+  --isdou-composer-border: rgba(15, 23, 42, 0.085);
+  --isdou-composer-focus-border: color-mix(in srgb, var(--isdou-accent) 42%, rgba(15, 23, 42, 0.14));
+  --isdou-composer-focus-ring: color-mix(in srgb, var(--isdou-accent) 13%, transparent);
+  --isdou-composer-divider: rgba(15, 23, 42, 0.05);
+  --isdou-composer-shadow: 0 2px 6px rgba(15, 23, 42, 0.035), 0 12px 32px -10px rgba(15, 23, 42, 0.085);
+  --isdou-composer-focus-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 16px 38px -12px rgba(15, 23, 42, 0.11);
+  --isdou-chip-bg: rgba(15, 23, 42, 0.042);
+  --isdou-chip-hover-bg: rgba(15, 23, 42, 0.075);
+  --isdou-chip-border: rgba(15, 23, 42, 0.07);
+  --isdou-chip-hover-border: rgba(15, 23, 42, 0.12);
+  --isdou-popover-shadow: 0 12px 36px -6px rgba(15, 23, 42, 0.13), 0 2px 6px rgba(15, 23, 42, 0.05), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
 
-  /* 聊天气泡与代码块 Tokens（浅色） */
-  --isdou-user-bubble-bg: #F3F4F7;
-  --isdou-user-bubble-border: #E4E7EC;
-  --isdou-user-bubble-fg: #16171A;
-  --isdou-code-bg: #F7F8FA;
-  --isdou-code-header-bg: #F1F3F6;
-  --isdou-code-border: #E4E7EC;
-  --isdou-inline-code-bg: #F2F4F7;
-  --isdou-inline-code-border: #E2E5EB;
-  --isdou-inline-code-fg: #242830;
-  --isdou-pill-bg: color-mix(in srgb, var(--isdou-accent) 11%, transparent);
-  --isdou-pill-hover-bg: color-mix(in srgb, var(--isdou-accent) 18%, transparent);
+  /* 聊天气泡与代码块 Tokens（浅色：无硬框柔面感） */
+  --isdou-user-bubble-bg: #F2F4F8;
+  --isdou-user-bubble-border: rgba(15, 23, 42, 0.04);
+  --isdou-user-bubble-fg: #1B1D24;
+  --isdou-code-bg: #F7F8FB;
+  --isdou-code-header-bg: #F1F3F7;
+  --isdou-code-border: rgba(15, 23, 42, 0.068);
+  --isdou-inline-code-bg: rgba(15, 23, 42, 0.052);
+  --isdou-inline-code-border: transparent;
+  --isdou-inline-code-fg: #252936;
+  --isdou-pill-bg: color-mix(in srgb, var(--isdou-accent) 10%, transparent);
+  --isdou-pill-hover-bg: color-mix(in srgb, var(--isdou-accent) 16%, transparent);
   --isdou-pill-fg: color-mix(in srgb, var(--isdou-accent) 88%, #000000);
 
   /* 桥接宿主原生 CSS 变量（保留宿主自定义 --primary / --primary-foreground / 选区色不被覆盖） */
@@ -94,90 +109,98 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   --secondary-foreground: var(--isdou-fg-secondary) !important;
   --muted-foreground: var(--isdou-fg-muted) !important;
   --sidebar: var(--isdou-sidebar-bg) !important;
-  --shell: var(--isdou-sidebar-bg) !important;
+  --shell: var(--isdou-shell-bg) !important;
   --vscode-sideBar-background: var(--isdou-sidebar-bg) !important;
   --sidebar-secondary: var(--isdou-sidebar-selected) !important;
   --sidebar-muted: var(--isdou-sidebar-hover) !important;
   --sidebar-border: var(--isdou-sidebar-border) !important;
-  --border: #EAECEF !important;
+  --border: rgba(15, 23, 42, 0.075) !important;
   --card: #FFFFFF !important;
-  --card-border: #E6E8EC !important;
-  --card-edge: #ECEEF0 !important;
-  --sash-line: var(--isdou-sidebar-border) !important;
-  --onyx-frame: #F4F5F7 !important;
-  --onyx-well: #F7F8F9 !important;
+  --card-border: rgba(15, 23, 42, 0.07) !important;
+  --card-edge: rgba(15, 23, 42, 0.05) !important;
+  --sash-line: transparent !important;
+  --onyx-frame: #F1F2F6 !important;
+  --onyx-well: #F5F6FA !important;
   --onyx-raised: #FFFFFF !important;
   --onyx-selected: var(--isdou-sidebar-selected) !important;
-  --glass: #FFFFFF !important;
-  --glass-border: #E6E8EC !important;
+  --glass: var(--isdou-glass-surface) !important;
+  --glass-border: var(--isdou-glass-border) !important;
   --home-glow: transparent !important;
 }
 
 /* ----------------------------------------------------------------------------
- * Linear Obsidian（深色模式）
+ * Obsidian Mist（深色同步模式 — 柔雾深空 + 微抬暗面主画布 + 玻璃微高光）
  * ---------------------------------------------------------------------------- */
 html[data-ag-theme-mode="dark"],
 html[data-ag-theme-mode="dark"] body,
 html:has(> body.dark),
 body.dark,
 body.theme-dark {
-  --iu-secondary: #AAB1BC;
-  --iu-track: #353941;
-  --iu-accent: var(--primary, #76ADE6);
-  --iu-warning: #E3B66C;
-  --iu-critical: #FF9187;
-  --isdou-accent: var(--primary, #5E6AD2);
+  --iu-secondary: #9EA6B8;
+  --iu-track: #2A2E3A;
+  --iu-accent: var(--primary, #6B94FF);
+  --iu-warning: #E8B86A;
+  --iu-critical: #FF8A80;
+  --isdou-accent: var(--primary, #6B94FF);
   --isdou-accent-hover: color-mix(in srgb, var(--isdou-accent) 88%, #FFFFFF);
-  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 22%, transparent);
+  --isdou-accent-soft: color-mix(in srgb, var(--isdou-accent) 18%, transparent);
 
-  --isdou-canvas-bg: #0E0E11;
-  --isdou-sidebar-bg: #0B0B0D;
-  --isdou-sidebar-border: rgba(255, 255, 255, 0.08);
-  --isdou-sidebar-divider: rgba(255, 255, 255, 0.06);
-  --isdou-sidebar-hover: rgba(241, 243, 247, 0.06);
-  --isdou-sidebar-selected: rgba(241, 243, 247, 0.085);
-  --isdou-sidebar-card-active: #1B1C20;
-  --isdou-sidebar-selected-ring: rgba(255, 255, 255, 0.06);
-  --isdou-sidebar-selected-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
-  --isdou-sidebar-guide: rgba(255, 255, 255, 0.085);
-  --isdou-sidebar-meta: #8F8F96;
+  --isdou-shell-bg: #101115;
+  --isdou-canvas-bg: #16181F;
+  --isdou-sidebar-bg: #101115;
+  --isdou-sidebar-border: rgba(255, 255, 255, 0.07);
+  --isdou-sidebar-divider: rgba(255, 255, 255, 0.055);
+  --isdou-sidebar-hover: rgba(255, 255, 255, 0.055);
+  --isdou-sidebar-selected: rgba(255, 255, 255, 0.09);
+  --isdou-sidebar-card-active: #1E212B;
+  --isdou-sidebar-selected-ring: rgba(255, 255, 255, 0.08);
+  --isdou-sidebar-selected-shadow: 0 2px 8px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --isdou-sidebar-guide: rgba(255, 255, 255, 0.075);
+  --isdou-sidebar-meta: #8B92A5;
+
+  --isdou-sheet-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --isdou-glass-surface: rgba(26, 29, 38, 0.84);
+  --isdou-glass-border: rgba(255, 255, 255, 0.095);
+  --isdou-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --isdou-glass-blur: blur(22px) saturate(150%);
 
   --isdou-t3-working: #60A5FA;
   --isdou-t3-approval: #FBBF24;
   --isdou-t3-done: #34D399;
   --isdou-t3-failed: #F87171;
 
-  --isdou-fg-primary: #F2F3F5;
-  --isdou-fg-secondary: #BEC3CD;
-  --isdou-fg-muted: #9BA2AE;
-  --isdou-fg-subtle: #8C939F;
+  --isdou-fg-primary: #F1F3F8;
+  --isdou-fg-secondary: #BCC2D0;
+  --isdou-fg-muted: #9299AA;
+  --isdou-fg-subtle: #788092;
 
-  --isdou-composer-tray: #16171B;
-  --isdou-composer-card: #191A1F;
-  --isdou-composer-border: rgba(255, 255, 255, 0.085);
-  --isdou-composer-focus-border: color-mix(in srgb, var(--isdou-accent) 45%, rgba(255, 255, 255, 0.17));
-  --isdou-composer-focus-ring: color-mix(in srgb, var(--isdou-accent) 20%, transparent);
-  --isdou-composer-divider: rgba(255, 255, 255, 0.05);
-  --isdou-composer-shadow: 0 4px 18px rgba(0, 0, 0, 0.36);
-  --isdou-chip-bg: rgba(255, 255, 255, 0.038);
-  --isdou-chip-hover-bg: rgba(255, 255, 255, 0.075);
-  --isdou-chip-border: rgba(255, 255, 255, 0.075);
-  --isdou-chip-hover-border: rgba(255, 255, 255, 0.14);
-  --isdou-popover-shadow: 0 12px 36px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.32);
+  --isdou-composer-tray: #1A1D26;
+  --isdou-composer-card: rgba(28, 31, 41, 0.94);
+  --isdou-composer-border: rgba(255, 255, 255, 0.095);
+  --isdou-composer-focus-border: color-mix(in srgb, var(--isdou-accent) 48%, rgba(255, 255, 255, 0.16));
+  --isdou-composer-focus-ring: color-mix(in srgb, var(--isdou-accent) 22%, transparent);
+  --isdou-composer-divider: rgba(255, 255, 255, 0.055);
+  --isdou-composer-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --isdou-composer-focus-shadow: 0 10px 32px -4px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --isdou-chip-bg: rgba(255, 255, 255, 0.05);
+  --isdou-chip-hover-bg: rgba(255, 255, 255, 0.09);
+  --isdou-chip-border: rgba(255, 255, 255, 0.08);
+  --isdou-chip-hover-border: rgba(255, 255, 255, 0.15);
+  --isdou-popover-shadow: 0 16px 44px -8px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   /* 聊天气泡与代码块 Tokens（深色） */
-  --isdou-user-bubble-bg: #1B1C22;
-  --isdou-user-bubble-border: rgba(255, 255, 255, 0.08);
-  --isdou-user-bubble-fg: #F2F3F5;
-  --isdou-code-bg: #131418;
-  --isdou-code-header-bg: #18191E;
+  --isdou-user-bubble-bg: #222632;
+  --isdou-user-bubble-border: rgba(255, 255, 255, 0.065);
+  --isdou-user-bubble-fg: #F1F3F8;
+  --isdou-code-bg: #12141B;
+  --isdou-code-header-bg: #191C25;
   --isdou-code-border: rgba(255, 255, 255, 0.075);
-  --isdou-inline-code-bg: rgba(255, 255, 255, 0.065);
-  --isdou-inline-code-border: rgba(255, 255, 255, 0.095);
-  --isdou-inline-code-fg: #E3E6ED;
+  --isdou-inline-code-bg: rgba(255, 255, 255, 0.075);
+  --isdou-inline-code-border: transparent;
+  --isdou-inline-code-fg: #E4E8F2;
   --isdou-pill-bg: color-mix(in srgb, var(--isdou-accent) 18%, transparent);
   --isdou-pill-hover-bg: color-mix(in srgb, var(--isdou-accent) 26%, transparent);
-  --isdou-pill-fg: color-mix(in srgb, var(--isdou-accent) 72%, #FFFFFF);
+  --isdou-pill-fg: color-mix(in srgb, var(--isdou-accent) 74%, #FFFFFF);
 
   --background: var(--isdou-canvas-bg) !important;
   --content: var(--isdou-canvas-bg) !important;
@@ -185,21 +208,21 @@ body.theme-dark {
   --secondary-foreground: var(--isdou-fg-secondary) !important;
   --muted-foreground: var(--isdou-fg-muted) !important;
   --sidebar: var(--isdou-sidebar-bg) !important;
-  --shell: var(--isdou-sidebar-bg) !important;
+  --shell: var(--isdou-shell-bg) !important;
   --vscode-sideBar-background: var(--isdou-sidebar-bg) !important;
   --sidebar-secondary: var(--isdou-sidebar-selected) !important;
   --sidebar-muted: var(--isdou-sidebar-hover) !important;
   --sidebar-border: var(--isdou-sidebar-border) !important;
-  --border: rgba(255, 255, 255, 0.07) !important;
-  --card: #18191D !important;
-  --card-border: rgba(255, 255, 255, 0.075) !important;
+  --border: rgba(255, 255, 255, 0.075) !important;
+  --card: #1C1F28 !important;
+  --card-border: rgba(255, 255, 255, 0.08) !important;
   --card-edge: rgba(255, 255, 255, 0.06) !important;
-  --sash-line: var(--isdou-sidebar-border) !important;
-  --onyx-frame: #16171B !important;
-  --onyx-well: #141518 !important;
-  --onyx-raised: #1E2025 !important;
+  --sash-line: transparent !important;
+  --onyx-frame: #101115 !important;
+  --onyx-well: #14161D !important;
+  --onyx-raised: #1F222C !important;
   --onyx-selected: var(--isdou-sidebar-selected) !important;
-  --glass: #1A1B20 !important;
-  --glass-border: rgba(255, 255, 255, 0.08) !important;
+  --glass: var(--isdou-glass-surface) !important;
+  --glass-border: var(--isdou-glass-border) !important;
   --home-glow: transparent !important;
 }

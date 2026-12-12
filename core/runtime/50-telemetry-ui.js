@@ -758,13 +758,7 @@
   }
 
   function formatTurnBadgeData(t) {
-    const parts = ['<span class="ag-turn-label">本轮汇总</span>'];
-    if (t.model) {
-      const cleanModel = String(t.model)
-        .replace(/\s*\((?:Low|Medium|High|XHigh|Extra\s+High)\)\s*$/i, '')
-        .trim();
-      if (cleanModel) parts.push('<span class="ag-turn-model">' + escapeStatusHtml(cleanModel) + '</span>');
-    }
+    const parts = [];
     const promptTok = typeof t.promptTok === 'number' ? t.promptTok : t.inTok + t.cacheWrite + t.cacheRead;
     const promptStr = t.promptStr || '';
     if (promptTok > 0 && promptStr) {
@@ -774,7 +768,11 @@
     if (promptTok > 0 && t.cacheRate) {
       parts.push('<span>缓存 ' + escapeStatusHtml(t.cacheRate) + '</span>');
     }
-    if (t.tps > 0) parts.push('<span>' + t.tps + ' tok/s</span>');
+    if (t.tps > 0) {
+      parts.push('<span>' + escapeStatusHtml(String(t.tps)) + ' tok/s</span>');
+    } else if (t.e2eTps > 0) {
+      parts.push('<span>' + escapeStatusHtml(String(t.e2eTps)) + ' tok/s</span>');
+    }
     const html = parts.join('<span class="ag-sep"> · </span>');
 
     const rows = [];
@@ -965,9 +963,10 @@
 
       for (let i = 0; i < toolbars.length; i++) {
         const tb = toolbars[i];
-        const row = tb.querySelector(':scope > div.flex-wrap') || tb.lastElementChild || tb.firstElementChild;
-        if (!row) continue;
-        let badge = row.querySelector(':scope > .ag-turn-metrics');
+        let badge = tb.querySelector(':scope > .ag-turn-metrics');
+        tb.querySelectorAll('.ag-turn-metrics').forEach((el) => {
+          if (el !== badge) el.remove();
+        });
         if (!MODULES.metrics) {
           if (badge) badge.remove();
           continue;
@@ -998,12 +997,12 @@
           continue;
         }
         if (!badge) {
-          badge = document.createElement('span');
+          badge = document.createElement('div');
           badge.className = 'ag-turn-metrics';
           badge.setAttribute('data-ag-turn-metrics', '1');
-          row.prepend(badge);
-        } else if (row.firstElementChild !== badge) {
-          row.prepend(badge);
+          tb.prepend(badge);
+        } else if (tb.firstElementChild !== badge) {
+          tb.prepend(badge);
         }
         if (badge.getAttribute('data-ag-turn-html') !== html) {
           badge.setAttribute('data-ag-turn-html', html);

@@ -30,7 +30,7 @@
   --isdou-radius-lg: 12px;
 }
 
-/* 外置 Thinking Effort 单行极简档位条（细竖线分隔 + 无套娃外框，仅激活项轻胶囊点亮） */
+/* 外置 Thinking Effort 单行轻盈圆胶囊档位条（去硬竖线，激活项柔和圆胶囊点亮） */
 .isdou-effort-seg {
   position: relative !important;
   display: inline-flex !important;
@@ -39,11 +39,10 @@
   align-items: center !important;
   height: 24px !important;
   margin-left: 2px !important;
-  padding: 0 0 0 7px !important;
+  padding: 0 2px !important;
   gap: 2px !important;
   border: none !important;
-  border-left: 1px solid var(--isdou-sidebar-divider) !important;
-  border-radius: 0 !important;
+  border-radius: 999px !important;
   background: transparent !important;
   flex-shrink: 0 !important;
   white-space: nowrap !important;
@@ -56,10 +55,10 @@
 .agy-composer-footer .isdou-effort-seg button.isdou-effort-btn,
 .isdou-effort-seg button.isdou-effort-btn {
   width: auto !important;
-  min-width: 22px !important;
-  height: 20px !important;
-  padding: 0 6px !important;
-  border-radius: 5px !important;
+  min-width: 24px !important;
+  height: 21px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
   border: none !important;
   background: transparent !important;
   font-family: var(--font-sans, inherit) !important;
@@ -69,7 +68,7 @@
   color: var(--isdou-fg-subtle) !important;
   cursor: pointer !important;
   white-space: nowrap !important;
-  transition: background-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
 }
 
 .agy-composer-footer .isdou-effort-seg button.isdou-effort-btn:hover:not([data-active="true"]),
@@ -98,10 +97,10 @@
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  gap: 0;
-  padding: 1px;
-  border-radius: 7px;
-  background-color: var(--isdou-chip-bg);
+  gap: 2px;
+  padding: 0;
+  border-radius: 6px;
+  background-color: transparent;
 }
 
 :is(.agy-composer-footer, [data-agent-composer-root], .surface-composer) button.isdou-usage-badge {
@@ -113,9 +112,9 @@
   gap: 4px;
   height: 24px !important;
   width: auto !important;
-  padding: 0 5px !important;
+  padding: 0 6px !important;
   border: 0 !important;
-  border-radius: 5px !important;
+  border-radius: var(--isdou-radius-sm, 9px) !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--iu-secondary) !important;
@@ -300,10 +299,12 @@ img.isdou-provider-icon[data-rounded="true"] {
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0;
-  border: 1px solid var(--isdou-composer-border) !important;
+  border: 1px solid var(--isdou-glass-border, var(--isdou-composer-border)) !important;
   border-radius: var(--isdou-radius-lg) !important;
-  background: var(--isdou-composer-card) !important;
-  box-shadow: var(--isdou-popover-shadow) !important;
+  background: var(--isdou-glass-surface, var(--isdou-composer-card)) !important;
+  backdrop-filter: var(--isdou-glass-blur, blur(20px)) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur, blur(20px)) !important;
+  box-shadow: var(--isdou-popover-shadow), var(--isdou-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.5)) !important;
   color: var(--isdou-fg-primary) !important;
   font: 400 13px/18px var(--iu-font) !important;
   font-variant-numeric: tabular-nums;

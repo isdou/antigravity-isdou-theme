@@ -13,21 +13,18 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.surface-glass,
-.agy-fastpick.surface-glass,
-.quick-input-widget.surface-glass,
 .agy-user-bubble {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 /* ----------------------------------------------------------------------------
- * 1. 用户消息气泡（User Message Bubble）
+ * 1. 用户消息气泡（Arc / Dia 柔和无硬框大圆角气泡）
  * ---------------------------------------------------------------------------- */
 .agy-user-bubble-frame {
   padding: 0 !important;
   background: transparent !important;
-  border-radius: var(--isdou-radius-md) !important;
+  border-radius: 18px 18px 6px 18px !important;
   box-shadow: none !important;
 }
 
@@ -35,9 +32,9 @@ html, body {
 .agy-user-bubble {
   background-color: var(--isdou-user-bubble-bg) !important;
   border: 1px solid var(--isdou-user-bubble-border) !important;
-  border-radius: var(--isdou-radius-md) !important;
-  padding: 8px 13px !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+  border-radius: 18px 18px 6px 18px !important;
+  padding: 10px 15px !important;
+  box-shadow: none !important;
   color: var(--isdou-user-bubble-fg) !important;
 }
 
@@ -46,24 +43,24 @@ html, body {
   font-family: var(--font-sans) !important;
   font-size: 14px !important;
   font-weight: 430 !important;
-  line-height: 1.58 !important;
+  line-height: 1.62 !important;
   letter-spacing: -0.008em !important;
   color: var(--isdou-user-bubble-fg) !important;
 }
 
 /* ----------------------------------------------------------------------------
- * 2. AI 助手 Markdown 正文排版（Linear Docs 精密阅读比例）
+ * 2. AI 助手 Markdown 正文排版（舒展通透阅读比例）
  * ---------------------------------------------------------------------------- */
 [data-markdown-root] {
   font-family: var(--font-sans) !important;
   font-size: 14.5px !important;
-  line-height: 1.68 !important;
+  line-height: 1.72 !important;
   letter-spacing: -0.008em !important;
   color: var(--isdou-fg-primary) !important;
 }
 
 [data-markdown-root] :is(p, li) {
-  line-height: 1.68 !important;
+  line-height: 1.72 !important;
 }
 
 [data-markdown-root] :is(strong, b) {
@@ -117,11 +114,11 @@ html, body {
   font-size: 12.5px !important;
   font-weight: 500 !important;
   line-height: 1.35 !important;
-  padding: 1px 6px !important;
-  border-radius: 5px !important;
+  padding: 2px 7px !important;
+  border-radius: 7px !important;
   background-color: var(--isdou-pill-bg) !important;
   color: var(--isdou-pill-fg) !important;
-  transition: background-color 110ms ease !important;
+  transition: background-color 120ms ease !important;
 }
 
 [data-markdown-root] .inline-pill:hover {
@@ -129,29 +126,29 @@ html, body {
 }
 
 /* ----------------------------------------------------------------------------
- * 3. 行内代码与多行代码块（Inline Code & Fenced Code Blocks）
+ * 3. 行内代码与多行代码块（柔和无硬框胶囊 + 14px 大圆角柔边卡片）
  * ---------------------------------------------------------------------------- */
 code, pre, kbd, samp, .font-mono, [class*="language-"], .monaco-editor, .xterm {
   font-family: var(--font-mono) !important;
 }
 
-/* 行内代码：Linear 标志性 1px 细边精密微标签 */
+/* 行内代码：去掉刺眼硬边，改为柔底微胶囊 */
 [data-markdown-root] code:not(pre code) {
   font-family: var(--font-mono) !important;
   font-size: 12.5px !important;
   font-weight: 450 !important;
-  padding: 1.5px 5.5px !important;
+  padding: 2px 6px !important;
   margin: 0 1px !important;
-  border-radius: 5px !important;
+  border-radius: 6px !important;
   background-color: var(--isdou-inline-code-bg) !important;
-  border: 1px solid var(--isdou-inline-code-border) !important;
+  border: none !important;
   color: var(--isdou-inline-code-fg) !important;
 }
 
-/* 多行代码块容器（仅最外层包裹画 1px 细边，彻底杜绝内外双层边框） */
+/* 多行代码块容器（14px 大圆角柔边卡片，杜绝双层边框） */
 [data-markdown-root] div:has(> pre):not(div:has(> div > pre) > div),
 [data-markdown-root] div:has(> div > pre) {
-  border-radius: var(--isdou-radius-md) !important;
+  border-radius: 14px !important;
   border: 1px solid var(--isdou-code-border) !important;
   background-color: var(--isdou-code-bg) !important;
   box-shadow: none !important;
@@ -258,13 +255,13 @@ code, pre, kbd, samp, .font-mono, [class*="language-"], .monaco-editor, .xterm {
  * 5. 工具调用折叠行、思考触发器与变更文件卡（Linear Activity Timeline 风格）
  * ---------------------------------------------------------------------------- */
 
-/* 「已工作 Xm」与「思考过程」折叠按钮：从 16px 大字瘦身为 12.5px 内敛时间轴行 */
+/* 「已工作 Xm」与「思考过程」折叠按钮：柔和圆角安静时间轴行 */
 button[data-testid="worked-for-collapsible"],
 button[data-testid="thinking-collapsible-trigger"],
 [data-testid="agent-loading"] {
-  min-height: 24px !important;
-  padding: 2px 7px !important;
-  border-radius: 5px !important;
+  min-height: 26px !important;
+  padding: 3px 8px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   font-family: var(--font-sans) !important;
   font-size: 12.5px !important;
   font-weight: 460 !important;
@@ -273,7 +270,7 @@ button[data-testid="thinking-collapsible-trigger"],
   font-variant-numeric: tabular-nums !important;
   color: var(--isdou-fg-muted) !important;
   box-shadow: none !important;
-  transition: background-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
 }
 
 button[data-testid="worked-for-collapsible"] span,
@@ -295,13 +292,13 @@ button[data-testid="thinking-collapsible-trigger"]:hover {
   color: var(--isdou-fg-primary) !important;
 }
 
-/* 步骤计数徽章（如 4/4 steps）：精致 11.5px 等宽微标签 */
+/* 步骤计数徽章（如 4/4 steps）：柔和圆胶囊微标签 */
 button[data-testid="step-plan-chip"] {
   min-height: 20px !important;
   height: 20px !important;
   margin-left: 4px !important;
-  padding: 0 6px !important;
-  border-radius: 4px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
   background-color: var(--isdou-chip-bg) !important;
   border: 1px solid var(--isdou-chip-border) !important;
   font-family: var(--font-mono) !important;
@@ -310,7 +307,7 @@ button[data-testid="step-plan-chip"] {
   line-height: 1 !important;
   font-variant-numeric: tabular-nums !important;
   color: var(--isdou-fg-muted) !important;
-  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
 }
 
 button[data-testid="step-plan-chip"]:hover {
@@ -335,7 +332,7 @@ button[data-testid="step-plan-chip"]:hover {
 /* 变更文件汇总卡片（Changed Files Card）与排队消息卡 */
 [data-testid="changed-files-card"],
 [data-testid="queued-messages-card"] {
-  border-radius: var(--isdou-radius-md) !important;
+  border-radius: 14px !important;
   border: 1px solid var(--isdou-code-border) !important;
   background-color: var(--isdou-code-bg) !important;
   box-shadow: none !important;
@@ -350,7 +347,7 @@ button[data-testid="step-plan-chip"]:hover {
 }
 
 [data-testid="changed-files-card-review"] {
-  border-radius: 5px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
 }
@@ -358,19 +355,29 @@ button[data-testid="step-plan-chip"]:hover {
 /* ----------------------------------------------------------------------------
  * 6. 每轮对话尾部汇总（.ag-turn-metrics）与悬浮明细卡片（#ag-turn-metrics-tooltip）
  * ---------------------------------------------------------------------------- */
+[data-testid="cascade-system-message-toolbar"]:has(> .ag-turn-metrics) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+}
+
 .ag-turn-metrics {
   display: inline-flex !important;
   align-items: center !important;
   flex-wrap: wrap !important;
-  margin-right: 8px !important;
-  padding: 1px 6px 1px 2px !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 1px 5px 1px 2px !important;
   border-radius: 5px !important;
   font-family: var(--font-sans) !important;
   font-size: 11.5px !important;
-  font-weight: 450 !important;
+  font-weight: 430 !important;
   line-height: 1.45 !important;
+  letter-spacing: -0.005em !important;
   font-variant-numeric: tabular-nums !important;
-  color: var(--isdou-fg-muted) !important;
+  color: var(--isdou-fg-subtle) !important;
   cursor: default !important;
   user-select: text !important;
   transition: background-color 110ms ease, color 110ms ease !important;
@@ -381,18 +388,9 @@ button[data-testid="step-plan-chip"]:hover {
   color: var(--isdou-fg-secondary) !important;
 }
 
-.ag-turn-metrics .ag-turn-label {
-  color: var(--isdou-fg-subtle) !important;
-}
-
-.ag-turn-metrics .ag-turn-model {
-  font-weight: 520 !important;
-  color: var(--isdou-fg-secondary) !important;
-}
-
 .ag-turn-metrics .ag-sep {
-  opacity: 0.55 !important;
-  padding: 0 2px !important;
+  opacity: 0.48 !important;
+  padding: 0 2.5px !important;
 }
 
 #ag-turn-metrics-tooltip {
@@ -400,18 +398,20 @@ button[data-testid="step-plan-chip"]:hover {
   z-index: 2147483000 !important;
   min-width: 280px !important;
   max-width: 390px !important;
-  padding: 10px 12px !important;
-  border-radius: var(--isdou-radius-md) !important;
-  border: 1px solid var(--isdou-composer-border) !important;
-  background-color: var(--isdou-composer-card) !important;
-  box-shadow: var(--isdou-popover-shadow) !important;
+  padding: 12px 14px !important;
+  border-radius: var(--isdou-radius-lg) !important;
+  border: 1px solid var(--isdou-glass-border) !important;
+  background-color: var(--isdou-glass-surface) !important;
+  backdrop-filter: var(--isdou-glass-blur) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur) !important;
+  box-shadow: var(--isdou-popover-shadow), var(--isdou-glass-highlight) !important;
   font-family: var(--font-sans) !important;
   color: var(--isdou-fg-primary) !important;
   opacity: 0 !important;
   visibility: hidden !important;
-  transform: translateY(3px) !important;
+  transform: translateY(4px) !important;
   pointer-events: none !important;
-  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease !important;
+  transition: opacity 130ms ease, transform 130ms ease, visibility 130ms ease !important;
 }
 
 #ag-turn-metrics-tooltip[data-visible="1"] {

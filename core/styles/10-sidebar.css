@@ -98,16 +98,16 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   padding-bottom: 6px !important;
 }
 
-/* 2. 顶部搜索与紧凑工具栏（#isdou-t3-sidebar-header） */
+/* 2. 顶部搜索与紧凑工具栏（#isdou-t3-sidebar-header — Arc / Dia 柔雾胶囊风） */
 #isdou-t3-sidebar-header {
   display: flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 5px !important;
   width: 100% !important;
   min-width: 0 !important;
-  height: 42px !important;
+  height: 44px !important;
   flex-shrink: 0 !important;
-  padding: 3px 10px 8px !important;
+  padding: 4px 10px 8px !important;
   box-sizing: border-box !important;
   font-family: var(--font-sans) !important;
 }
@@ -115,26 +115,28 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
 #isdou-t3-sidebar-header .isdou-t3-search-btn {
   flex: 1 1 0% !important;
   min-width: 0 !important;
-  height: 30px !important;
+  height: 31px !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 8px !important;
-  padding: 0 9px !important;
+  gap: 7px !important;
+  padding: 0 10px !important;
   border: 1px solid var(--isdou-sidebar-border) !important;
-  border-radius: 8px !important;
-  background: var(--isdou-sidebar-card-active) !important;
+  border-radius: 11px !important;
+  background: color-mix(in srgb, var(--isdou-sidebar-card-active) 76%, transparent) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
   color: var(--isdou-sidebar-meta) !important;
   font-family: var(--font-sans) !important;
-  font-size: 13px !important;
-  font-weight: 480 !important;
+  font-size: 12.75px !important;
+  font-weight: 460 !important;
   letter-spacing: -0.011em !important;
   text-align: left !important;
   cursor: pointer !important;
-  transition: background-color 110ms ease, color 110ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease !important;
 }
 
 #isdou-t3-sidebar-header .isdou-t3-search-btn:hover {
-  background-color: var(--isdou-sidebar-hover) !important;
+  background-color: var(--isdou-sidebar-card-active) !important;
+  box-shadow: var(--isdou-sidebar-selected-shadow) !important;
   color: var(--isdou-fg-primary) !important;
 }
 
@@ -157,7 +159,7 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   flex-shrink: 0 !important;
 }
 
-/* 顶部与底部通用 28×28 紧凑图标钮 */
+/* 顶部与底部通用 28×28 柔和图标钮 */
 .isdou-t3-icon-btn {
   position: relative !important;
   width: 28px !important;
@@ -167,15 +169,15 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   justify-content: center !important;
   padding: 0 !important;
   border: none !important;
-  border-radius: 6px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   background: transparent !important;
   color: var(--isdou-sidebar-meta) !important;
   cursor: pointer !important;
   transition:
     transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 110ms ease,
-    color 110ms ease,
-    box-shadow 110ms ease !important;
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease !important;
 }
 
 .isdou-t3-icon-btn:hover {
@@ -255,6 +257,402 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   outline-offset: 1px !important;
 }
 
+/* 2.5 底部常驻当前账号条（#isdou-t3-sidebar-account）与原地切号弹窗（#isdou-sidebar-account-popover） */
+#isdou-t3-sidebar-account {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+  padding: 5px 8px 2px !important;
+  border-top: 1px solid var(--isdou-sidebar-divider) !important;
+  background-color: var(--isdou-sidebar-bg) !important;
+  box-sizing: border-box !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-btn {
+  appearance: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  padding: 0 7px !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.25px !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease !important;
+  box-sizing: border-box !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-btn:hover {
+  background-color: color-mix(in srgb, var(--isdou-sidebar-card-active) 70%, transparent) !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-btn[aria-expanded="true"] {
+  background-color: var(--isdou-sidebar-card-active) !important;
+  box-shadow: var(--isdou-sidebar-selected-shadow) !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-btn:focus-visible {
+  outline: 1.5px solid var(--isdou-accent) !important;
+  outline-offset: 1px !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 999px !important;
+  background-color: color-mix(in srgb, var(--isdou-mono-fg, var(--isdou-accent)) 15%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--isdou-mono-fg, var(--isdou-accent)) 28%, transparent) !important;
+  color: var(--isdou-mono-fg, var(--isdou-accent)) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+  overflow: hidden !important;
+  user-select: none !important;
+  box-sizing: border-box !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.is-md {
+  width: 22px !important;
+  height: 22px !important;
+  font-size: 11px !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.is-lg {
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 12px !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.has-img {
+  border-color: var(--isdou-sidebar-border) !important;
+  background-color: var(--isdou-chip-bg) !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.has-img .isdou-t3-acct-initial {
+  opacity: 0 !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-label {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-tier {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  height: 16px !important;
+  padding: 0 5px !important;
+  border-radius: 4px !important;
+  background-color: var(--isdou-chip-bg) !important;
+  border: 1px solid var(--isdou-chip-border) !important;
+  color: var(--isdou-fg-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-tier[data-tier="ultra"] {
+  background-color: var(--isdou-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--isdou-accent) 26%, transparent) !important;
+  color: var(--isdou-pill-fg) !important;
+}
+
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-tier.is-pending {
+  background-color: color-mix(in srgb, var(--isdou-t3-approval) 14%, transparent) !important;
+  border-color: color-mix(in srgb, var(--isdou-t3-approval) 30%, transparent) !important;
+  color: var(--isdou-t3-approval) !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-chevron {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  color: var(--isdou-fg-subtle) !important;
+  opacity: 0.55 !important;
+  transition: opacity 110ms ease, color 110ms ease !important;
+}
+
+#isdou-t3-sidebar-account .isdou-t3-acct-btn:hover .isdou-t3-acct-chevron,
+#isdou-t3-sidebar-account .isdou-t3-acct-btn[aria-expanded="true"] .isdou-t3-acct-chevron {
+  opacity: 1 !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+/* 原地切号浮窗（Arc / Dia 磨砂玻璃浮层） */
+#isdou-sidebar-account-popover {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 7px !important;
+  border: 1px solid var(--isdou-glass-border) !important;
+  border-radius: var(--isdou-radius-lg) !important;
+  background-color: var(--isdou-glass-surface) !important;
+  backdrop-filter: var(--isdou-glass-blur) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur) !important;
+  box-shadow: var(--isdou-popover-shadow), var(--isdou-glass-highlight) !important;
+  color: var(--isdou-fg-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+  box-sizing: border-box !important;
+}
+
+#isdou-sidebar-account-popover[hidden] {
+  display: none !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-current {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 8px !important;
+  border-radius: var(--isdou-radius-md) !important;
+  background-color: var(--isdou-chip-bg) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-cur-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-cur-top {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-cur-name {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 12.5px !important;
+  font-weight: 560 !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-email {
+  margin-top: 1px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-cur-dot {
+  flex-shrink: 0 !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 999px !important;
+  background-color: var(--isdou-t3-done) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-list {
+  list-style: none !important;
+  margin: 6px 0 0 !important;
+  padding: 6px 0 0 !important;
+  border-top: 1px solid var(--isdou-composer-divider) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-item {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-row {
+  appearance: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  border: none !important;
+  border-radius: var(--isdou-radius-sm) !important;
+  background: transparent !important;
+  color: var(--isdou-fg-primary) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background-color 100ms ease !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-row:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-row-text {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-row-mail {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-row-meta {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-rm {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: var(--isdou-radius-xs) !important;
+  background: transparent !important;
+  color: var(--isdou-fg-subtle) !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+  transition: opacity 100ms ease, background-color 100ms ease, color 100ms ease !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-item:hover .isdou-ap-rm,
+#isdou-sidebar-account-popover .isdou-ap-rm:focus-visible {
+  opacity: 1 !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-rm:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+  color: var(--isdou-t3-failed) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-foot {
+  margin-top: 6px !important;
+  padding-top: 6px !important;
+  border-top: 1px solid var(--isdou-composer-divider) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-switch-btn {
+  appearance: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  width: 100% !important;
+  height: 30px !important;
+  padding: 0 8px !important;
+  border: none !important;
+  border-radius: var(--isdou-radius-sm) !important;
+  background: transparent !important;
+  color: var(--isdou-fg-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: background-color 100ms ease, color 100ms ease !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-switch-btn:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-auth {
+  margin-top: 6px !important;
+  padding: 8px 6px 2px !important;
+  border-top: 1px solid var(--isdou-composer-divider) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-auth-note {
+  font-size: 11.5px !important;
+  color: var(--isdou-fg-muted) !important;
+  margin-bottom: 8px !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-auth-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-act-btn {
+  appearance: none !important;
+  flex: 1 1 auto !important;
+  height: 26px !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--isdou-chip-border) !important;
+  border-radius: var(--isdou-radius-sm) !important;
+  background-color: var(--isdou-chip-bg) !important;
+  color: var(--isdou-fg-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-act-btn:hover {
+  background-color: var(--isdou-chip-hover-bg) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-act-btn.is-primary {
+  background-color: var(--isdou-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--isdou-accent) 28%, transparent) !important;
+  color: var(--isdou-pill-fg) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-act-btn.is-danger {
+  color: var(--isdou-t3-failed) !important;
+}
+
 /* 3. 底部横向工具栏（#isdou-t3-sidebar-footer） */
 #isdou-t3-sidebar-footer {
   display: flex !important;
@@ -268,6 +666,13 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   border-top: 1px solid var(--isdou-sidebar-divider) !important;
   background-color: var(--isdou-sidebar-bg) !important;
   box-sizing: border-box !important;
+}
+
+/* 与上方常驻账号条合为一体底坞，消除紧邻双横线 */
+#isdou-t3-sidebar-account + #isdou-t3-sidebar-footer {
+  height: 34px !important;
+  padding: 1px 10px 5px !important;
+  border-top: none !important;
 }
 
 #isdou-t3-sidebar-footer .isdou-release-link {
@@ -378,57 +783,47 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar [data-testid="section-header"]:focus
   opacity: 1 !important;
 }
 
-/* 5. 10 色项目 Monogram 调色板（浅色 600 阶 / 深色 400 阶） */
-.bg-sidebar [data-isdou-tone="violet"]  { --isdou-mono-fg: #7C3AED; }
-.bg-sidebar [data-isdou-tone="teal"]    { --isdou-mono-fg: #0D9488; }
-.bg-sidebar [data-isdou-tone="emerald"] { --isdou-mono-fg: #059669; }
-.bg-sidebar [data-isdou-tone="blue"]    { --isdou-mono-fg: #2563EB; }
-.bg-sidebar [data-isdou-tone="amber"]   { --isdou-mono-fg: #D97706; }
-.bg-sidebar [data-isdou-tone="rose"]    { --isdou-mono-fg: #E11D48; }
-.bg-sidebar [data-isdou-tone="indigo"]  { --isdou-mono-fg: #4F46E5; }
-.bg-sidebar [data-isdou-tone="cyan"]    { --isdou-mono-fg: #0891B2; }
-.bg-sidebar [data-isdou-tone="orange"]  { --isdou-mono-fg: #EA580C; }
-.bg-sidebar [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #C026D3; }
+/* 5. 10 色项目 Monogram 与账号头像调色板（浅色 600 阶 / 深色 400 阶） */
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="violet"]  { --isdou-mono-fg: #7C3AED; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="teal"]    { --isdou-mono-fg: #0D9488; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="emerald"] { --isdou-mono-fg: #059669; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="blue"]    { --isdou-mono-fg: #2563EB; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="amber"]   { --isdou-mono-fg: #D97706; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="rose"]    { --isdou-mono-fg: #E11D48; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="indigo"]  { --isdou-mono-fg: #4F46E5; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="cyan"]    { --isdou-mono-fg: #0891B2; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="orange"]  { --isdou-mono-fg: #EA580C; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #C026D3; }
 
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="violet"],
-body.dark .bg-sidebar [data-isdou-tone="violet"]   { --isdou-mono-fg: #A78BFA; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="teal"],
-body.dark .bg-sidebar [data-isdou-tone="teal"]     { --isdou-mono-fg: #2DD4BF; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="emerald"],
-body.dark .bg-sidebar [data-isdou-tone="emerald"]  { --isdou-mono-fg: #34D399; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="blue"],
-body.dark .bg-sidebar [data-isdou-tone="blue"]     { --isdou-mono-fg: #60A5FA; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="amber"],
-body.dark .bg-sidebar [data-isdou-tone="amber"]    { --isdou-mono-fg: #FBBF24; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="rose"],
-body.dark .bg-sidebar [data-isdou-tone="rose"]     { --isdou-mono-fg: #FB7185; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="indigo"],
-body.dark .bg-sidebar [data-isdou-tone="indigo"]   { --isdou-mono-fg: #818CF8; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="cyan"],
-body.dark .bg-sidebar [data-isdou-tone="cyan"]     { --isdou-mono-fg: #22D3EE; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="orange"],
-body.dark .bg-sidebar [data-isdou-tone="orange"]   { --isdou-mono-fg: #FB923C; }
-html[data-ag-theme-mode="dark"] .bg-sidebar [data-isdou-tone="fuchsia"],
-body.dark .bg-sidebar [data-isdou-tone="fuchsia"]  { --isdou-mono-fg: #E879F9; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="violet"]  { --isdou-mono-fg: #A78BFA; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="teal"]    { --isdou-mono-fg: #2DD4BF; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="emerald"] { --isdou-mono-fg: #34D399; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="blue"]    { --isdou-mono-fg: #60A5FA; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="amber"]   { --isdou-mono-fg: #FBBF24; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="rose"]    { --isdou-mono-fg: #FB7185; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="indigo"]  { --isdou-mono-fg: #818CF8; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="cyan"]    { --isdou-mono-fg: #22D3EE; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="orange"]  { --isdou-mono-fg: #FB923C; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #E879F9; }
 
 /* 6. 项目折叠头与彩色双字母 / 单汉字徽标 */
 .bg-sidebar button[data-testid="project-header"],
 .bg-sidebar button[data-project-card="true"] {
   width: 100% !important;
-  min-height: 30px !important;
-  padding: 4px 8px 4px 6px !important;
+  min-height: 32px !important;
+  padding: 4px 8px 4px 7px !important;
   border: none !important;
-  border-radius: 6px !important;
+  border-radius: 10px !important;
   background-color: transparent !important;
   box-shadow: none !important;
   font-size: 13px !important;
-  font-weight: 510 !important;
+  font-weight: 520 !important;
   letter-spacing: -0.012em !important;
   color: var(--isdou-fg-secondary) !important;
   display: flex !important;
   align-items: center !important;
-  gap: 6px !important;
-  transition: background-color 100ms ease, color 100ms ease !important;
+  gap: 7px !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
 }
 
 .bg-sidebar [class*="group/headerbtn"]:hover button[data-testid="project-header"],
@@ -470,7 +865,7 @@ body.dark .bg-sidebar [data-isdou-tone="fuchsia"]  { --isdou-mono-fg: #E879F9; }
   content: "";
   width: 20px;
   height: 20px;
-  border-radius: 5px;
+  border-radius: 7px;
   background-color: transparent;
   background-image: var(--isdou-custom-icon);
   background-size: contain;
@@ -494,9 +889,9 @@ body.dark .bg-sidebar [data-testid="project-header-icon"][data-isdou-custom-icon
   content: attr(data-isdou-mono);
   width: 24px;
   height: 20px;
-  border-radius: 5px;
-  background-color: color-mix(in srgb, var(--isdou-mono-fg, var(--isdou-fg-muted)) 12%, transparent);
-  color: color-mix(in srgb, var(--isdou-mono-fg, var(--isdou-fg-secondary)) 76%, var(--isdou-fg-primary));
+  border-radius: 7px;
+  background-color: color-mix(in srgb, var(--isdou-mono-fg, var(--isdou-fg-muted)) 13%, transparent);
+  color: color-mix(in srgb, var(--isdou-mono-fg, var(--isdou-fg-secondary)) 78%, var(--isdou-fg-primary));
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 600;
@@ -609,7 +1004,7 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar [data-index]:has([data-isdou-has-top
   padding-bottom: 3px !important;
 }
 
-/* 8. 会话列表行（conversation-row-sidebar）—— 卡片态 & 紧凑单行态 */
+/* 8. 会话列表行（conversation-row-sidebar）—— Arc / Dia 浮起亮白微卡 */
 .bg-sidebar [data-testid="conversation-row-sidebar"],
 .bg-sidebar .agy-sidebar-row {
   display: flex !important;
@@ -619,23 +1014,23 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar [data-index]:has([data-isdou-has-top
   justify-content: space-between !important;
   column-gap: 6px !important;
   row-gap: 3px !important;
-  min-height: 30px !important;
+  min-height: 32px !important;
   height: auto !important;
-  padding: 5px 8px !important;
+  padding: 5.5px 10px !important;
   margin: 0 !important;
-  border-radius: 7px !important;
+  border-radius: 11px !important;
   box-shadow: none !important;
-  transition: background-color 100ms ease, box-shadow 100ms ease !important;
+  transition: background-color 120ms ease, box-shadow 140ms ease !important;
 }
 
 .bg-sidebar [data-testid="conversation-row-sidebar"]:has(.isdou-t3-card-bottom) {
-  padding: 6px 9px !important;
+  padding: 6.5px 10px !important;
 }
 
 .bg-sidebar [data-testid="conversation-row-sidebar"][data-isdou-has-top="1"] {
-  padding: 7px 9px !important;
+  padding: 7.5px 10px !important;
   margin: 0 !important;
-  border-radius: 8px !important;
+  border-radius: 12px !important;
 }
 
 .bg-sidebar [data-testid="conversation-row-sidebar"] > a.inset-0,
@@ -964,8 +1359,8 @@ body.dark .bg-sidebar .isdou-t3-mini-icon[data-isdou-opaque="1"] {
   align-items: center !important;
   gap: 4px !important;
   height: 20px !important;
-  padding: 0 6px !important;
-  border-radius: 5px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
   border: 1px solid var(--isdou-chip-border) !important;
   background-color: var(--isdou-chip-bg) !important;
   color: var(--isdou-fg-muted) !important;
@@ -976,7 +1371,7 @@ body.dark .bg-sidebar .isdou-t3-mini-icon[data-isdou-opaque="1"] {
   line-height: 1 !important;
   cursor: pointer !important;
   white-space: nowrap !important;
-  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease !important;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
 }
 
 #isdou-hidden-projects-btn:hover {
@@ -992,18 +1387,20 @@ body.dark .bg-sidebar .isdou-t3-mini-icon[data-isdou-opaque="1"] {
   max-height: 300px !important;
   display: flex !important;
   flex-direction: column !important;
-  padding: 8px 10px !important;
-  border-radius: var(--isdou-radius-md) !important;
-  border: 1px solid var(--isdou-composer-border) !important;
-  background-color: var(--isdou-composer-card) !important;
-  box-shadow: var(--isdou-popover-shadow) !important;
+  padding: 10px 12px !important;
+  border-radius: var(--isdou-radius-lg) !important;
+  border: 1px solid var(--isdou-glass-border) !important;
+  background-color: var(--isdou-glass-surface) !important;
+  backdrop-filter: var(--isdou-glass-blur) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur) !important;
+  box-shadow: var(--isdou-popover-shadow), var(--isdou-glass-highlight) !important;
   font-family: var(--font-sans) !important;
   color: var(--isdou-fg-primary) !important;
   opacity: 0 !important;
   visibility: hidden !important;
   transform: translateY(-4px) !important;
   pointer-events: none !important;
-  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease !important;
+  transition: opacity 130ms ease, transform 130ms ease, visibility 130ms ease !important;
 }
 
 #isdou-hidden-projects-popover[data-open="true"] {

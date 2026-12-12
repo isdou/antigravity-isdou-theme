@@ -322,6 +322,8 @@
       const FEED_ACK_STORAGE_KEY = 'isdou.sidebarFeedAckV1';
       const FEED_PAGE_STEP = 80;
       const FEED_SHORTCUT_LABEL = boot.platform === 'darwin' ? '⌥⇧R' : 'Alt+Shift+R';
+      const ACCOUNT_BAR_ID = 'isdou-t3-sidebar-account';
+      const ACCOUNT_POPOVER_ID = 'isdou-sidebar-account-popover';
       const FOOTER_ID = 'isdou-t3-sidebar-footer';
       const ICON_STORAGE_KEY = 'isdou.projectIconsV1';
       const ICON_SET_MENU_TESTID = 'isdou-project-icon-set-item';
@@ -395,7 +397,13 @@
         skilldex:
           '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg>',
         update:
-          '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>'
+          '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>',
+        chevronsUpDown:
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>',
+        plusUser:
+          '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>',
+        close:
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>'
       };
 
       const PROVIDER_SVGS = {
@@ -1669,6 +1677,380 @@
         }
         renderUpdateButton(footer.querySelector('[data-isdou-action="theme-update"]'));
         syncSidebarToolButtons(footer);
+        return footer;
+      }
+
+      /* ---------- 侧栏左下角常驻账号条与原地切号弹窗 ---------- */
+      let accountPopoverOpen = false;
+      let accountBarLastSig = '';
+      let accountPopoverLastSig = '';
+
+      function formatShortAccountTier(tier) {
+        const s = String(tier || '').trim();
+        if (!s) return '';
+        if (/ultra/i.test(s)) return 'ULTRA';
+        if (/pro/i.test(s)) return 'PRO';
+        if (/plus/i.test(s)) return 'PLUS';
+        if (/enterprise/i.test(s)) return 'ENT';
+        if (/team/i.test(s)) return 'TEAM';
+        if (/free|individual/i.test(s)) return 'FREE';
+        return s.replace(/^google\s+ai\s+/i, '').slice(0, 10).toUpperCase();
+      }
+
+      function accountTierTone(shortTier) {
+        if (shortTier === 'ULTRA') return 'ultra';
+        if (shortTier === 'PRO' || shortTier === 'PLUS') return 'pro';
+        return 'default';
+      }
+
+      function formatAccountResetText(sec) {
+        if (!Number.isFinite(sec) || sec <= 0) return '';
+        const m = Math.max(1, Math.round(sec / 60));
+        if (m < 60) return `${m}m 后重置`;
+        const h = Math.floor(m / 60);
+        const rm = m % 60;
+        if (h < 24) return rm > 0 ? `${h}h${rm}m 后重置` : `${h}h 后重置`;
+        const d = Math.floor(h / 24);
+        const rh = h % 24;
+        return rh > 0 ? `${d}d${rh}h 后重置` : `${d}d 后重置`;
+      }
+
+      function readCurrentAccountInfo() {
+        const sw = window.__isdouAccountSwitcher;
+        if (sw && typeof sw.getCurrentAccountInfo === 'function') {
+          const info = sw.getCurrentAccountInfo();
+          if (info && (info.email || info.name || info.tier)) return info;
+        }
+        try {
+          const { store } = resolveAppHandles();
+          const us = store?.getState?.()?.userStatus;
+          if (us && typeof us === 'object') {
+            const rawAvatar =
+              us.picture || us.photoUrl || us.avatarUrl || us.profilePictureUrl || us.profilePicture || '';
+            const safeAvatar =
+              typeof rawAvatar === 'string' && /^https?:\/\/\S+$/i.test(rawAvatar.trim()) ? rawAvatar.trim() : '';
+            return {
+              email: typeof us.email === 'string' ? us.email : '',
+              name: typeof us.name === 'string' ? us.name : '',
+              tier: typeof us.userTier?.name === 'string' ? us.userTier.name : '',
+              avatarUrl: safeAvatar
+            };
+          }
+        } catch {}
+        return { email: '', name: '', tier: '', avatarUrl: '' };
+      }
+
+      function getAccountPrimaryLabel(info) {
+        const email = String(info?.email || '').trim();
+        if (email) {
+          const atIdx = email.indexOf('@');
+          return atIdx > 0 ? email.slice(0, atIdx) : email;
+        }
+        const name = String(info?.name || '').trim();
+        return name || '未登录';
+      }
+
+      function getAccountInitial(email, name) {
+        const seed = String(email || name || '?').trim();
+        const ch = Array.from(seed.replace(/^[^a-zA-Z0-9\u4E00-\u9FFF]+/, ''))[0] || Array.from(seed)[0] || '?';
+        return ch.toUpperCase();
+      }
+
+      function renderAccountAvatarHtml(email, name, avatarUrl, extraCls = '') {
+        const tone = hashTone(String(email || name || 'account').toLowerCase());
+        const initial = escapeHtml(getAccountInitial(email, name));
+        const hasImg = Boolean(avatarUrl);
+        const imgHtml = hasImg
+          ? `<img class="isdou-t3-acct-img" src="${escapeHtml(avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+          : '';
+        return (
+          `<span class="isdou-t3-acct-avatar${hasImg ? ' has-img' : ''}${extraCls ? ' ' + extraCls : ''}" data-isdou-tone="${tone}" aria-hidden="true">` +
+          imgHtml +
+          `<span class="isdou-t3-acct-initial">${initial}</span>` +
+          `</span>`
+        );
+      }
+
+      function bindAvatarFallbacks(rootEl) {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('img.isdou-t3-acct-img').forEach((img) => {
+          if (img.dataset.boundFallback === '1') return;
+          img.dataset.boundFallback = '1';
+          img.addEventListener('error', () => {
+            img.parentElement?.classList.remove('has-img');
+            img.remove();
+          });
+        });
+      }
+
+      function closeAccountPopover() {
+        accountPopoverOpen = false;
+        accountPopoverLastSig = '';
+        const pop = document.getElementById(ACCOUNT_POPOVER_ID);
+        if (pop) pop.hidden = true;
+        const btn = document.getElementById(ACCOUNT_BAR_ID)?.querySelector('.isdou-t3-acct-btn');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      function positionAccountPopover() {
+        const pop = document.getElementById(ACCOUNT_POPOVER_ID);
+        const bar = document.getElementById(ACCOUNT_BAR_ID);
+        if (!pop || pop.hidden || !bar) return;
+        const rect = bar.getBoundingClientRect();
+        if (!rect || rect.width <= 0) {
+          closeAccountPopover();
+          return;
+        }
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 800;
+        const width = Math.min(Math.max(rect.width - 4, 240), Math.min(284, vw - 16));
+        const left = Math.max(8, Math.min(rect.left + 2, vw - width - 8));
+        const bottom = Math.max(8, vh - rect.top + 6);
+        pop.style.width = `${Math.round(width)}px`;
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.bottom = `${Math.round(bottom)}px`;
+        pop.style.maxHeight = `${Math.max(180, Math.round(rect.top - 16))}px`;
+      }
+
+      function ensureAccountPopover() {
+        let pop = document.getElementById(ACCOUNT_POPOVER_ID);
+        if (!pop) {
+          pop = document.createElement('div');
+          pop.id = ACCOUNT_POPOVER_ID;
+          pop.setAttribute('data-ag-i18n-exclude', 'true');
+          pop.setAttribute('role', 'dialog');
+          pop.setAttribute('aria-label', '账号与快速切号');
+          pop.hidden = true;
+          pop.addEventListener('click', (e) => {
+            const actionBtn = e.target?.closest?.('[data-isdou-acct-action]');
+            if (!actionBtn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const act = actionBtn.getAttribute('data-isdou-acct-action');
+            const email = actionBtn.getAttribute('data-email') || '';
+            const sw = window.__isdouAccountSwitcher;
+            if (act === 'switch') {
+              closeAccountPopover();
+              sw?.switchAccount?.(email);
+            } else if (act === 'remove') {
+              if (email && sw?.removeKnownAccount?.(email)) {
+                renderAccountPopover(true);
+              }
+            } else if (act === 'reopen-auth') {
+              sw?.reopenAuthUrl?.();
+            } else if (act === 'copy-auth') {
+              sw?.copyAuthUrl?.();
+            } else if (act === 'cancel-auth') {
+              sw?.cancelAccountSwitch?.();
+              renderAccountPopover(true);
+            } else if (act === 'open-settings') {
+              closeAccountPopover();
+              const sb = findConversationSidebar();
+              (sb?.querySelector('[data-testid="settings-button"]') ||
+                document.querySelector('[data-testid="settings-button"]'))?.click();
+            }
+          });
+          document.body.appendChild(pop);
+        }
+        return pop;
+      }
+
+      function renderAccountPopover(force = false) {
+        if (!accountPopoverOpen) return;
+        const pop = ensureAccountPopover();
+        const info = readCurrentAccountInfo();
+        const sw = window.__isdouAccountSwitcher;
+        const authPending = Boolean(sw?.isAuthenticating?.());
+        const known = sw?.getKnownAccounts ? sw.getKnownAccounts(info.email) : [];
+        const sig = JSON.stringify([
+          info.email,
+          info.name,
+          info.tier,
+          info.avatarUrl,
+          authPending,
+          Boolean(sw?.switchAccount),
+          known.map((a) => [a.email, a.tier, a.pct, a.isReset, Math.floor((a.resetSec || 0) / 60)])
+        ]);
+        if (!force && accountPopoverLastSig === sig && !pop.hidden) {
+          positionAccountPopover();
+          return;
+        }
+        accountPopoverLastSig = sig;
+
+        const shortTier = formatShortAccountTier(info.tier);
+        const tierHtml = shortTier
+          ? `<span class="isdou-t3-acct-tier" data-tier="${accountTierTone(shortTier)}">${escapeHtml(shortTier)}</span>`
+          : '';
+        const primaryTitle = info.name && info.email && info.name !== info.email ? info.name : getAccountPrimaryLabel(info);
+        const subEmail = info.email ? `<div class="isdou-ap-email" title="${escapeHtml(info.email)}">${escapeHtml(info.email)}</div>` : '';
+
+        let bodyHtml = '';
+        if (authPending) {
+          bodyHtml =
+            `<div class="isdou-ap-auth">` +
+            `<div class="isdou-ap-auth-note">等待浏览器完成 Google 验证…</div>` +
+            `<div class="isdou-ap-auth-actions">` +
+            `<button type="button" class="isdou-ap-act-btn is-primary" data-isdou-acct-action="reopen-auth">重新打开</button>` +
+            `<button type="button" class="isdou-ap-act-btn" data-isdou-acct-action="copy-auth">复制链接</button>` +
+            `<button type="button" class="isdou-ap-act-btn is-danger" data-isdou-acct-action="cancel-auth">取消</button>` +
+            `</div></div>`;
+        } else {
+          if (known.length > 0) {
+            const rows = known
+              .map((acct) => {
+                const addr = String(acct.email || '');
+                const st = formatShortAccountTier(acct.tier);
+                const quotaStr = acct.isReset
+                  ? '已重置'
+                  : Number.isFinite(acct.pct)
+                    ? `上次 ${acct.pct}%`
+                    : '暂无快照';
+                const resetStr = !acct.isReset ? formatAccountResetText(acct.resetSec) : '';
+                const meta = [st, quotaStr, resetStr].filter(Boolean).join(' · ');
+                return (
+                  `<li class="isdou-ap-item">` +
+                  `<button type="button" class="isdou-ap-row" data-isdou-acct-action="switch" data-email="${escapeHtml(addr)}" title="切换到 ${escapeHtml(addr)}">` +
+                  renderAccountAvatarHtml(addr, '', '', 'is-md') +
+                  `<span class="isdou-ap-row-text">` +
+                  `<span class="isdou-ap-row-mail">${escapeHtml(addr)}</span>` +
+                  `<span class="isdou-ap-row-meta">${escapeHtml(meta)}</span>` +
+                  `</span>` +
+                  `</button>` +
+                  `<button type="button" class="isdou-ap-rm" data-isdou-acct-action="remove" data-email="${escapeHtml(addr)}" title="移除记录" aria-label="移除 ${escapeHtml(addr)}">${SVG_ICONS.close}</button>` +
+                  `</li>`
+                );
+              })
+              .join('');
+            bodyHtml = `<ul class="isdou-ap-list" aria-label="快速切换账号">${rows}</ul>`;
+          }
+          if (sw?.switchAccount) {
+            bodyHtml +=
+              `<div class="isdou-ap-foot">` +
+              `<button type="button" class="isdou-ap-switch-btn" data-isdou-acct-action="switch" data-email="">` +
+              `${SVG_ICONS.plusUser}<span>切换 / 添加其他账号…</span>` +
+              `</button></div>`;
+          } else {
+            bodyHtml +=
+              `<div class="isdou-ap-foot">` +
+              `<button type="button" class="isdou-ap-switch-btn" data-isdou-acct-action="open-settings">` +
+              `${SVG_ICONS.settings}<span>打开账号设置</span>` +
+              `</button></div>`;
+          }
+        }
+
+        pop.innerHTML =
+          `<div class="isdou-ap-current">` +
+          renderAccountAvatarHtml(info.email, info.name, info.avatarUrl, 'is-lg') +
+          `<div class="isdou-ap-cur-info">` +
+          `<div class="isdou-ap-cur-top"><span class="isdou-ap-cur-name">${escapeHtml(primaryTitle)}</span>${tierHtml}</div>` +
+          subEmail +
+          `</div>` +
+          `<span class="isdou-ap-cur-dot" title="当前使用中" aria-hidden="true"></span>` +
+          `</div>` +
+          bodyHtml;
+
+        bindAvatarFallbacks(pop);
+        pop.hidden = false;
+        positionAccountPopover();
+      }
+
+      function toggleAccountPopover() {
+        if (accountPopoverOpen) {
+          closeAccountPopover();
+          return;
+        }
+        accountPopoverOpen = true;
+        const btn = document.getElementById(ACCOUNT_BAR_ID)?.querySelector('.isdou-t3-acct-btn');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+        renderAccountPopover(true);
+      }
+
+      function ensureSidebarAccountBar(sidebarEl, footerEl) {
+        if (!sidebarEl) return;
+        let bar = document.getElementById(ACCOUNT_BAR_ID);
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = ACCOUNT_BAR_ID;
+          bar.setAttribute('data-ag-i18n-exclude', 'true');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'isdou-t3-acct-btn';
+          btn.setAttribute('aria-haspopup', 'dialog');
+          btn.setAttribute('aria-expanded', 'false');
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleAccountPopover();
+          });
+          bar.appendChild(btn);
+        }
+
+        if (footerEl && footerEl.parentElement === sidebarEl) {
+          if (bar.parentElement !== sidebarEl || bar.nextElementSibling !== footerEl) {
+            sidebarEl.insertBefore(bar, footerEl);
+          }
+        } else if (bar.parentElement !== sidebarEl) {
+          sidebarEl.appendChild(bar);
+        }
+
+        const info = readCurrentAccountInfo();
+        const sw = window.__isdouAccountSwitcher;
+        const authPending = Boolean(sw?.isAuthenticating?.());
+        const canSwitch = Boolean(sw?.switchAccount || authPending);
+        const label = getAccountPrimaryLabel(info);
+        const shortTier = formatShortAccountTier(info.tier);
+        const sig = JSON.stringify([info.email, info.name, shortTier, info.avatarUrl, authPending, canSwitch]);
+
+        if (sig !== accountBarLastSig) {
+          accountBarLastSig = sig;
+          const btn = bar.querySelector('.isdou-t3-acct-btn');
+          if (btn) {
+            const titleParts = [];
+            if (info.name) titleParts.push(info.name);
+            if (info.email && info.email !== info.name) titleParts.push(info.email);
+            if (shortTier) titleParts.push(shortTier);
+            btn.title = titleParts.length > 0
+              ? `${titleParts.join(' · ')}${canSwitch ? '（点击切换账号）' : ''}`
+              : '当前账号';
+            btn.setAttribute('aria-label', btn.title);
+            const badgeHtml = authPending
+              ? '<span class="isdou-t3-acct-tier is-pending">验证中</span>'
+              : shortTier
+                ? `<span class="isdou-t3-acct-tier" data-tier="${accountTierTone(shortTier)}">${escapeHtml(shortTier)}</span>`
+                : '';
+            const chevronHtml = `<span class="isdou-t3-acct-chevron">${SVG_ICONS.chevronsUpDown}</span>`;
+            btn.innerHTML =
+              renderAccountAvatarHtml(info.email, info.name, info.avatarUrl) +
+              `<span class="isdou-t3-acct-label">${escapeHtml(label)}</span>` +
+              badgeHtml +
+              chevronHtml;
+            bindAvatarFallbacks(btn);
+          }
+        }
+
+        if (accountPopoverOpen) {
+          renderAccountPopover(false);
+        }
+      }
+
+      function onAccountPopoverOutsidePointer(e) {
+        if (!accountPopoverOpen) return;
+        const t = e.target;
+        if (t?.closest?.(`#${ACCOUNT_POPOVER_ID}, #${ACCOUNT_BAR_ID}`)) return;
+        closeAccountPopover();
+      }
+
+      function onAccountPopoverKeydown(e) {
+        if (accountPopoverOpen && e.key === 'Escape') {
+          e.stopPropagation();
+          closeAccountPopover();
+        }
+      }
+
+      function onAccountSwitchedEvent() {
+        accountBarLastSig = '';
+        accountPopoverLastSig = '';
+        scheduleSync();
       }
 
       function syncProjectHeader(btn, snap) {
@@ -2412,12 +2794,18 @@
           if (strayFeed && !isConversationSidebarStructure(strayFeed.parentElement)) strayFeed.remove();
           const strayFooter = document.getElementById(FOOTER_ID);
           if (strayFooter && !isConversationSidebarStructure(strayFooter.parentElement)) strayFooter.remove();
+          const strayAcct = document.getElementById(ACCOUNT_BAR_ID);
+          if (strayAcct && !isConversationSidebarStructure(strayAcct.parentElement)) {
+            strayAcct.remove();
+            closeAccountPopover();
+          }
           return;
         }
         sidebarEl.setAttribute(SIDEBAR_CONV_ATTR, '1');
 
         ensureSidebarHeader(sidebarEl);
-        ensureSidebarFooter(sidebarEl);
+        const footerEl = ensureSidebarFooter(sidebarEl);
+        ensureSidebarAccountBar(sidebarEl, footerEl);
         attachScrollListener(sidebarEl);
         injectIconItemsIntoOpenMenus();
 
@@ -2494,6 +2882,8 @@
                   target.id === HEADER_ID ||
                   target.id === FEED_PANEL_ID ||
                   target.id === FOOTER_ID ||
+                  target.id === ACCOUNT_BAR_ID ||
+                  target.id === ACCOUNT_POPOVER_ID ||
                   target.id === ICON_INPUT_ID ||
                   target.id === TOAST_ID ||
                   target.id === 'isdou-skilldex-backdrop' ||
@@ -2501,7 +2891,7 @@
                   target.id === 'isdou-projectboard-backdrop' ||
                   target.id === 'isdou-projectboard-sidebar-row' ||
                   target.closest?.(
-                    `#${HEADER_ID}, #${FEED_PANEL_ID}, #${FOOTER_ID}, #${ICON_INPUT_ID}, #${TOAST_ID}, #isdou-skilldex-backdrop, #isdou-wtc-backdrop, #isdou-projectboard-backdrop, #isdou-projectboard-sidebar-row, [data-testid="${ICON_SET_MENU_TESTID}"], [data-testid="${ICON_RESET_MENU_TESTID}"], .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-proj-trailing`
+                    `#${HEADER_ID}, #${FEED_PANEL_ID}, #${FOOTER_ID}, #${ACCOUNT_BAR_ID}, #${ACCOUNT_POPOVER_ID}, #${ICON_INPUT_ID}, #${TOAST_ID}, #isdou-skilldex-backdrop, #isdou-wtc-backdrop, #isdou-projectboard-backdrop, #isdou-projectboard-sidebar-row, [data-testid="${ICON_SET_MENU_TESTID}"], [data-testid="${ICON_RESET_MENU_TESTID}"], .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-proj-trailing`
                   )
                 ) {
                   continue;
@@ -2524,11 +2914,15 @@
       }
 
       document.addEventListener('pointerdown', onCaptureProjectMenuTrigger, true);
+      document.addEventListener('pointerdown', onAccountPopoverOutsidePointer, true);
       document.addEventListener('contextmenu', onCaptureProjectMenuTrigger, true);
       document.addEventListener('click', onAltClickProjectIcon, true);
       document.addEventListener('keydown', onFeedShortcutKeydown, true);
+      document.addEventListener('keydown', onAccountPopoverKeydown, true);
       window.addEventListener('popstate', scheduleSync);
       window.addEventListener('storage', onStorageSync);
+      window.addEventListener('isdou:account-switched', onAccountSwitchedEvent);
+      window.addEventListener('resize', positionAccountPopover);
 
       window.__isdouProjectIcons = {
         pickIconForProject,
@@ -2577,11 +2971,15 @@
         disposed = true;
         window.removeEventListener('DOMContentLoaded', mountObservers);
         document.removeEventListener('pointerdown', onCaptureProjectMenuTrigger, true);
+        document.removeEventListener('pointerdown', onAccountPopoverOutsidePointer, true);
         document.removeEventListener('contextmenu', onCaptureProjectMenuTrigger, true);
         document.removeEventListener('click', onAltClickProjectIcon, true);
         document.removeEventListener('keydown', onFeedShortcutKeydown, true);
+        document.removeEventListener('keydown', onAccountPopoverKeydown, true);
         window.removeEventListener('popstate', scheduleSync);
         window.removeEventListener('storage', onStorageSync);
+        window.removeEventListener('isdou:account-switched', onAccountSwitchedEvent);
+        window.removeEventListener('resize', positionAccountPopover);
         if (bodyObs) bodyObs.disconnect();
         if (storeUnsub) {
           try {
@@ -2608,6 +3006,8 @@
         }
         document.getElementById(HEADER_ID)?.remove();
         document.getElementById(FEED_PANEL_ID)?.remove();
+        document.getElementById(ACCOUNT_BAR_ID)?.remove();
+        document.getElementById(ACCOUNT_POPOVER_ID)?.remove();
         document.getElementById(FOOTER_ID)?.remove();
         document.getElementById(ICON_INPUT_ID)?.remove();
         document
