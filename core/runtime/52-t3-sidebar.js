@@ -326,6 +326,8 @@
       const ACCOUNT_POPOVER_ID = 'isdou-sidebar-account-popover';
       const FOOTER_ID = 'isdou-t3-sidebar-footer';
       const ICON_STORAGE_KEY = 'isdou.projectIconsV1';
+      const PROVIDER_CACHE_STORAGE_KEY = 'isdou.convProviderMapV1';
+      const MAX_PROVIDER_CACHE = 600;
       const ICON_SET_MENU_TESTID = 'isdou-project-icon-set-item';
       const ICON_RESET_MENU_TESTID = 'isdou-project-icon-reset-item';
       const ICON_INPUT_ID = 'isdou-project-icon-file-input';
@@ -435,6 +437,8 @@
       let initPollTimer = 0;
       let toastTimer = 0;
       let modelEnumMapCache = null;
+      let providerCacheMap = null;
+      let providerCacheFlushTimer = 0;
       let iconMapCache = null;
       let ackMapCache = null;
       let feedMode = 'projects';
@@ -962,17 +966,81 @@
         return `${months}mo`;
       }
 
+      function inferProviderFromLabel(label) {
+        const s = String(label || '').toLowerCase();
+        if (!s) return '';
+        if (s.includes('claude') || s.includes('sonnet') || s.includes('opus') || s.includes('haiku')) return 'claude';
+        if (s.includes('gpt') || s.includes('openai') || /\bo[134](?:\b|-)/.test(s)) return 'openai';
+        if (s.includes('gemini') || s.includes('orchestrator')) return 'gemini';
+        return '';
+      }
+
+      function readProviderCacheMap(forceReload = false) {
+        if (providerCacheMap && !forceReload) return providerCacheMap;
+        const map = new Map();
+        try {
+          const raw = localStorage.getItem(PROVIDER_CACHE_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              for (const [cid, prov] of Object.entries(parsed)) {
+                if (cid && (prov === 'claude' || prov === 'openai' || prov === 'gemini')) {
+                  map.set(cid, prov);
+                }
+              }
+            }
+          }
+        } catch {}
+        providerCacheMap = map;
+        return map;
+      }
+
+      function flushProviderCacheNow() {
+        if (providerCacheFlushTimer) {
+          clearTimeout(providerCacheFlushTimer);
+          providerCacheFlushTimer = 0;
+        }
+        if (!providerCacheMap) return;
+        try {
+          while (providerCacheMap.size > MAX_PROVIDER_CACHE) {
+            const oldestKey = providerCacheMap.keys().next().value;
+            if (oldestKey === undefined) break;
+            providerCacheMap.delete(oldestKey);
+          }
+          const obj = {};
+          for (const [k, v] of providerCacheMap.entries()) obj[k] = v;
+          localStorage.setItem(PROVIDER_CACHE_STORAGE_KEY, JSON.stringify(obj));
+        } catch {}
+      }
+
+      function rememberConvProvider(cascadeId, provider, triggerSync = false) {
+        const cid = typeof cascadeId === 'string' ? cascadeId.trim() : '';
+        if (!cid) return;
+        const prov =
+          provider === 'claude' || provider === 'openai' || provider === 'gemini'
+            ? provider
+            : inferProviderFromLabel(provider);
+        if (!prov) return;
+        const map = readProviderCacheMap();
+        const prev = map.get(cid);
+        if (prev === prov) return;
+        if (map.has(cid)) map.delete(cid);
+        map.set(cid, prov);
+        if (!providerCacheFlushTimer) {
+          providerCacheFlushTimer = setTimeout(flushProviderCacheNow, 400);
+        }
+        if (triggerSync) scheduleSync();
+      }
+
       function getModelProviderMap(st) {
         const configs = st?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
         if (Array.isArray(configs) && configs.length > 0) {
           const map = new Map();
           for (const item of configs) {
             const code = item?.modelOrAlias?.choice?.value;
-            const label = String(item?.label || '').toLowerCase();
-            if (code == null || !label) continue;
-            if (label.includes('claude')) map.set(code, 'claude');
-            else if (label.includes('gpt') || label.includes('openai')) map.set(code, 'openai');
-            else if (label.includes('gemini') || label.includes('orchestrator')) map.set(code, 'gemini');
+            const prov = inferProviderFromLabel(item?.label);
+            if (code == null || !prov) continue;
+            map.set(code, prov);
           }
           if (map.size > 0) modelEnumMapCache = map;
         }
@@ -980,17 +1048,32 @@
       }
 
       function resolveProviderForConv(st, modelEnumMap, cascadeId) {
+        if (!cascadeId) return '';
         const sel = st?.modelSelection?.byConversation?.[cascadeId];
         const code = sel?.model ?? sel?.value;
-        if (code == null) return '';
-        if (modelEnumMap && modelEnumMap.has(code)) {
-          return modelEnumMap.get(code);
+        if (code != null) {
+          let prov = '';
+          if (modelEnumMap && modelEnumMap.has(code)) {
+            prov = modelEnumMap.get(code);
+          } else if (code === 1400 || code === 1401 || code === 1402 || code === 1403 || code === 1404 || code === 1405) {
+            prov = 'claude';
+          } else if (code === 342) {
+            prov = 'openai';
+          } else {
+            prov = 'gemini';
+          }
+          if (prov) rememberConvProvider(cascadeId, prov, false);
+          return prov;
         }
-        if (code === 1400 || code === 1401 || code === 1402 || code === 1403 || code === 1404 || code === 1405) {
-          return 'claude';
+        const syncedKey = st?.modelSelection?.trajectorySync?.[cascadeId]?.syncedKey;
+        if (typeof syncedKey === 'string' && syncedKey) {
+          const syncedProv = inferProviderFromLabel(syncedKey);
+          if (syncedProv) {
+            rememberConvProvider(cascadeId, syncedProv, false);
+            return syncedProv;
+          }
         }
-        if (code === 342) return 'openai';
-        return 'gemini';
+        return readProviderCacheMap().get(cascadeId) || '';
       }
 
       function computeSummaryState(s) {
@@ -2755,9 +2838,18 @@
       }
 
       function onStorageSync(ev) {
-        if (ev && ev.key && ev.key !== ICON_STORAGE_KEY && ev.key !== FEED_ACK_STORAGE_KEY) return;
+        if (
+          ev &&
+          ev.key &&
+          ev.key !== ICON_STORAGE_KEY &&
+          ev.key !== FEED_ACK_STORAGE_KEY &&
+          ev.key !== PROVIDER_CACHE_STORAGE_KEY
+        ) {
+          return;
+        }
         if (!ev || !ev.key || ev.key === ICON_STORAGE_KEY) readCustomIconMap(true);
         if (!ev || !ev.key || ev.key === FEED_ACK_STORAGE_KEY) readFeedAckMap(true);
+        if (!ev || !ev.key || ev.key === PROVIDER_CACHE_STORAGE_KEY) readProviderCacheMap(true);
         scheduleSync();
       }
 
@@ -2933,6 +3025,8 @@
         getIconMap: () => Object.assign({}, readCustomIconMap(true))
       };
 
+      window.__isdouRememberConvProvider = (cid, providerOrModel) => rememberConvProvider(cid, providerOrModel, true);
+
       window.__isdouActivityFeed = {
         getMode: () => feedMode,
         setMode: (mode, opts) => setFeedMode(mode, opts),
@@ -2991,6 +3085,7 @@
         if (syncTimer) clearTimeout(syncTimer);
         if (initPollTimer) clearInterval(initPollTimer);
         if (toastTimer) clearTimeout(toastTimer);
+        if (providerCacheFlushTimer) flushProviderCacheNow();
         if (activeMenuAnchorRestore) activeMenuAnchorRestore();
         document
           .querySelectorAll(`[${SIDEBAR_CONV_ATTR}], [${FEED_MODE_ATTR}]`)
@@ -3038,6 +3133,9 @@
         }
         if (window.__isdouActivityFeed) {
           delete window.__isdouActivityFeed;
+        }
+        if (window.__isdouRememberConvProvider) {
+          delete window.__isdouRememberConvProvider;
         }
         delete window.__isdouSidebarAttention;
         registeredSidebarTools.clear();

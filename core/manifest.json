@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.22",
-  "programHash": "c6332a5104733b6a4d9fb4596d053154efd2db608c9d1c4aa2f36c8d72773ed6",
+  "programHash": "34a74764419bf6f4ecd7faea330f1de0182e4a37715e2706a6aaabe48538be36",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -162,12 +162,12 @@
       "bytes": 11902
     },
     "runtime/50-telemetry-ui.js": {
-      "sha256": "79e080c7d3a81e9f735db0f080bf8d38115d0ff861c5c5e187a8d02cb118c4d9",
-      "bytes": 51929
+      "sha256": "4f288d83445135eb2953909eee26c2aff659cb3219cfb791ac39e68e4d935964",
+      "bytes": 55100
     },
     "runtime/52-t3-sidebar.js": {
-      "sha256": "0c5d25071ea5201edecafacb01789bce4ee81f251457954dd133fb74a6097011",
-      "bytes": 135086
+      "sha256": "362a1f8ce030c94dcbfdbf89e48d19b7cc1f9e82a619a47103c77e0567cbfe17",
+      "bytes": 138735
     },
     "runtime/54-module-manager.js": {
       "sha256": "49a4cf85800e1a9bdd3c0b3ee0feb35b09183bfaacafce3ed18c641284182040",
@@ -254,8 +254,8 @@
       "bytes": 4670
     },
     "styles/20-chat.css": {
-      "sha256": "954aee8a7007fd16b7b6713cfad8658bfd35f6a91ce7f258054b7a6da6482d80",
-      "bytes": 16539
+      "sha256": "ba066f3c21395a9c4c19e428bfc8e9adc26a0d3e354c188226d18bc4a534d824",
+      "bytes": 17014
     },
     "styles/30-composer.css": {
       "sha256": "09dfa76c116353a203e2c96f39d47e99b599dd2862cc9cf0610c05f200e4ea34",

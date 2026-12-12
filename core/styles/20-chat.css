@@ -388,6 +388,26 @@ button[data-testid="step-plan-chip"]:hover {
   color: var(--isdou-fg-secondary) !important;
 }
 
+.ag-turn-metrics .ag-turn-model {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-weight: 500 !important;
+  color: var(--isdou-fg-secondary) !important;
+}
+
+.ag-turn-metrics .ag-turn-prov {
+  display: block !important;
+  flex-shrink: 0 !important;
+  opacity: 0.78 !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+.ag-turn-metrics .ag-turn-prov.is-claude {
+  color: #D97757 !important;
+  opacity: 0.92 !important;
+}
+
 .ag-turn-metrics .ag-sep {
   opacity: 0.48 !important;
   padding: 0 2.5px !important;
