@@ -915,7 +915,7 @@ export function createAssetLibraryEngine({ userDir, getConfig = () => ({}) } = {
     try {
       const bytes = decodeBase64Strict(thumbBase64, 512 * 1024);
       const info = inspectImageBytes(bytes);
-      if (info.mimeType !== 'image/jpeg' && info.mimeType !== 'image/png' && info.mimeType !== 'image/webp') return;
+      if (info.mimeType !== 'image/jpeg') return;
       const thumbFile = path.join(store.thumbsDirectory, `${asset.id}-${asset.sha256.slice(0, 12)}.jpg`);
       await writeFile(thumbFile, bytes, { mode: 0o600 }).catch(() => {});
     } catch {}

@@ -13,6 +13,8 @@ import {
   mountRemotePluginsToAntigravity,
   unmountManagedPlugins
 } from '../core/installer/plugins.mjs';
+import { randomUUID } from 'node:crypto';
+import { createAssetStore } from '../core/daemon/asset-library.mjs';
 import { createAssetLibraryMcpHandler } from '../plugins/asset-library/src/server.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -114,6 +116,8 @@ test('asset-library MCP server supports save, fuzzy image lookup with image bloc
     const toolNames = toolsRes.result.tools.map((t) => t.name);
     assert.ok(toolNames.includes('search_assets'));
     assert.ok(toolNames.includes('get_asset'));
+    assert.ok(toolNames.includes('create_collection'));
+    assert.ok(toolNames.includes('remove_asset'));
     assert.ok(toolNames.includes('copy_asset_to_path'));
 
     // save_image_asset
@@ -167,6 +171,113 @@ test('asset-library MCP server supports save, fuzzy image lookup with image bloc
     });
     assert.equal(resRead.result.contents[0].mimeType, 'image/png');
     assert.equal(resRead.result.contents[0].blob, TINY_PNG.toString('base64'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('asset-library MCP store maintains daemon parity, deadlock recovery, scope checks, collections and soft delete', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-asset-mcp-parity-'));
+  try {
+    const dataDir = path.join(tmp, 'asset-library-data');
+    const srcImg = path.join(tmp, 'sticker.png');
+    fs.writeFileSync(srcImg, TINY_PNG);
+
+    const handler = createAssetLibraryMcpHandler({ dataDir });
+    const daemon = await createAssetStore({ directory: dataDir });
+
+    // 1. Deadlock recovery when stale lock belongs to a dead local PID
+    const lockDir = path.join(dataDir, '.store-lock');
+    fs.mkdirSync(lockDir, { mode: 0o700 });
+    fs.writeFileSync(
+      path.join(lockDir, 'owner.json'),
+      JSON.stringify({ version: 1, pid: 999999, token: randomUUID(), hostname: os.hostname() })
+    );
+    const colRes = await handler.callTool('create_collection', { name: '春节素材' });
+    assert.ok(!colRes.isError, 'should auto-recover dead .store-lock');
+    const colId = colRes.structuredContent.collection.id;
+
+    // 2. Save in global scope, then re-save same bytes in project scope -> creates bookmark compatible with daemon validateIndex
+    const globalSave = await handler.callTool('save_image_asset', {
+      filePath: srcImg,
+      name: '鞭炮.png',
+      tags: ['春节'],
+      collectionIds: [colId]
+    });
+    assert.ok(!globalSave.isError);
+    assert.equal(globalSave.structuredContent.deduplicated, false);
+    const globalId = globalSave.structuredContent.asset.id;
+
+    const projSave = await handler.callTool('save_image_asset', {
+      filePath: srcImg,
+      name: '鞭炮-项目A.png',
+      tags: ['小豆'],
+      projectId: 'proj-a',
+      projectName: 'Project A'
+    });
+    assert.ok(!projSave.isError);
+    assert.equal(projSave.structuredContent.bookmarked, true);
+    const projId = projSave.structuredContent.asset.id;
+
+    // Same scope re-save merges tags
+    const mergedSave = await handler.callTool('save_image_asset', {
+      filePath: srcImg,
+      name: '鞭炮-项目A.png',
+      tags: ['红色'],
+      projectId: 'proj-a',
+      projectName: 'Project A'
+    });
+    assert.equal(mergedSave.structuredContent.deduplicated, true);
+    assert.deepEqual(mergedSave.structuredContent.asset.tags.sort(), ['小豆', '红色'].sort());
+    assert.equal((await daemon.list({ scope: 'all' })).total, 2);
+
+    // 3. Reject conflicting projectId update so daemon index stays valid
+    const conflictUpdate = await handler.callTool('update_asset', { id: projId, projectId: '' });
+    assert.equal(conflictUpdate.isError, true);
+    assert.equal((await daemon.list({ scope: 'all' })).total, 2);
+
+    const okUpdate = await handler.callTool('update_asset', {
+      id: projId,
+      projectId: 'proj-b',
+      projectName: 'Project B'
+    });
+    assert.ok(!okUpdate.isError);
+    assert.equal((await daemon.list({ scope: 'project', projectId: 'proj-b' })).total, 1);
+
+    // 4. Deliverable snippet + deduplication
+    const svg = '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>';
+    const d1 = await handler.callTool('save_deliverable_asset', {
+      name: 'dot.svg',
+      kind: 'svg',
+      content: svg,
+      tags: ['icon']
+    });
+    assert.ok(!d1.isError);
+    assert.ok(d1.structuredContent.asset.snippet.includes('<svg'));
+    const d2 = await handler.callTool('save_deliverable_asset', {
+      name: 'dot-copy.svg',
+      kind: 'svg',
+      content: svg,
+      tags: ['ui']
+    });
+    assert.equal(d2.structuredContent.deduplicated, true);
+    assert.deepEqual(d2.structuredContent.asset.tags.sort(), ['icon', 'ui'].sort());
+
+    // 5. Remove root bookmark -> promotes remaining bookmark; then remove last -> soft delete to trash/
+    const rmRoot = await handler.callTool('remove_asset', { id: globalId });
+    assert.ok(!rmRoot.isError);
+    assert.equal(rmRoot.structuredContent.trashed, false);
+    assert.equal((await daemon.readAsset(projId)).asset.projectId, 'proj-b');
+
+    const rmLast = await handler.callTool('remove_asset', { id: projId });
+    assert.ok(!rmLast.isError);
+    assert.equal(rmLast.structuredContent.trashed, true);
+    assert.ok(fs.existsSync(rmLast.structuredContent.trashPath));
+
+    const rmDeliv = await handler.callTool('remove_asset', { id: d1.structuredContent.asset.id });
+    assert.ok(!rmDeliv.isError);
+    assert.equal(rmDeliv.structuredContent.trashed, true);
+    assert.equal((await daemon.list({ scope: 'all' })).total, 0);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

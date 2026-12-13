@@ -7,7 +7,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import os, { hostname } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -187,6 +187,7 @@ const bookmarkId = (bm) => bm.bookmarkId || bm.id;
 
 export function createAssetLibraryClient({ dataDir = '' } = {}) {
   const localHost = hostname();
+  let lockQueue = Promise.resolve();
 
   function getPaths() {
     const { directory, source } = resolveAssetLibraryDirectory({ dataDir });
@@ -196,15 +197,20 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
       source,
       originals: path.join(root, 'originals'),
       deliverablesDir: path.join(root, 'deliverables'),
+      trash: path.join(root, 'trash'),
+      thumbs: path.join(root, '.thumbs'),
       indexPath: path.join(root, 'index.json'),
       deliverablesIndexPath: path.join(root, 'deliverables.json'),
-      lockDirectory: path.join(root, '.store-lock')
+      lockDirectory: path.join(root, '.store-lock'),
+      recoveryDirectory: path.join(root, '.store-lock-recovery')
     };
   }
 
   async function ensureDirs(p) {
     await mkdir(p.originals, { recursive: true, mode: 0o700 });
     await mkdir(p.deliverablesDir, { recursive: true, mode: 0o700 });
+    await mkdir(p.trash, { recursive: true, mode: 0o700 });
+    await mkdir(p.thumbs, { recursive: true, mode: 0o700 });
   }
 
   async function readJsonSafe(filePath, fallback) {
@@ -219,40 +225,109 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
 
   async function writeAtomicJson(filePath, data) {
     const tmp = `${filePath}.${randomUUID()}.tmp`;
-    await writeFile(tmp, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
-    await rename(tmp, filePath);
+    try {
+      await writeFile(tmp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+      await rename(tmp, filePath);
+    } catch (err) {
+      await unlink(tmp).catch(() => {});
+      throw err;
+    }
   }
 
-  async function withLock(p, fn, lockTimeoutMs = 5000) {
-    await ensureDirs(p);
-    const deadline = Date.now() + lockTimeoutMs;
-    const owner = { version: 1, pid: process.pid, token: randomUUID(), hostname: localHost };
-    let acquired = false;
+  async function readLockOwner(dir) {
+    try {
+      const owner = JSON.parse(await readFile(path.join(dir, 'owner.json'), 'utf8'));
+      return owner?.version === 1 &&
+        Number.isSafeInteger(owner.pid) &&
+        owner.pid > 0 &&
+        UUID_RE.test(owner.token) &&
+        typeof owner.hostname === 'string'
+        ? owner
+        : null;
+    } catch (err) {
+      if (['ENOENT', 'ENOTDIR'].includes(err?.code) || err instanceof SyntaxError) return null;
+      throw err;
+    }
+  }
 
-    while (!acquired) {
+  async function claimLockDir(dir) {
+    try {
+      await mkdir(dir, { mode: 0o700 });
+    } catch (err) {
+      if (err?.code === 'EEXIST') return null;
+      throw err;
+    }
+    const owner = { version: 1, pid: process.pid, token: randomUUID(), hostname: localHost };
+    try {
+      await writeFile(path.join(dir, 'owner.json'), JSON.stringify(owner), { flag: 'wx', mode: 0o600 });
+      return owner;
+    } catch (err) {
+      await rm(dir, { recursive: true, force: true }).catch(() => {});
+      throw err;
+    }
+  }
+
+  async function releaseLockDir(dir, owner) {
+    if ((await readLockOwner(dir))?.token === owner.token) {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  function processIsDead(owner) {
+    if (owner.hostname !== localHost) return false;
+    try {
+      process.kill(owner.pid, 0);
+      return false;
+    } catch (err) {
+      return err?.code === 'ESRCH';
+    }
+  }
+
+  async function recoverDeadLock(p) {
+    const observed = await readLockOwner(p.lockDirectory);
+    if (!observed || !processIsDead(observed)) return;
+    const recoveryOwner = await claimLockDir(p.recoveryDirectory);
+    if (!recoveryOwner) return;
+    try {
+      const current = await readLockOwner(p.lockDirectory);
+      if (!current || !processIsDead(current)) return;
+      const stale = path.join(p.root, `.store-lock-stale-${current.token}-${randomUUID()}`);
       try {
-        await mkdir(p.lockDirectory, { mode: 0o700 });
-        await writeFile(path.join(p.lockDirectory, 'owner.json'), JSON.stringify(owner), { flag: 'wx', mode: 0o600 });
-        acquired = true;
+        await rename(p.lockDirectory, stale);
       } catch (err) {
-        if (err?.code !== 'EEXIST') throw err;
-        if (Date.now() > deadline) {
+        if (err?.code === 'ENOENT') return;
+        throw err;
+      }
+      await rm(stale, { recursive: true, force: true });
+    } finally {
+      await releaseLockDir(p.recoveryDirectory, recoveryOwner);
+    }
+  }
+
+  function withLock(p, fn, lockTimeoutMs = 5000) {
+    const run = lockQueue.then(async () => {
+      await ensureDirs(p);
+      const deadline = Date.now() + lockTimeoutMs;
+      let owner = null;
+
+      while (!owner) {
+        owner = await claimLockDir(p.lockDirectory);
+        if (owner) break;
+        await recoverDeadLock(p);
+        if (Date.now() >= deadline) {
           throw new Error('资产库正被其他进程占用，请稍后重试');
         }
-        await delay(50);
+        await delay(Math.min(25, Math.max(1, deadline - Date.now())));
       }
-    }
 
-    try {
-      return await fn();
-    } finally {
       try {
-        const cur = JSON.parse(await readFile(path.join(p.lockDirectory, 'owner.json'), 'utf8'));
-        if (cur?.token === owner.token) {
-          await rm(p.lockDirectory, { recursive: true, force: true });
-        }
-      } catch {}
-    }
+        return await fn();
+      } finally {
+        await releaseLockDir(p.lockDirectory, owner).catch(() => {});
+      }
+    });
+    lockQueue = run.catch(() => {});
+    return run;
   }
 
   async function loadSnapshot() {
@@ -482,25 +557,82 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const cleanName = cleanLabel(name || path.basename(absSrc), '文件名');
     const cleanTagList = cleanLabels(tags);
+    const cleanPid = cleanOptionalText(projectId, 120);
+    const cleanPname = cleanOptionalText(projectName, 120);
     const p = getPaths();
 
     return withLock(p, async () => {
       const index = await readJsonSafe(p.indexPath, () => ({ version: 1, assets: [], collections: [] }));
-      const validColIds = (Array.isArray(collectionIds) ? collectionIds : []).filter((cid) =>
-        UUID_RE.test(cid) && index.collections.some((c) => c.id === cid)
-      );
+      const validColIds = [...new Set(
+        (Array.isArray(collectionIds) ? collectionIds : []).filter(
+          (cid) => UUID_RE.test(cid) && index.collections.some((c) => c.id === cid)
+        )
+      )];
 
       const existing = index.assets.find((a) => a.sha256 === sha256);
       const now = new Date().toISOString();
       if (existing) {
         const ext = EXTENSIONS[existing.mimeType];
+        const physicalPath = path.join(p.originals, `${existing.id}.${ext}`);
+        const sameScope = imageBookmarks(existing).find((bm) => (bm.projectId || '') === cleanPid);
+        if (sameScope) {
+          let dirty = false;
+          if (cleanTagList.length) {
+            const mergedTags = cleanLabels([...(sameScope.tags || []), ...cleanTagList]);
+            if (mergedTags.length !== (sameScope.tags || []).length) {
+              sameScope.tags = mergedTags;
+              dirty = true;
+            }
+          }
+          if (validColIds.length) {
+            const mergedCols = [...new Set([...(sameScope.collectionIds || []), ...validColIds])];
+            if (mergedCols.length !== (sameScope.collectionIds || []).length) {
+              sameScope.collectionIds = mergedCols;
+              dirty = true;
+            }
+          }
+          if (dirty) {
+            sameScope.updatedAt = now;
+            await writeAtomicJson(p.indexPath, index);
+          }
+          const { bookmarks: _bms, bookmarkId: _altId, ...pub } = sameScope;
+          const publicId = bookmarkId(sameScope);
+          return {
+            deduplicated: true,
+            asset: {
+              ...pub,
+              id: publicId,
+              kind: 'image',
+              filePath: physicalPath,
+              uri: `asset://${publicId}`
+            }
+          };
+        }
+
+        const bookmark = {
+          id: randomUUID(),
+          name: cleanName,
+          mimeType: existing.mimeType,
+          width: existing.width,
+          height: existing.height,
+          size: existing.size,
+          sha256: existing.sha256,
+          createdAt: now,
+          updatedAt: now,
+          tags: cleanTagList,
+          collectionIds: validColIds,
+          ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {})
+        };
+        (existing.bookmarks ||= []).push(bookmark);
+        await writeAtomicJson(p.indexPath, index);
         return {
           deduplicated: true,
+          bookmarked: true,
           asset: {
-            ...existing,
+            ...bookmark,
             kind: 'image',
-            filePath: path.join(p.originals, `${existing.id}.${ext}`),
-            uri: `asset://${bookmarkId(existing)}`
+            filePath: physicalPath,
+            uri: `asset://${bookmark.id}`
           }
         };
       }
@@ -508,7 +640,7 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
       const id = randomUUID();
       const ext = EXTENSIONS[meta.mimeType];
       const destPath = path.join(p.originals, `${id}.${ext}`);
-      await writeFile(destPath, bytes, { mode: 0o600 });
+      await writeFile(destPath, bytes, { flag: 'wx', mode: 0o600 });
 
       const record = {
         id,
@@ -518,16 +650,19 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
         height: meta.height,
         size: bytes.length,
         sha256,
+        createdAt: now,
+        updatedAt: now,
         tags: cleanTagList,
         collectionIds: validColIds,
-        projectId: cleanOptionalText(projectId, 160),
-        projectName: cleanOptionalText(projectName, 160),
-        sourceCid: '',
-        createdAt: now,
-        updatedAt: now
+        ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {})
       };
-      index.assets.unshift(record);
-      await writeAtomicJson(p.indexPath, index);
+      index.assets.push(record);
+      try {
+        await writeAtomicJson(p.indexPath, index);
+      } catch (err) {
+        await unlink(destPath).catch(() => {});
+        throw err;
+      }
 
       return {
         deduplicated: false,
@@ -548,47 +683,96 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
   }) {
     const cleanKind = Object.hasOwn(DELIVERABLE_EXTS, kind) ? kind : 'code';
     const text = String(content ?? '');
+    if (!text.trim()) throw new Error('产物内容不能为空');
     const buf = Buffer.from(text, 'utf8');
-    if (buf.length === 0) throw new Error('产物内容不能为空');
     if (buf.length > MAX_DELIVERABLE_BYTES) throw new Error('产物内容超过 5MB 上限');
 
     const cleanName = cleanLabel(name || `asset.${DELIVERABLE_EXTS[cleanKind]}`, '文件名');
+    const cleanLang = cleanOptionalText(language, 40).toLowerCase();
     const cleanTagList = cleanLabels(tags);
+    const cleanPid = cleanOptionalText(projectId, 120);
+    const cleanPname = cleanOptionalText(projectName, 120);
     const sha256 = createHash('sha256').update(buf).digest('hex');
+    const snippet = text.trim().replace(/\s+/g, ' ').slice(0, 140);
     const p = getPaths();
 
     return withLock(p, async () => {
       const index = await readJsonSafe(p.indexPath, () => ({ version: 1, assets: [], collections: [] }));
       const deliv = await readJsonSafe(p.deliverablesIndexPath, () => ({ version: 1, items: [] }));
-      const validColIds = (Array.isArray(collectionIds) ? collectionIds : []).filter((cid) =>
-        UUID_RE.test(cid) && index.collections.some((c) => c.id === cid)
+      const validColIds = [...new Set(
+        (Array.isArray(collectionIds) ? collectionIds : []).filter(
+          (cid) => UUID_RE.test(cid) && index.collections.some((c) => c.id === cid)
+        )
+      )];
+
+      const ext = DELIVERABLE_EXTS[cleanKind];
+      const now = new Date().toISOString();
+      const existing = deliv.items.find(
+        (item) => item.sha256 === sha256 && item.kind === cleanKind && (item.projectId || '') === cleanPid
       );
+      if (existing) {
+        let dirty = false;
+        if (cleanTagList.length) {
+          const mergedTags = cleanLabels([...(existing.tags || []), ...cleanTagList]);
+          if (mergedTags.length !== (existing.tags || []).length) {
+            existing.tags = mergedTags;
+            dirty = true;
+          }
+        }
+        if (validColIds.length) {
+          const mergedCols = [...new Set([...(existing.collectionIds || []), ...validColIds])];
+          if (mergedCols.length !== (existing.collectionIds || []).length) {
+            existing.collectionIds = mergedCols;
+            dirty = true;
+          }
+        }
+        if (!existing.snippet && snippet) {
+          existing.snippet = snippet;
+          dirty = true;
+        }
+        if (dirty) {
+          existing.updatedAt = now;
+          await writeAtomicJson(p.deliverablesIndexPath, deliv);
+        }
+        return {
+          deduplicated: true,
+          asset: {
+            ...existing,
+            mimeType: DELIVERABLE_MIMES[cleanKind],
+            filePath: path.join(p.deliverablesDir, `${existing.id}.${ext}`),
+            uri: `asset://${existing.id}`
+          }
+        };
+      }
 
       const id = randomUUID();
-      const now = new Date().toISOString();
-      const ext = DELIVERABLE_EXTS[cleanKind];
       const destPath = path.join(p.deliverablesDir, `${id}.${ext}`);
-      await writeFile(destPath, buf, { mode: 0o600 });
+      await writeFile(destPath, buf, { flag: 'wx', mode: 0o600 });
 
       const item = {
         id,
         kind: cleanKind,
         name: cleanName,
-        language: cleanOptionalText(language, 40),
+        language: cleanLang,
         size: buf.length,
         sha256,
+        snippet,
         tags: cleanTagList,
         collectionIds: validColIds,
-        projectId: cleanOptionalText(projectId, 160),
-        projectName: cleanOptionalText(projectName, 160),
-        sourceCid: '',
         createdAt: now,
-        updatedAt: now
+        updatedAt: now,
+        ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {})
       };
-      deliv.items.unshift(item);
-      await writeAtomicJson(p.deliverablesIndexPath, deliv);
+      deliv.items.push(item);
+      try {
+        await writeAtomicJson(p.deliverablesIndexPath, deliv);
+      } catch (err) {
+        await unlink(destPath).catch(() => {});
+        throw err;
+      }
 
       return {
+        deduplicated: false,
         asset: { ...item, mimeType: DELIVERABLE_MIMES[cleanKind], filePath: destPath, uri: `asset://${id}` }
       };
     });
@@ -603,34 +787,194 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
       const deliv = await readJsonSafe(p.deliverablesIndexPath, () => ({ version: 1, items: [] }));
       const now = new Date().toISOString();
 
-      const applyPatch = (target) => {
+      const applyCommonPatch = (target) => {
         if (name !== undefined) target.name = cleanLabel(String(name), '文件名');
         if (tags !== undefined) target.tags = cleanLabels(tags);
         if (collectionIds !== undefined) {
-          target.collectionIds = (Array.isArray(collectionIds) ? collectionIds : []).filter((cid) =>
-            UUID_RE.test(cid) && index.collections.some((c) => c.id === cid)
-          );
+          target.collectionIds = [...new Set(
+            (Array.isArray(collectionIds) ? collectionIds : []).filter(
+              (cid) => UUID_RE.test(cid) && index.collections.some((c) => c.id === cid)
+            )
+          )];
         }
-        if (projectId !== undefined) target.projectId = cleanOptionalText(projectId, 160);
-        if (projectName !== undefined) target.projectName = cleanOptionalText(projectName, 160);
-        target.updatedAt = now;
       };
 
+      let foundImage = null;
       for (const img of index.assets) {
-        for (const bm of imageBookmarks(img)) {
-          if (bookmarkId(bm) === id || bm.id === id) {
-            applyPatch(bm);
-            await writeAtomicJson(p.indexPath, index);
-            return { asset: { ...bm, id: bookmarkId(bm), kind: 'image' } };
-          }
+        const hit = imageBookmarks(img).find((bm) => bookmarkId(bm) === id);
+        if (hit) {
+          foundImage = { img, bm: hit };
+          break;
         }
+      }
+      if (!foundImage) {
+        const physicalHit = index.assets.find((img) => img.id === id);
+        if (physicalHit) foundImage = { img: physicalHit, bm: physicalHit };
+      }
+
+      if (foundImage) {
+        const { img, bm } = foundImage;
+        applyCommonPatch(bm);
+        if (projectId !== undefined) {
+          const pid = cleanOptionalText(projectId, 120);
+          if (imageBookmarks(img).some((other) => other !== bm && (other.projectId || '') === pid)) {
+            throw new Error('目标项目已收藏这张图片');
+          }
+          if (pid) {
+            bm.projectId = pid;
+            bm.projectName = cleanOptionalText(projectName, 120) || pid;
+          } else {
+            delete bm.projectId;
+            delete bm.projectName;
+          }
+        } else if (projectName !== undefined && bm.projectId) {
+          bm.projectName = cleanOptionalText(projectName, 120) || bm.projectId;
+        }
+        bm.updatedAt = now;
+        await writeAtomicJson(p.indexPath, index);
+        const { bookmarks: _bms, bookmarkId: _altId, ...pub } = bm;
+        return { asset: { ...pub, id: bookmarkId(bm), kind: 'image' } };
       }
 
       const dItem = deliv.items.find((it) => it.id === id);
       if (dItem) {
-        applyPatch(dItem);
+        applyCommonPatch(dItem);
+        if (projectId !== undefined) {
+          const pid = cleanOptionalText(projectId, 120);
+          if (
+            deliv.items.some(
+              (other) =>
+                other !== dItem &&
+                other.sha256 === dItem.sha256 &&
+                other.kind === dItem.kind &&
+                (other.projectId || '') === pid
+            )
+          ) {
+            throw new Error('目标项目已收藏这份产物');
+          }
+          if (pid) {
+            dItem.projectId = pid;
+            dItem.projectName = cleanOptionalText(projectName, 120) || pid;
+          } else {
+            delete dItem.projectId;
+            delete dItem.projectName;
+          }
+        } else if (projectName !== undefined && dItem.projectId) {
+          dItem.projectName = cleanOptionalText(projectName, 120) || dItem.projectId;
+        }
+        dItem.updatedAt = now;
         await writeAtomicJson(p.deliverablesIndexPath, deliv);
         return { asset: dItem };
+      }
+
+      throw new Error(`未找到 ID 为 ${id} 的资产`);
+    });
+  }
+
+  async function createCollection({ name } = {}) {
+    const cleanName = cleanLabel(name, '分组名', 120);
+    const p = getPaths();
+    return withLock(p, async () => {
+      const index = await readJsonSafe(p.indexPath, () => ({ version: 1, assets: [], collections: [] }));
+      if (index.collections.some((c) => c.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
+        throw new Error('已有同名分组');
+      }
+      const collection = { id: randomUUID(), name: cleanName, createdAt: new Date().toISOString() };
+      index.collections.push(collection);
+      await writeAtomicJson(p.indexPath, index);
+      return { collection };
+    });
+  }
+
+  async function removeAsset({ id } = {}) {
+    if (!UUID_RE.test(String(id || ''))) throw new Error('无效的资产 ID');
+    const p = getPaths();
+
+    return withLock(p, async () => {
+      const index = await readJsonSafe(p.indexPath, () => ({ version: 1, assets: [], collections: [] }));
+      const deliv = await readJsonSafe(p.deliverablesIndexPath, () => ({ version: 1, items: [] }));
+
+      let foundImage = null;
+      for (const img of index.assets) {
+        const hit = imageBookmarks(img).find((bm) => bookmarkId(bm) === id);
+        if (hit) {
+          foundImage = { img, bm: hit };
+          break;
+        }
+      }
+
+      if (foundImage) {
+        const { img, bm } = foundImage;
+        if (img.bookmarks?.length) {
+          if (bm === img) {
+            const [promoted, ...rest] = img.bookmarks;
+            index.assets[index.assets.indexOf(img)] = {
+              ...promoted,
+              id: img.id,
+              bookmarkId: promoted.id,
+              bookmarks: rest
+            };
+          } else {
+            img.bookmarks = img.bookmarks.filter((b) => b.id !== id);
+          }
+          await writeAtomicJson(p.indexPath, index);
+          await rm(path.join(p.thumbs, `${id}-${img.sha256.slice(0, 12)}.jpg`), { force: true }).catch(() => {});
+          return { removed: true, id, trashed: false };
+        }
+
+        const ext = EXTENSIONS[img.mimeType] || 'bin';
+        const from = path.join(p.originals, `${img.id}.${ext}`);
+        const destination = path.join(p.trash, `${img.id}.${ext}`);
+        const metadata = path.join(p.trash, `${img.id}.json`);
+        await writeFile(metadata, `${JSON.stringify({ ...img, deletedAt: new Date().toISOString() }, null, 2)}\n`, {
+          flag: 'wx',
+          mode: 0o600
+        });
+        try {
+          await rename(from, destination);
+        } catch (err) {
+          await unlink(metadata).catch(() => {});
+          if (err?.code === 'ENOENT') throw new Error('资产原图不存在');
+          throw err;
+        }
+        index.assets = index.assets.filter((item) => item.id !== img.id);
+        try {
+          await writeAtomicJson(p.indexPath, index);
+        } catch (err) {
+          await rename(destination, from).catch(() => {});
+          await unlink(metadata).catch(() => {});
+          throw err;
+        }
+        await rm(path.join(p.thumbs, `${id}-${img.sha256.slice(0, 12)}.jpg`), { force: true }).catch(() => {});
+        return { removed: true, id, trashed: true, trashPath: destination };
+      }
+
+      const dItem = deliv.items.find((it) => it.id === id);
+      if (dItem) {
+        const ext = DELIVERABLE_EXTS[dItem.kind] || 'txt';
+        const from = path.join(p.deliverablesDir, `${dItem.id}.${ext}`);
+        const destination = path.join(p.trash, `${dItem.id}.${ext}`);
+        const metadata = path.join(p.trash, `${dItem.id}.json`);
+        await writeFile(metadata, `${JSON.stringify({ ...dItem, deletedAt: new Date().toISOString() }, null, 2)}\n`, {
+          flag: 'wx',
+          mode: 0o600
+        });
+        try {
+          await rename(from, destination);
+        } catch (err) {
+          await unlink(metadata).catch(() => {});
+          if (err?.code === 'ENOENT') throw new Error('产物文件不存在');
+          throw err;
+        }
+        deliv.items = deliv.items.filter((it) => it.id !== id);
+        try {
+          await writeAtomicJson(p.deliverablesIndexPath, deliv);
+        } catch (err) {
+          await rename(destination, from).catch(() => {});
+          await unlink(metadata).catch(() => {});
+          throw err;
+        }
+        return { removed: true, id, trashed: true, trashPath: destination };
       }
 
       throw new Error(`未找到 ID 为 ${id} 的资产`);
@@ -665,6 +1009,8 @@ export function createAssetLibraryClient({ dataDir = '' } = {}) {
     saveImageFromPath,
     saveDeliverable,
     updateAsset,
+    createCollection,
+    removeAsset,
     copyAssetToPath
   };
 }

@@ -129,6 +129,32 @@ export function buildToolDefinitions() {
       }
     },
     {
+      name: 'create_collection',
+      title: '创建资产库分组',
+      description: '在 UI 资产库中创建一个新的资产分组（名称不区分大小写去重）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '分组名称（最多 120 字，不能含路径或控制字符）' }
+        },
+        required: ['name'],
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'remove_asset',
+      title: '移出资产到回收站',
+      description: '按资产 UUID 将图片或代码产物移至资产库回收站（trash 目录保留原件，不会物理抹除）。若同一原图存在多个项目书签，仅移除当前书签。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: '资产 UUID' }
+        },
+        required: ['id'],
+        additionalProperties: false
+      }
+    },
+    {
       name: 'copy_asset_to_path',
       title: '将资产复制到项目指定路径',
       description: '按 id 或名称将 UI 资产库里的图片或产物直接复制到当前项目的目标文件路径（自动创建父目录）。',
@@ -209,6 +235,20 @@ export function createAssetLibraryMcpHandler({ dataDir = '' } = {}) {
         }
         case 'update_asset': {
           const res = await client.updateAsset(args || {});
+          return {
+            content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+            structuredContent: res
+          };
+        }
+        case 'create_collection': {
+          const res = await client.createCollection(args || {});
+          return {
+            content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+            structuredContent: res
+          };
+        }
+        case 'remove_asset': {
+          const res = await client.removeAsset(args || {});
           return {
             content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
             structuredContent: res

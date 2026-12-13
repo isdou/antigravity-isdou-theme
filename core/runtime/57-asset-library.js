@@ -931,14 +931,39 @@
             mimeType = src.match(/^data:(image\/[^;]+);base64,/i)[1].toLowerCase();
             base64 = src.split(',')[1] || '';
           } else {
-            const canvas = document.createElement('canvas');
-            canvas.width = imgEl.naturalWidth || imgEl.width || 1;
-            canvas.height = imgEl.naturalHeight || imgEl.height || 1;
-            const c = canvas.getContext('2d');
-            if (c) {
-              c.drawImage(imgEl, 0, 0);
-              base64 = canvas.toDataURL('image/png').split(',')[1] || '';
-              mimeType = 'image/png';
+            let fetchedOk = false;
+            try {
+              const resp = await fetch(src);
+              if (resp.ok) {
+                const blob = await resp.blob();
+                const inferred = IMAGE_TYPES.includes(blob.type) ? blob.type : '';
+                if (inferred && blob.size > 0 && blob.size <= MAX_BYTES) {
+                  mimeType = inferred;
+                  base64 = await readBase64(blob);
+                  thumbBase64 = await createBrowserThumbnail(blob);
+                  fetchedOk = Boolean(base64);
+                }
+              }
+            } catch {}
+
+            if (!fetchedOk) {
+              try {
+                const canvas = document.createElement('canvas');
+                canvas.width = imgEl.naturalWidth || imgEl.width || 1;
+                canvas.height = imgEl.naturalHeight || imgEl.height || 1;
+                const c = canvas.getContext('2d');
+                if (c) {
+                  c.drawImage(imgEl, 0, 0);
+                  base64 = canvas.toDataURL('image/png').split(',')[1] || '';
+                  mimeType = 'image/png';
+                }
+              } catch (canvasErr) {
+                if (canvasErr?.name === 'SecurityError') {
+                  showToast('跨域外链图片受浏览器限制，请右键复制图片后在资产库内 ⌘V 粘贴导入', 'error');
+                  return;
+                }
+                throw canvasErr;
+              }
             }
           }
           if (!base64) {
