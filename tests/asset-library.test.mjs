@@ -338,7 +338,10 @@ test('asset library supports batch remove, trash listing, restore, single purge 
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-al-trash-'));
   t.after(() => fs.rmSync(userDir, { recursive: true, force: true }));
 
-  const engine = createAssetLibraryEngine({ userDir });
+  const engine = createAssetLibraryEngine({
+    userDir,
+    getConfig: () => ({ assetLibraryDir: path.join(userDir, 'assets-data') })
+  });
 
   const img1 = await engine.handleRequest({
     action: 'import',

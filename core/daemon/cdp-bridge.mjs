@@ -14,6 +14,7 @@ import {
 import { ROOT_DIR, USER_DIR } from './paths.mjs';
 import { applyModuleConfigAction } from './module-config.mjs';
 import { applyHiddenProjectsAction, hiddenProjectsProfile } from './hidden-projects.mjs';
+import { applyAccountSnapshotsAction } from './account-snapshots.mjs';
 import { ownsWorkbenchEndpoint } from './host-endpoint.mjs';
 import { createCdpRelaunchController } from './cdp-relaunch.mjs';
 import {
@@ -459,7 +460,7 @@ export function createCdpManager({
             const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
               '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
               '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agFilePreviewRequest', '__agHiddenProjectsRequest',
-              '__agMagpieQuotaRequest'];
+              '__agAccountSnapshotsRequest', '__agMagpieQuotaRequest'];
             const added = await Promise.all(bindings.map(name =>
               send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
             if (added.some(result => !result || result.error)) { revokeDocument(); return; }
@@ -532,6 +533,29 @@ export function createCdpManager({
                 if (!sender && !changed) continue;
                 void entry.send('Runtime.evaluate', {
                   expression: `window.__ag_on_hidden_projects?.(${JSON.stringify(sender ? reqId : null)},${JSON.stringify(snapshot)})`
+                }).catch(() => {});
+              }
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agAccountSnapshotsRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (!activeConfig.enabled || activeConfig.modules.accountSwitcher === false) return;
+              let reqId = null;
+              let changed = false;
+              let snapshot;
+              try {
+                const req = JSON.parse(msg.params.payload);
+                reqId = String(req.reqId);
+                ({ changed, snapshot } = applyAccountSnapshotsAction(ROOT_DIR, req));
+              } catch (error) {
+                snapshot = { ok: false, error: error.message };
+              }
+              for (const entry of attachedTargets.values()) {
+                if (!entry.hostConfirmed || entry.isSwarmIframe) continue;
+                const sender = entry.ws === ws;
+                if (!sender && !changed) continue;
+                void entry.send('Runtime.evaluate', {
+                  expression: `window.__ag_on_account_snapshots?.(${JSON.stringify(sender ? reqId : null)},${JSON.stringify(snapshot)})`
                 }).catch(() => {});
               }
               return;

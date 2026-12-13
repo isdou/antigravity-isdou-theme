@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.25",
-  "programHash": "2d50905831666fcf939969257cd8d148f71e214c80b96cc53e8c0a98e2bce92c",
+  "programHash": "3a7a6ba455a222e49474c51ffd5cbd64686a246894472b4d931b354f3166f1b8",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -9,13 +9,17 @@
       "sha256": "3e2028bd524ee504681afe827e4fbbe66dd06d745a64e3d12cbcab9373ee5783",
       "bytes": 6126
     },
+    "daemon/account-snapshots.mjs": {
+      "sha256": "41466cbc3c6c6039e00e324e57288ca5c31df07f837adfd01dedaee7afdae237",
+      "bytes": 6240
+    },
     "daemon/asset-library.mjs": {
       "sha256": "ad5b61d00794c8b41ec81ffe9a0ca5f94bf52d7bdac83492343cfd2078f3d96f",
       "bytes": 59772
     },
     "daemon/cdp-bridge.mjs": {
-      "sha256": "75e3c6a8cae26e95859cd5962762675b0311633cf3c9099e66cfddd6205f669c",
-      "bytes": 55031
+      "sha256": "69c071e407ba72d051913c8055901ef4f29a60d3f8d4d1a87154e4afa628c054",
+      "bytes": 56337
     },
     "daemon/cdp-relaunch.mjs": {
       "sha256": "30144bdc8ea148c56cb20b86d4358feaaf9ca75e4309be69e56c5f4bcbec83e1",
@@ -114,8 +118,8 @@
       "bytes": 13388
     },
     "installer/features.mjs": {
-      "sha256": "34c2a718223abc17e03a0b1214fa09e69bc12f17eb372a9beeb7e806a4f1ad83",
-      "bytes": 8797
+      "sha256": "3d1f968fe92c1254eda6056dc9cc49968ac4cdf693915adf831c1135fcfe32ed",
+      "bytes": 8837
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
@@ -202,8 +206,8 @@
       "bytes": 37582
     },
     "runtime/62-account-switcher.js": {
-      "sha256": "acdb4ba98954e12a763fa473af8691b879f8c0baaaeadfa8f9a85ab0d1d3e2f8",
-      "bytes": 24948
+      "sha256": "2a0f99fa573cbad6bfdc3666e3769a7d5a06a54486cfc143a60fe5d6ba051ad0",
+      "bytes": 28482
     },
     "runtime/64-file-preview.js": {
       "sha256": "665e4fa9fab1bd2f3502c4f87886441274c12b10335af8e2a79e7c0cd778e201",

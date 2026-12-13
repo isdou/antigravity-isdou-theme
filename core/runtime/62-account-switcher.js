@@ -3,7 +3,7 @@
  *
  * - 直接调用 Antigravity 内置 authService.loginWithRedirect（RE_SIGN_IN 流程），免去手动登出与进入设置页
  * - 在 `Authenticating...`（[data-testid="feature-banner"]）与配额浮窗中内置「重新打开 / 复制链接 / 授权码 / 取消」操作，避免关闭浏览器后死等卡死
- * - 仅在 localStorage（isdou.accountSnapshotsV1）保存非敏感展示元数据（邮箱、套餐名、剩余配额%、重置时间），绝不接触凭据或 Token
+ * - 通过守护进程持久化非敏感展示元数据（邮箱、套餐名、剩余配额%、重置时间），避免 Antigravity 每次重启更换随机端口导致 localStorage 丢失，绝不接触凭据或 Token
  * - 切回窗口自动节流刷新 UserStatus，并派发 `isdou:account-switched` 联动配额浮窗与续跑条
  */
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.accountSwitcher !== false) {
@@ -16,6 +16,7 @@
       const FOCUS_REFRESH_THROTTLE_MS = 3000;
 
       let cachedStore = null;
+      let disposed = false;
       let isSwitching = false;
       let switchLockTimer = 0;
       let toastTimer = 0;
@@ -192,7 +193,7 @@
         }
       }
 
-      function readSnapshotsMap() {
+      function readLocalSnapshotsMap() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return {};
@@ -203,17 +204,95 @@
         }
       }
 
-      function writeSnapshotsMap(map) {
+      function writeLocalSnapshotsMap(map) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
         } catch {}
+      }
+
+      let snapshotsMap = readLocalSnapshotsMap();
+      let snapshotRevision = -1;
+      let snapshotSeq = 0;
+      const snapshotPending = new Map();
+      let legacySnapshots = Object.values(snapshotsMap).filter(
+        (item) => item && typeof item.email === 'string' && item.email.trim()
+      );
+
+      window.__ag_on_account_snapshots = (reqId, reply) => {
+        if (disposed) return;
+        const finish = reqId ? snapshotPending.get(reqId) : null;
+        if (reply?.ok && finish) legacySnapshots = [];
+        try {
+          if (
+            reply?.ok &&
+            Number.isSafeInteger(reply.revision) &&
+            reply.revision > snapshotRevision &&
+            Array.isArray(reply.items)
+          ) {
+            const next = {};
+            for (const item of reply.items) {
+              if (item && typeof item.email === 'string' && item.email.trim()) {
+                next[item.email.trim()] = {
+                  email: item.email.trim(),
+                  tier: typeof item.tier === 'string' ? item.tier : '',
+                  pct: typeof item.pct === 'number' && Number.isFinite(item.pct) ? item.pct : null,
+                  resetSec: typeof item.resetSec === 'number' && item.resetSec > 0 ? item.resetSec : 0,
+                  updatedAt: typeof item.updatedAt === 'number' && item.updatedAt > 0 ? item.updatedAt : 0
+                };
+              }
+            }
+            snapshotsMap = next;
+            snapshotRevision = reply.revision;
+            writeLocalSnapshotsMap(next);
+            window.dispatchEvent(new CustomEvent('isdou:account-switched'));
+          }
+        } finally {
+          finish?.(reply);
+        }
+      };
+
+      function requestAccountSnapshots(action, fields = {}) {
+        if (typeof window.__agAccountSnapshotsRequest !== 'function') {
+          return Promise.resolve({ ok: false, error: '主题守护进程未连接' });
+        }
+        return new Promise((resolve) => {
+          const reqId = 'as_' + Date.now() + '_' + ++snapshotSeq;
+          const finish = (reply) => {
+            clearTimeout(timer);
+            snapshotPending.delete(reqId);
+            resolve(reply);
+          };
+          const timer = setTimeout(() => finish({ ok: false, error: '保存状态未确认' }), 8000);
+          snapshotPending.set(reqId, finish);
+          try {
+            window.__agAccountSnapshotsRequest(
+              JSON.stringify({
+                reqId,
+                action,
+                ...fields,
+                ...(legacySnapshots.length ? { legacy: legacySnapshots } : {})
+              })
+            );
+          } catch {
+            finish({ ok: false, error: '主题守护进程未连接' });
+          }
+        });
+      }
+
+      function readSnapshotsMap() {
+        return snapshotsMap;
+      }
+
+      function writeSnapshotsMap(map) {
+        snapshotsMap = map && typeof map === 'object' ? map : {};
+        writeLocalSnapshotsMap(snapshotsMap);
       }
 
       function recordAccountSnapshot({ email, tier, pct, resetSec } = {}) {
         const cleanEmail = typeof email === 'string' ? email.trim() : '';
         if (!cleanEmail) return;
 
-        const map = readSnapshotsMap();
+        const map = Object.assign({}, readSnapshotsMap());
         const prev = map[cleanEmail] || {};
         const normPct =
           typeof pct === 'number' && !Number.isNaN(pct)
@@ -228,13 +307,14 @@
               ? prev.resetSec
               : 0;
 
-        map[cleanEmail] = {
+        const nextEntry = {
           email: cleanEmail,
           tier: typeof tier === 'string' && tier.trim() ? tier.trim() : prev.tier || '',
           pct: normPct,
           resetSec: normResetSec,
           updatedAt: Date.now()
         };
+        map[cleanEmail] = nextEntry;
 
         const entries = Object.values(map)
           .filter((item) => item && typeof item.email === 'string')
@@ -246,6 +326,7 @@
           trimmed[item.email] = item;
         }
         writeSnapshotsMap(trimmed);
+        void requestAccountSnapshots('upsert', { account: nextEntry });
       }
 
       function getKnownAccounts(excludeEmail = '') {
@@ -273,10 +354,11 @@
       function removeKnownAccount(email) {
         const target = typeof email === 'string' ? email.trim() : '';
         if (!target) return false;
-        const map = readSnapshotsMap();
+        const map = Object.assign({}, readSnapshotsMap());
         if (!Object.prototype.hasOwnProperty.call(map, target)) return false;
         delete map[target];
         writeSnapshotsMap(map);
+        void requestAccountSnapshots('remove', { email: target });
         return true;
       }
 
@@ -653,6 +735,7 @@
       window.addEventListener('focus', onWindowFocus, true);
       pollTimer = setInterval(syncAuthBanner, 900);
       setTimeout(syncAuthBanner, 500);
+      void requestAccountSnapshots('load');
 
       window.__isdouAccountSwitcher = {
         switchAccount,
@@ -670,10 +753,16 @@
       };
 
       window.__ag_cleanup_fns.push(() => {
+        disposed = true;
         window.removeEventListener('focus', onWindowFocus, true);
         if (pollTimer) clearInterval(pollTimer);
         if (switchLockTimer) clearTimeout(switchLockTimer);
         if (toastTimer) clearTimeout(toastTimer);
+        for (const finish of snapshotPending.values()) {
+          finish({ ok: false, error: '已卸载' });
+        }
+        snapshotPending.clear();
+        delete window.__ag_on_account_snapshots;
         if (unsubLoginSession) {
           try {
             unsubLoginSession.dispose?.();
