@@ -13,6 +13,7 @@
       const HOST_ATTR = 'data-isdou-fp-host';
       const HOST_MODE_ATTR = 'data-isdou-fp-mode';
       const PREVIEW_EXT_RE = /\.(?:html?|svg|md|markdown|mdx)(?:$|[?#:\s"'`)\]>])/i;
+      const ANY_FILE_EXT_RE = /[A-Za-z0-9_\-\u4E00-\u9FFF]+\.([a-z0-9]{1,10})(?:$|[?#:\s"'`)\]>])/i;
       const FILE_TOKEN_RE = /(?:file:\/\/\/[^\s"'`<>()[\]]+|(?:\/|~\/|[A-Za-z]:\\)[^\s"'`<>()[\]]*\.(?:html?|svg|md|markdown|mdx)|[A-Za-z0-9_.\-/\\]+\.(?:html?|svg|md|markdown|mdx))/i;
 
       const ICONS = {
@@ -175,7 +176,13 @@
 
         for (const raw of attrs) {
           const m = String(raw).match(FILE_TOKEN_RE);
-          if (!m) continue;
+          if (!m) {
+            // 若点击了其他明确扩展名文件（如 .mp4/.png/.ts），清空旧提示避免跨文件串味
+            if (ANY_FILE_EXT_RE.test(String(raw))) {
+              recentClickHint = null;
+            }
+            continue;
+          }
           const normalized = normalizeFileToken(m[0]);
           if (!detectKindByName(normalized)) continue;
           recentClickHint = {
@@ -196,6 +203,30 @@
         return r.width >= 160 && r.height >= 120;
       }
 
+      function isElementEffectivelyVisible(el) {
+        if (!el || !el.isConnected) return false;
+        if (el.hidden) return false;
+        try {
+          const st = window.getComputedStyle(el);
+          if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+        } catch {}
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      }
+
+      function hasNativeNonCodeMediaSurface(host) {
+        if (!host) return false;
+        const mediaNodes = host.querySelectorAll(
+          'video, audio, webview, embed, object, iframe:not(.isdou-fp-iframe), [data-testid*="video"], [data-testid*="audio"], [data-testid*="media-viewer"], [data-testid*="image-viewer"], [data-testid*="pdf-viewer"]'
+        );
+        for (let i = 0; i < mediaNodes.length; i++) {
+          const n = mediaNodes[i];
+          if (n.closest(`#${OVERLAY_ID}`)) continue;
+          if (isElementEffectivelyVisible(n)) return true;
+        }
+        return false;
+      }
+
       function findRightFileHost() {
         const sideBodies = document.querySelectorAll('[data-side-panel-body]');
         for (let i = 0; i < sideBodies.length; i++) {
@@ -209,27 +240,77 @@
           if (body.querySelector('.monaco-diff-editor')) {
             continue;
           }
+          // 排除原生视频 / 音频 / 图片 / PDF / 网页预览宿主，绝不误劫持成 HTML 预览
+          if (hasNativeNonCodeMediaSurface(body)) {
+            continue;
+          }
           return body;
         }
         // 兜底：若页面结构调整，直接定位可见的 .file-viewer-root 宿主
         const fv = document.querySelector('.file-viewer-root');
         if (fv && isVisibleBox(fv)) {
-          return fv.closest('[data-side-panel-body]') || fv.parentElement || fv;
+          const host = fv.closest('[data-side-panel-body]') || fv.parentElement || fv;
+          if (!hasNativeNonCodeMediaSurface(host)) return host;
         }
         return null;
       }
 
       function hasCodeViewerSurface(host) {
         if (!host) return false;
-        return Boolean(
-          host.querySelector('.file-viewer-root, .code-line, .monaco-editor, pre > code, [data-testid="file-viewer"]')
-        );
+        const nodes = host.querySelectorAll('.file-viewer-root, .code-line, .monaco-editor, pre > code, [data-testid="file-viewer"]');
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (n.closest(`#${OVERLAY_ID}`)) continue;
+          if (isElementEffectivelyVisible(n)) return true;
+        }
+        return false;
       }
 
       function hasNativeRenderedMarkdown(host) {
         if (!host) return false;
         if (hasCodeViewerSurface(host)) return false;
         return Boolean(host.querySelector('[data-markdown-root], .prose, .markdown'));
+      }
+
+      function isInactiveTabNode(el) {
+        if (!el || typeof el.closest !== 'function') return false;
+        const tab = el.closest('[role="tab"]');
+        if (!tab) return false;
+        return tab.getAttribute('aria-selected') === 'false' || tab.getAttribute('data-state') === 'inactive';
+      }
+
+      function readExplicitActiveTabLabel(scope) {
+        if (!scope) return '';
+        const activeSelectors = [
+          '[role="tab"][aria-selected="true"]',
+          '[role="tab"][data-state="active"]',
+          '[data-testid*="tab"][aria-selected="true"]',
+          '[data-testid*="tab"][data-active="true"]',
+          '[data-testid*="tab-header"][data-active="true"]'
+        ];
+        for (const sel of activeSelectors) {
+          let nodes = [];
+          try {
+            nodes = scope.querySelectorAll(sel);
+          } catch {}
+          for (let i = 0; i < nodes.length; i++) {
+            const el = nodes[i];
+            if (el.closest(`#${OVERLAY_ID}`)) continue;
+            if (!isElementEffectivelyVisible(el)) continue;
+            const raw =
+              el.getAttribute('data-file-path') ||
+              el.getAttribute('data-path') ||
+              el.getAttribute('title') ||
+              el.getAttribute('aria-label') ||
+              el.textContent ||
+              '';
+            const clean = String(raw).trim();
+            if (clean && ANY_FILE_EXT_RE.test(clean)) {
+              return clean;
+            }
+          }
+        }
+        return '';
       }
 
       function extractFileCandidatesFromScope(root) {
@@ -254,7 +335,7 @@
           });
         };
 
-        // 1. 优先查选中的 tab / 文件标题 / 面包屑 / data-path 属性
+        // 1. 优先查选中的 tab / 文件标题 / 面包屑 / data-path 属性（跳过非激活 tab 与不可见元素）
         const prioritySelectors = [
           '[role="tab"][aria-selected="true"]',
           '[data-state="active"][role="tab"]',
@@ -276,6 +357,8 @@
           for (let i = 0; i < nodes.length; i++) {
             const el = nodes[i];
             if (el.closest(`#${OVERLAY_ID}`)) continue;
+            if (isInactiveTabNode(el)) continue;
+            if (!isElementEffectivelyVisible(el)) continue;
             pushCandidate(el.getAttribute('data-file-path'), 60);
             pushCandidate(el.getAttribute('data-path'), 60);
             pushCandidate(el.getAttribute('title'), 55);
@@ -284,18 +367,22 @@
           }
         }
 
-        // 2. 扫描头部区域内的 title / span / button
-        const genericNodes = root.querySelectorAll('[title], [aria-label], button, span, div');
-        const limit = Math.min(genericNodes.length, 160);
-        for (let i = 0; i < limit; i++) {
-          const el = genericNodes[i];
-          if (el.closest(`#${OVERLAY_ID}, .file-viewer-root, .monaco-editor, pre, code`)) continue;
-          const tAttr = el.getAttribute('title');
-          if (tAttr) pushCandidate(tAttr, 35);
-          const aAttr = el.getAttribute('aria-label');
-          if (aAttr) pushCandidate(aAttr, 25);
-          if (el.childElementCount === 0) {
-            pushCandidate(el.textContent, 20);
+        // 2. 仅当高优先级未命中时，有限扫描顶部头栏区域（绝不盲扫整个面板正文或非激活标签）
+        if (results.length === 0) {
+          const headerNodes = root.querySelectorAll('header [title], header [aria-label], header span, header button, [role="tablist"] [aria-selected="true"]');
+          const limit = Math.min(headerNodes.length, 60);
+          for (let i = 0; i < limit; i++) {
+            const el = headerNodes[i];
+            if (el.closest(`#${OVERLAY_ID}, .file-viewer-root, .monaco-editor, pre, code`)) continue;
+            if (isInactiveTabNode(el)) continue;
+            if (!isElementEffectivelyVisible(el)) continue;
+            const tAttr = el.getAttribute('title');
+            if (tAttr) pushCandidate(tAttr, 35);
+            const aAttr = el.getAttribute('aria-label');
+            if (aAttr) pushCandidate(aAttr, 25);
+            if (el.childElementCount === 0) {
+              pushCandidate(el.textContent, 20);
+            }
           }
         }
 
@@ -305,11 +392,25 @@
 
       function detectActiveFileDescriptor(host) {
         if (!host) return null;
+        // 再次兜底拦截媒体/非代码宿主
+        if (hasNativeNonCodeMediaSurface(host)) return null;
+
         // 查找包含右侧面板 header 的最近外层容器（不跨越到主聊天区）
         let panelScope = host;
         const parent = host.parentElement;
         if (parent && !parent.querySelector('[data-main-content-body]') && !parent.querySelector('[data-testid="conversation-view"]')) {
           panelScope = parent;
+        }
+
+        // 铁律 1：若当前激活 Tab 已明确标注为非可预览文件（如 .mp4 / .png / .ts / .pdf），立即中止，绝不降级抓取其他隐藏标签
+        const activeTabLabel = readExplicitActiveTabLabel(panelScope);
+        if (activeTabLabel && !PREVIEW_EXT_RE.test(activeTabLabel)) {
+          return null;
+        }
+
+        // 铁律 2：右侧必须存在真实可见的代码/文本查看器表面（仅在宿主把 HTML/SVG/MD 当源码打开时才接管渲染）
+        if (!hasCodeViewerSurface(host)) {
+          return null;
         }
 
         const candidates = extractFileCandidatesFromScope(panelScope);
@@ -318,10 +419,6 @@
         const best = candidates[0];
         // 如果是 Markdown 且右侧已经被 Antigravity 原生渲染成富文本（非代码视图），不重复接管
         if (best.kind === 'markdown' && hasNativeRenderedMarkdown(host)) {
-          return null;
-        }
-        // 确保当前右侧确实是文件/代码查看场景（或有明确的文件查看器 DOM）
-        if (!hasCodeViewerSurface(host) && best.kind === 'markdown') {
           return null;
         }
 

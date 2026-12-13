@@ -162,3 +162,20 @@ test('createFilePreviewEngine renders large 8MB HTML reports with embedded base6
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('64-file-preview.js guards against hijacking video/media tabs or inactive HTML tabs', () => {
+  const runtimeSrc = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../core/runtime/64-file-preview.js'),
+    'utf8'
+  );
+  // 必须排除视频/音频/媒体宿主
+  assert.match(runtimeSrc, /function hasNativeNonCodeMediaSurface\(/);
+  assert.match(runtimeSrc, /video,\s*audio/);
+  // 必须校验显式激活 Tab 扩展名：打开 .mp4 等非预览文件时立即中止
+  assert.match(runtimeSrc, /function readExplicitActiveTabLabel\(/);
+  assert.match(runtimeSrc, /if\s*\(\s*activeTabLabel\s*&&\s*!PREVIEW_EXT_RE\.test\(activeTabLabel\)\s*\)\s*\{\s*return null;/);
+  // HTML/SVG/MD 全部要求存在可见代码查看器表面，不再对整个面板盲扫任意 span/div
+  assert.match(runtimeSrc, /if\s*\(\s*!hasCodeViewerSurface\(host\)\s*\)\s*\{\s*return null;/);
+  assert.equal(/root\.querySelectorAll\(['"]\[title\], \[aria-label\], button, span, div['"]\)/.test(runtimeSrc), false);
+});
+
