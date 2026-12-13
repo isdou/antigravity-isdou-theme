@@ -104,7 +104,8 @@
         expand: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
         back: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',
         refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
-        bookmark: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>'
+        bookmark: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>',
+        trash: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
       };
 
       let disposed = false;
@@ -131,6 +132,8 @@
       let createGroupOpen = false;
       let removeGroup = null;
       let deleteConfirm = false;
+      let cardDeleteConfirmId = null;
+      let cardDeleteConfirmTimer = 0;
       let progress = null;
       let dragDepth = 0;
       let dragging = false;
@@ -1240,7 +1243,11 @@
             (isImg
               ? `<button type="button" class="al-btn" data-al-preview="${esc(selected.id)}">${ICONS.expand}<span>放大预览</span></button>`
               : `<button type="button" class="al-btn" data-al-copy="${esc(selected.id)}">复制内容</button>`) +
+            `<button type="button" class="al-btn al-btn-danger" data-al-del="${esc(selected.id)}" title="移到回收站">${ICONS.trash}<span>删除</span></button>` +
             `</div>` +
+            (deleteConfirm
+              ? `<div class="al-confirm al-detail-confirm-bar"><span>移到回收站后将从图库移除（原件保留在 trash 目录）</span><div style="display:flex;gap:8px;flex-shrink:0;"><button type="button" class="al-btn al-btn-danger" data-al-del-confirm="${esc(selected.id)}">确认删除</button><button type="button" class="al-btn al-btn-quiet" data-al-del-cancel="1">取消</button></div></div>`
+              : '') +
             `<div class="al-detail-grid">` +
             renderDetailLeftPane(selected) +
             `<div class="al-detail-side">` +
@@ -1266,14 +1273,13 @@
             `<div><dt>大小</dt><dd>${formatAssetBytes(selected.size)}</dd></div>` +
             `<div><dt>创建时间</dt><dd>${esc(new Date(selected.createdAt).toLocaleDateString())}</dd></div>` +
             `</dl>` +
-            (deleteConfirm
-              ? `<div class="al-confirm"><span>移到回收站后将从图库移除（原件保留在 trash 目录）</span><div style="display:flex;gap:8px;"><button type="button" class="al-btn al-btn-danger" data-al-del-confirm="${esc(selected.id)}">确认移出</button><button type="button" class="al-btn al-btn-quiet" data-al-del-cancel="1">取消</button></div></div>`
-              : `<button type="button" class="al-btn al-btn-quiet al-btn-danger" data-al-del="${esc(selected.id)}">移到回收站</button>`) +
+            `<button type="button" class="al-btn al-btn-quiet al-btn-danger al-btn-wide" data-al-del="${esc(selected.id)}">${ICONS.trash}<span>移到回收站</span></button>` +
             `</div></div>`;
         } else {
           const cardsHtml = assets
             .map((asset) => {
               const isImg = !asset.kind || asset.kind === 'image';
+              const isConfirmingDel = cardDeleteConfirmId === asset.id;
               const kindLabel = isImg
                 ? (asset.mimeType.split('/')[1] || '').replace('jpeg', 'jpg').toUpperCase()
                 : (asset.language || asset.kind).toUpperCase();
@@ -1285,20 +1291,23 @@
               const thumbInner = isImg
                 ? `<span class="al-card-thumb" data-al-img-id="${esc(asset.id)}" data-al-variant="thumbnail"><span class="al-skeleton"></span></span>`
                 : `<span class="al-card-thumb"><span class="al-card-deliv"><span class="al-card-kind-pill">${esc(kindLabel)}</span><span class="al-card-snippet">${esc(asset.snippet || asset.name)}</span></span></span>`;
+              const actionsHtml = isConfirmingDel
+                ? `<button type="button" class="al-card-del-confirm" data-al-card-del-confirm="${esc(asset.id)}" title="确认移到回收站">${ICONS.trash}<span>确认删除</span></button>` +
+                  `<button type="button" class="al-icon-btn al-card-act" data-al-card-del-cancel="1" title="取消">${ICONS.close}</button>`
+                : (isImg
+                    ? `<button type="button" class="al-icon-btn al-card-act" data-al-preview="${esc(asset.id)}" title="放大预览">${ICONS.expand}</button>`
+                    : `<button type="button" class="al-icon-btn al-card-act" data-al-copy="${esc(asset.id)}" title="复制源码">${ICONS.bookmark}</button>`) +
+                  `<button type="button" class="al-icon-btn al-card-act" data-al-attach="${esc(asset.id)}" title="${isImg ? '加入当前对话' : '插入当前对话'}">${ICONS.plus}</button>` +
+                  `<button type="button" class="al-icon-btn al-card-act al-card-act-danger" data-al-card-del="${esc(asset.id)}" title="删除（移到回收站）">${ICONS.trash}</button>`;
               return (
-                `<article class="al-card">` +
+                `<article class="al-card${isConfirmingDel ? ' is-confirming-del' : ''}">` +
                 `<button type="button" class="al-card-main" data-al-select="${esc(asset.id)}">` +
                 thumbInner +
                 `<span class="al-card-name" title="${esc(asset.name)}">${esc(asset.name)}</span>` +
                 `<span class="al-card-info"><span>${esc(subLeft)}</span><span>${esc(asset.projectName || kindLabel)}</span></span>` +
                 `<span class="al-card-tags">${tagsHtml}</span>` +
                 `</button>` +
-                `<div class="al-card-actions">` +
-                (isImg
-                  ? `<button type="button" class="al-icon-btn al-card-act" data-al-preview="${esc(asset.id)}" title="放大预览">${ICONS.expand}</button>`
-                  : `<button type="button" class="al-icon-btn al-card-act" data-al-copy="${esc(asset.id)}" title="复制源码">${ICONS.bookmark}</button>`) +
-                `<button type="button" class="al-icon-btn al-card-act" data-al-attach="${esc(asset.id)}" title="${isImg ? '加入当前对话' : '插入当前对话'}">${ICONS.plus}</button>` +
-                `</div>` +
+                `<div class="al-card-actions">${actionsHtml}</div>` +
                 `</article>`
               );
             })
@@ -1526,9 +1535,11 @@
           }
         });
 
-        modal.querySelector('[data-al-del]')?.addEventListener('click', () => {
-          deleteConfirm = true;
-          renderModal();
+        modal.querySelectorAll('[data-al-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            deleteConfirm = true;
+            renderModal();
+          });
         });
         modal.querySelector('[data-al-del-cancel]')?.addEventListener('click', () => {
           deleteConfirm = false;
@@ -1545,6 +1556,46 @@
           } else {
             showToast(res?.error || '移出失败', 'error');
           }
+        });
+
+        modal.querySelectorAll('[data-al-card-del]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const aid = btn.getAttribute('data-al-card-del');
+            cardDeleteConfirmId = aid;
+            if (cardDeleteConfirmTimer) clearTimeout(cardDeleteConfirmTimer);
+            cardDeleteConfirmTimer = setTimeout(() => {
+              if (cardDeleteConfirmId === aid) {
+                cardDeleteConfirmId = null;
+                renderModal();
+              }
+            }, 4000);
+            renderModal();
+          });
+        });
+        modal.querySelectorAll('[data-al-card-del-cancel]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (cardDeleteConfirmTimer) clearTimeout(cardDeleteConfirmTimer);
+            cardDeleteConfirmId = null;
+            renderModal();
+          });
+        });
+        modal.querySelectorAll('[data-al-card-del-confirm]').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const aid = btn.getAttribute('data-al-card-del-confirm');
+            if (cardDeleteConfirmTimer) clearTimeout(cardDeleteConfirmTimer);
+            cardDeleteConfirmId = null;
+            const res = await callAsset({ action: 'remove', id: aid });
+            if (res?.ok) {
+              showToast('已移到回收站', 'ok');
+              await refreshList(true);
+            } else {
+              renderModal();
+              showToast(res?.error || '移出失败', 'error');
+            }
+          });
         });
 
         bindLazyImages(modal);
@@ -1586,6 +1637,8 @@
         isOpen = false;
         overrideProject = null;
         overBoard = false;
+        cardDeleteConfirmId = null;
+        if (cardDeleteConfirmTimer) clearTimeout(cardDeleteConfirmTimer);
         dragDepth = 0;
         dragging = false;
         closeLightbox();
@@ -2025,6 +2078,7 @@
         if (mentionTimer) clearTimeout(mentionTimer);
         if (composerSyncTimer) clearTimeout(composerSyncTimer);
         if (hoverHideTimer) clearTimeout(hoverHideTimer);
+        if (cardDeleteConfirmTimer) clearTimeout(cardDeleteConfirmTimer);
         if (composerObs) composerObs.disconnect();
         if (thumbObserver) thumbObserver.disconnect();
         thumbCache.clear();

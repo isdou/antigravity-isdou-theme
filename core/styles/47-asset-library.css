@@ -730,7 +730,8 @@
 }
 
 #isdou-assetlib-modal .al-card:hover .al-card-actions,
-#isdou-assetlib-modal .al-card:focus-within .al-card-actions {
+#isdou-assetlib-modal .al-card:focus-within .al-card-actions,
+#isdou-assetlib-modal .al-card.is-confirming-del .al-card-actions {
   opacity: 1;
   transform: translateY(0) scale(1);
   pointer-events: auto;
@@ -752,6 +753,38 @@
   background: var(--al-accent);
   border-color: transparent;
   color: #ffffff;
+}
+
+#isdou-assetlib-modal .al-card-act-danger:hover:not(:disabled) {
+  background: var(--al-danger);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+#isdou-assetlib-modal .al-card-del-confirm {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--al-danger);
+  color: #ffffff !important;
+  font-size: 11.5px;
+  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--al-danger) 36%, transparent);
+  transition: opacity 110ms ease, transform 100ms ease;
+}
+
+#isdou-assetlib-modal .al-card-del-confirm:hover {
+  opacity: 0.92;
+}
+
+#isdou-assetlib-modal .al-card-del-confirm:active {
+  transform: scale(0.96);
 }
 
 #isdou-assetlib-modal .al-card-name {
@@ -1074,6 +1107,14 @@
   flex-direction: column;
   gap: 10px;
   font-size: 12.5px;
+}
+
+#isdou-assetlib-modal .al-detail-confirm-bar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  background: var(--al-danger-soft);
 }
 
 #isdou-assetlib-modal .al-drop-overlay {
