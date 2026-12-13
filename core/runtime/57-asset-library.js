@@ -738,8 +738,8 @@
             .map((asset, idx) => {
               const isImg = !asset.kind || asset.kind === 'image';
               const iconEl = isImg
-                ? `<span data-al-img-id="${esc(asset.id)}" data-al-variant="thumbnail" style="width:20px;height:20px;display:inline-flex;border-radius:4px;overflow:hidden;"><span class="al-skeleton" style="width:20px;height:20px;"></span></span>`
-                : `<span style="padding:0 4px;border-radius:3px;background:var(--alm-accent-soft);color:var(--alm-accent);font-size:9.5px;font-weight:600;text-transform:uppercase;">${esc(asset.kind)}</span>`;
+                ? `<span data-al-img-id="${esc(asset.id)}" data-al-variant="thumbnail" style="width:20px;height:20px;display:inline-flex;border-radius:999px;overflow:hidden;"><span class="al-skeleton" style="width:20px;height:20px;border-radius:999px;"></span></span>`
+                : `<span style="padding:1px 6px;border-radius:999px;background:var(--alm-accent-soft);color:var(--alm-accent);font-size:9.5px;font-weight:600;text-transform:uppercase;">${esc(asset.kind)}</span>`;
               return (
                 `<button type="button" class="als-chip" data-als-idx="${idx}" title="点击或按 ⌥${idx + 1} 引用">` +
                 `${iconEl}<span>${esc(asset.name)}</span><kbd>⌥${idx + 1}</kbd></button>`
@@ -1040,7 +1040,7 @@
         if (!lb) return;
         lb.innerHTML =
           `<div class="al-lb-head"><span>${esc(asset.name)}</span>` +
-          `<button type="button" class="al-icon-btn" style="color:#f4f5f7;background:rgba(255,255,255,0.1);border:0;width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" data-al-lb-close="1">${ICONS.close}</button></div>` +
+          `<button type="button" class="al-icon-btn" style="color:#f4f6fb;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.14);width:32px;height:32px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(12px);" data-al-lb-close="1">${ICONS.close}</button></div>` +
           `<div class="al-lb-body" data-al-img-id="${esc(asset.id)}" data-al-variant="original"><span style="font-size:13px;opacity:0.75;">加载原图中…</span></div>`;
         lb.setAttribute('data-open', 'true');
         lb.querySelector('[data-al-lb-close]')?.addEventListener('click', closeLightbox);

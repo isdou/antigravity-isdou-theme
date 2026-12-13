@@ -1,20 +1,27 @@
 /* ============================================================================
- * 47-asset-library.css — UI 参考图资产库工作台与对话框 @ 参考图选择浮层
+ * 47-asset-library.css — Arc / Dia Modern Translucent UI 资产库工作台与 @ 引用浮层
+ *
+ * 设计准则（对齐 00-tokens.css Daylight Cloud / Obsidian Mist）：
+ * - 连续大圆角毛玻璃工作台（20px 外壳 + 16px 画布/预览卡 + 胶囊芯片/分段切换）
+ * - 三层通透景深：柔雾壳体底布 → 浮起纯净资产画布 → 极淡顶部高光毛玻璃浮层
+ * - 轻盈按压微弹阻尼、柔和聚焦光环、透明贴纸/截图通用低对比画框
  * ============================================================================ */
 
-/* 侧边栏独立入口行（#isdou-assetlib-sidebar-row，不再占用底栏图标位） */
+/* ----------------------------------------------------------------------------
+ * 1. 侧边栏入口行 & 输入框触发按钮
+ * ---------------------------------------------------------------------------- */
 #isdou-assetlib-sidebar-row {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 8px !important;
-  height: 30px !important;
+  height: 31px !important;
   margin: 0 10px 6px !important;
-  padding: 0 9px !important;
+  padding: 0 10px !important;
   border: 1px solid transparent !important;
-  border-radius: 7px !important;
+  border-radius: 10px !important;
   background: transparent !important;
-  color: var(--isdou-fg-secondary, #494e56) !important;
+  color: var(--isdou-fg-secondary, #4b5162) !important;
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
   font-size: 13px !important;
   font-weight: 480 !important;
@@ -23,12 +30,18 @@
   flex-shrink: 0 !important;
   width: calc(100% - 20px) !important;
   text-align: left !important;
-  transition: background-color 110ms ease, color 110ms ease !important;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 100ms ease !important;
 }
 
 #isdou-assetlib-sidebar-row:hover {
-  background-color: var(--isdou-sidebar-hover, rgba(24, 24, 27, 0.05)) !important;
-  color: var(--isdou-fg-primary, #16171a) !important;
+  background-color: color-mix(in srgb, var(--isdou-sidebar-card-active, #ffffff) 78%, transparent) !important;
+  border-color: var(--isdou-sidebar-border, rgba(15, 23, 42, 0.065)) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  color: var(--isdou-fg-primary, #1b1d24) !important;
+}
+
+#isdou-assetlib-sidebar-row:active {
+  transform: scale(0.985) !important;
 }
 
 #isdou-assetlib-sidebar-row .al-sb-left {
@@ -40,56 +53,89 @@
 
 #isdou-assetlib-sidebar-row .al-sb-left svg {
   flex-shrink: 0;
-  color: var(--isdou-sidebar-meta, #71717a);
+  color: var(--isdou-sidebar-meta, #7c8292);
+  transition: color 120ms ease;
 }
 
 #isdou-assetlib-sidebar-row:hover .al-sb-left svg {
-  color: var(--isdou-fg-primary, #16171a);
+  color: var(--isdou-accent, #3b6ef6);
 }
 
 #isdou-assetlib-sidebar-row .al-sb-count {
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--isdou-sidebar-meta, #71717a);
+  color: var(--isdou-sidebar-meta, #7c8292);
+}
+
+#isdou-assetlib-sidebar-row .al-sb-count:not(:empty) {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.045));
+  border: 1px solid var(--isdou-chip-border, rgba(15, 23, 42, 0.06));
 }
 
 #isdou-assetlib-composer-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
   padding: 0;
-  border-radius: 5px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--isdou-fg-muted, #656b75);
+  color: var(--isdou-fg-muted, #6c7384);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 100ms ease, color 100ms ease;
+  transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
 }
 
 #isdou-assetlib-composer-btn:hover {
-  background-color: var(--isdou-sidebar-hover, rgba(24, 24, 27, 0.05));
-  color: var(--isdou-fg-primary, #16171a);
+  background-color: var(--isdou-chip-bg, rgba(15, 23, 42, 0.055));
+  color: var(--isdou-fg-primary, #1b1d24);
 }
 
+#isdou-assetlib-composer-btn:active {
+  transform: scale(0.93);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. 资产库毛玻璃模态工作台（Backdrop & Shell）
+ * ---------------------------------------------------------------------------- */
 #isdou-assetlib-backdrop {
   --al-bg: var(--isdou-canvas-bg, #ffffff);
-  --al-surface: var(--isdou-sidebar-bg, #f7f8fa);
-  --al-card: var(--isdou-composer-card, #ffffff);
-  --al-border: var(--isdou-sidebar-border, rgba(128, 132, 142, 0.24));
-  --al-divider: var(--isdou-sidebar-divider, rgba(128, 132, 142, 0.14));
-  --al-hover: var(--isdou-sidebar-hover, rgba(24, 24, 27, 0.05));
-  --al-chip: var(--isdou-chip-bg, rgba(128, 132, 142, 0.1));
-  --al-fg: var(--isdou-fg-primary, #16171a);
-  --al-fg-secondary: var(--isdou-fg-secondary, #494e56);
-  --al-fg-muted: var(--isdou-fg-muted, #656b75);
-  --al-accent: var(--isdou-accent, #5e6ad2);
-  --al-accent-hover: var(--isdou-accent-hover, #4e5ac0);
-  --al-accent-soft: var(--isdou-accent-soft, rgba(94, 106, 210, 0.12));
+  --al-shell: var(--isdou-shell-bg, #f1f2f6);
+  --al-glass: var(--isdou-glass-surface, rgba(255, 255, 255, 0.86));
+  --al-glass-blur: var(--isdou-glass-blur, blur(20px) saturate(165%));
+  --al-glass-highlight: var(--isdou-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.85));
+  --al-surface: rgba(244, 245, 249, 0.72);
+  --al-thumb-well: #f4f5f9;
+  --al-inspector-bg: #f6f7fb;
+  --al-card: var(--isdou-sidebar-card-active, #ffffff);
+  --al-input-bg: rgba(255, 255, 255, 0.88);
+  --al-seg-track: rgba(15, 23, 42, 0.048);
+  --al-border: var(--isdou-glass-border, rgba(15, 23, 42, 0.085));
+  --al-divider: var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+  --al-hover: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.045));
+  --al-chip: var(--isdou-chip-bg, rgba(15, 23, 42, 0.045));
+  --al-chip-hover: var(--isdou-chip-hover-bg, rgba(15, 23, 42, 0.08));
+  --al-fg: var(--isdou-fg-primary, #1b1d24);
+  --al-fg-secondary: var(--isdou-fg-secondary, #4b5162);
+  --al-fg-muted: var(--isdou-fg-muted, #6c7384);
+  --al-accent: var(--isdou-accent, #3b6ef6);
+  --al-accent-hover: var(--isdou-accent-hover, #2f5ee0);
+  --al-accent-soft: var(--isdou-accent-soft, rgba(59, 110, 246, 0.11));
+  --al-pill-bg: var(--isdou-pill-bg, rgba(59, 110, 246, 0.1));
+  --al-pill-fg: var(--isdou-pill-fg, #2a56d6);
+  --al-focus-ring: var(--isdou-composer-focus-ring, rgba(59, 110, 246, 0.15));
+  --al-shadow-sheet: var(--isdou-sheet-shadow, 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -12px rgba(15, 23, 42, 0.08));
+  --al-shadow-popover: var(--isdou-popover-shadow, 0 16px 48px -8px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06));
+  --al-shadow-seg: var(--isdou-sidebar-selected-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 3px 10px -4px rgba(15, 23, 42, 0.07));
   --al-danger: #dc2626;
+  --al-danger-soft: rgba(220, 38, 38, 0.09);
 
   position: fixed !important;
   inset: 0 !important;
@@ -97,28 +143,47 @@
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background: rgba(15, 16, 20, 0.44) !important;
-  backdrop-filter: blur(6px) !important;
-  -webkit-backdrop-filter: blur(6px) !important;
+  padding: 20px !important;
+  background: rgba(15, 23, 42, 0.24) !important;
+  backdrop-filter: blur(10px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
-  transition: opacity 150ms ease, visibility 150ms ease !important;
+  transition: opacity 160ms ease, visibility 160ms ease !important;
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
+  -webkit-font-smoothing: antialiased;
 }
 
 :is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) #isdou-assetlib-backdrop {
-  --al-bg: var(--isdou-canvas-bg, #16171a);
-  --al-surface: var(--isdou-sidebar-bg, #1c1d21);
-  --al-card: var(--isdou-composer-card, #1e1f24);
-  --al-border: var(--isdou-sidebar-border, rgba(255, 255, 255, 0.12));
-  --al-divider: var(--isdou-sidebar-divider, rgba(255, 255, 255, 0.08));
+  --al-bg: var(--isdou-canvas-bg, #16181f);
+  --al-shell: var(--isdou-shell-bg, #101115);
+  --al-glass: var(--isdou-glass-surface, rgba(24, 27, 36, 0.88));
+  --al-glass-blur: var(--isdou-glass-blur, blur(22px) saturate(150%));
+  --al-glass-highlight: var(--isdou-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.07));
+  --al-surface: rgba(18, 20, 27, 0.72);
+  --al-thumb-well: #1c1f29;
+  --al-inspector-bg: #1a1d26;
+  --al-card: var(--isdou-sidebar-card-active, #1e212b);
+  --al-input-bg: rgba(255, 255, 255, 0.055);
+  --al-seg-track: rgba(255, 255, 255, 0.055);
+  --al-border: var(--isdou-glass-border, rgba(255, 255, 255, 0.095));
+  --al-divider: var(--isdou-sidebar-divider, rgba(255, 255, 255, 0.065));
   --al-hover: var(--isdou-sidebar-hover, rgba(255, 255, 255, 0.06));
-  --al-chip: var(--isdou-chip-bg, rgba(255, 255, 255, 0.08));
-  --al-fg: var(--isdou-fg-primary, #f2f3f5);
-  --al-fg-secondary: var(--isdou-fg-secondary, #b8bec8);
-  --al-fg-muted: var(--isdou-fg-muted, #8e949f);
+  --al-chip: var(--isdou-chip-bg, rgba(255, 255, 255, 0.06));
+  --al-chip-hover: var(--isdou-chip-hover-bg, rgba(255, 255, 255, 0.1));
+  --al-fg: var(--isdou-fg-primary, #f1f3f8);
+  --al-fg-secondary: var(--isdou-fg-secondary, #bcc2d0);
+  --al-fg-muted: var(--isdou-fg-muted, #9299aa);
+  --al-accent: var(--isdou-accent, #6b94ff);
+  --al-accent-soft: var(--isdou-accent-soft, rgba(107, 148, 255, 0.18));
+  --al-pill-bg: var(--isdou-pill-bg, rgba(107, 148, 255, 0.18));
+  --al-pill-fg: var(--isdou-pill-fg, #a7c1ff);
+  --al-focus-ring: var(--isdou-composer-focus-ring, rgba(107, 148, 255, 0.24));
   --al-danger: #f87171;
+  --al-danger-soft: rgba(248, 113, 113, 0.14);
+
+  background: rgba(0, 0, 0, 0.56) !important;
 }
 
 #isdou-assetlib-backdrop[data-open="true"] {
@@ -133,18 +198,20 @@
 
 #isdou-assetlib-modal {
   position: relative !important;
-  width: min(1040px, 92vw) !important;
-  height: min(740px, 86vh) !important;
+  width: min(1060px, 92vw) !important;
+  height: min(760px, 86vh) !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
-  border-radius: 14px !important;
+  border-radius: var(--isdou-radius-xl, 20px) !important;
   border: 1px solid var(--al-border) !important;
-  background: var(--al-bg) !important;
+  background: var(--al-glass) !important;
+  backdrop-filter: var(--al-glass-blur) !important;
+  -webkit-backdrop-filter: var(--al-glass-blur) !important;
   color: var(--al-fg) !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.12) !important;
-  transform: translateY(8px) scale(0.985);
-  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  box-shadow: var(--al-shadow-popover), var(--al-glass-highlight) !important;
+  transform: translateY(10px) scale(0.982);
+  transition: transform 190ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 #isdou-assetlib-backdrop[data-open="true"] #isdou-assetlib-modal {
@@ -155,14 +222,17 @@
   box-sizing: border-box;
 }
 
+/* ----------------------------------------------------------------------------
+ * 3. 顶部毛玻璃工作台栏、胶囊搜索与有机圆角按钮
+ * ---------------------------------------------------------------------------- */
 #isdou-assetlib-modal .al-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 16px;
+  padding: 13px 20px;
   border-bottom: 1px solid var(--al-divider);
-  background: var(--al-surface);
+  background: transparent;
   flex-shrink: 0;
   flex-wrap: wrap;
 }
@@ -170,53 +240,60 @@
 #isdou-assetlib-modal .al-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 14px;
-  font-weight: 620;
-  letter-spacing: -0.015em;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  color: var(--al-fg);
 }
 
 #isdou-assetlib-modal .al-logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--al-accent-soft);
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--al-pill-bg);
   color: var(--al-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al-accent) 18%, transparent);
 }
 
 #isdou-assetlib-modal .al-shared-pill {
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--al-chip);
-  color: var(--al-fg-muted);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--al-pill-bg);
+  color: var(--al-pill-fg);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 540;
 }
 
 #isdou-assetlib-modal .al-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 #isdou-assetlib-modal .al-search {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 210px;
-  height: 30px;
-  padding: 0 9px;
-  border-radius: 7px;
+  gap: 7px;
+  width: 224px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
   border: 1px solid var(--al-border);
-  background: var(--al-bg);
+  background: var(--al-input-bg);
   color: var(--al-fg-muted);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease, width 160ms ease;
 }
 
 #isdou-assetlib-modal .al-search:focus-within {
-  border-color: var(--al-accent);
+  border-color: color-mix(in srgb, var(--al-accent) 55%, var(--al-border));
+  box-shadow: 0 0 0 3px var(--al-focus-ring);
+  background: var(--al-card);
 }
 
 #isdou-assetlib-modal .al-search input,
@@ -237,26 +314,38 @@
   appearance: none !important;
 }
 
+#isdou-assetlib-modal .al-search input::placeholder {
+  color: var(--isdou-fg-subtle, #8b92a3);
+}
+
 #isdou-assetlib-modal .al-btn {
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 7px;
+  height: 31px;
+  padding: 0 13px;
+  border-radius: 999px;
   border: 1px solid var(--al-border);
-  background: transparent;
+  background: var(--al-input-bg);
   color: var(--al-fg);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 510;
+  letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 110ms ease, border-color 110ms ease, opacity 110ms ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, color 120ms ease, opacity 120ms ease, transform 100ms ease;
 }
 
 #isdou-assetlib-modal .al-btn:hover:not(:disabled) {
-  background: var(--al-hover);
+  background: var(--al-card);
+  border-color: color-mix(in srgb, var(--al-fg) 16%, transparent);
+  box-shadow: var(--al-shadow-seg);
+}
+
+#isdou-assetlib-modal .al-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 #isdou-assetlib-modal .al-btn:disabled {
@@ -267,31 +356,65 @@
 #isdou-assetlib-modal .al-btn-primary {
   border-color: transparent;
   background: var(--al-accent);
-  color: #ffffff;
+  color: var(--primary-foreground, #ffffff);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--al-accent) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 #isdou-assetlib-modal .al-btn-primary:hover:not(:disabled) {
   background: var(--al-accent-hover);
+  border-color: transparent;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--al-accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 #isdou-assetlib-modal .al-btn-quiet {
   border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--al-fg-secondary);
+}
+
+#isdou-assetlib-modal .al-btn-quiet:hover:not(:disabled) {
+  background: var(--al-hover);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--al-fg);
 }
 
 #isdou-assetlib-modal .al-btn-danger {
   color: var(--al-danger);
+  border-color: color-mix(in srgb, var(--al-danger) 24%, transparent);
+  background: var(--al-danger-soft);
+  box-shadow: none;
+}
+
+#isdou-assetlib-modal .al-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--al-danger) 16%, transparent);
+  border-color: color-mix(in srgb, var(--al-danger) 36%, transparent);
+  color: var(--al-danger);
+  box-shadow: none;
+}
+
+#isdou-assetlib-modal .al-btn-quiet.al-btn-danger {
+  background: transparent;
+  border-color: transparent;
+}
+
+#isdou-assetlib-modal .al-btn-quiet.al-btn-danger:hover:not(:disabled) {
+  background: var(--al-danger-soft);
 }
 
 #isdou-assetlib-modal .al-btn-wide {
   width: 100%;
+  height: 34px;
+  border-radius: var(--isdou-radius-md, 12px);
 }
 
 #isdou-assetlib-modal .al-icon-btn {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border: 0;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--al-fg-muted);
   display: inline-flex;
@@ -299,6 +422,7 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 100ms ease;
 }
 
 #isdou-assetlib-modal .al-icon-btn:hover:not(:disabled) {
@@ -306,17 +430,83 @@
   color: var(--al-fg);
 }
 
+#isdou-assetlib-modal .al-icon-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
 #isdou-assetlib-modal .al-progress {
-  height: 2px;
+  height: 2.5px;
   background: var(--al-divider);
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 #isdou-assetlib-modal .al-progress > span {
   display: block;
   height: 100%;
+  border-radius: 999px;
   background: var(--al-accent);
-  transition: width 120ms ease;
+  transition: width 140ms ease;
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. 项目作用域切换条（药丸分段）& 分组标签轨道
+ * ---------------------------------------------------------------------------- */
+#isdou-assetlib-modal .al-scope-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--al-divider);
+  background: var(--al-surface);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+#isdou-assetlib-modal .al-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--al-divider);
+  background: var(--al-seg-track);
+}
+
+#isdou-assetlib-modal .al-seg-btn {
+  height: 25px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--al-fg-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 130ms ease, color 130ms ease, box-shadow 130ms ease;
+}
+
+#isdou-assetlib-modal .al-seg-btn:hover {
+  color: var(--al-fg);
+}
+
+#isdou-assetlib-modal .al-seg-btn.is-active {
+  background: var(--al-card);
+  color: var(--al-fg);
+  font-weight: 560;
+  box-shadow: var(--al-shadow-seg);
+}
+
+#isdou-assetlib-modal .al-seg-count {
+  font-size: 11px;
+  color: var(--al-fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 #isdou-assetlib-modal .al-rail {
@@ -324,8 +514,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 12px 18px 10px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--al-divider);
+  background: var(--al-bg);
   flex-shrink: 0;
 }
 
@@ -333,19 +524,21 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  border-radius: 7px;
+  border-radius: 999px;
   background: transparent;
+  transition: background-color 120ms ease;
 }
 
 #isdou-assetlib-modal .al-group-chip.is-active {
-  background: var(--al-accent-soft);
+  background: var(--al-pill-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al-accent) 20%, transparent);
 }
 
 #isdou-assetlib-modal .al-group-btn {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 999px;
   background: transparent;
   color: var(--al-fg-secondary);
   font-size: 12.5px;
@@ -354,28 +547,34 @@
   align-items: center;
   gap: 5px;
   cursor: pointer;
+  transition: background-color 110ms ease, color 110ms ease;
 }
 
 #isdou-assetlib-modal .al-group-btn:hover {
   background: var(--al-hover);
+  color: var(--al-fg);
 }
 
 #isdou-assetlib-modal .al-group-chip.is-active .al-group-btn {
-  color: var(--al-accent);
-  font-weight: 600;
+  color: var(--al-pill-fg);
+  font-weight: 580;
+}
+
+#isdou-assetlib-modal .al-group-chip.is-active .al-group-btn:hover {
+  background: transparent;
 }
 
 #isdou-assetlib-modal .al-group-chip:has(.al-group-del) .al-group-btn {
-  padding-right: 24px;
+  padding-right: 26px;
 }
 
 #isdou-assetlib-modal .al-group-del {
   position: absolute;
-  right: 2px;
+  right: 4px;
   width: 20px;
   height: 20px;
   opacity: 0;
-  border-radius: 5px;
+  border-radius: 999px;
 }
 
 #isdou-assetlib-modal .al-group-chip:hover .al-group-del,
@@ -400,25 +599,40 @@
 
 #isdou-assetlib-modal .al-input {
   width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--isdou-radius-sm, 9px);
   border: 1px solid var(--al-border);
   background: var(--al-bg);
   color: var(--al-fg);
   font-size: 12.5px;
   outline: none;
+  transition: border-color 130ms ease, box-shadow 130ms ease;
 }
 
 #isdou-assetlib-modal .al-input:focus {
-  border-color: var(--al-accent);
+  border-color: color-mix(in srgb, var(--al-accent) 60%, var(--al-border));
+  box-shadow: 0 0 0 3px var(--al-focus-ring);
 }
 
+/* ----------------------------------------------------------------------------
+ * 5. 纯净资产画布 & 浮起画廊卡片
+ * ---------------------------------------------------------------------------- */
 #isdou-assetlib-modal .al-main {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 18px 22px;
+  padding: 16px 20px 26px;
+  background: var(--al-bg);
+}
+
+#isdou-assetlib-modal .al-main::-webkit-scrollbar {
+  width: 6px;
+}
+
+#isdou-assetlib-modal .al-main::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--al-border);
 }
 
 #isdou-assetlib-modal .al-meta-bar {
@@ -433,7 +647,7 @@
 
 #isdou-assetlib-modal .al-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 20px 16px;
   align-items: start;
 }
@@ -457,67 +671,96 @@
 #isdou-assetlib-modal .al-card-thumb {
   aspect-ratio: 1;
   width: 100%;
-  border-radius: 10px;
+  padding: 8px;
+  border-radius: var(--isdou-radius-lg, 16px);
   border: 1px solid var(--al-divider);
-  background: var(--al-surface);
+  background: var(--al-thumb-well);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 130ms ease;
+  transition: border-color 160ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 150ms ease;
+}
+
+:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) #isdou-assetlib-modal .al-card-thumb {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+#isdou-assetlib-modal .al-card-thumb:has(.al-card-deliv) {
+  padding: 0;
 }
 
 #isdou-assetlib-modal .al-card:hover .al-card-thumb {
-  border-color: var(--al-border);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--al-accent) 28%, var(--al-border));
+  box-shadow: var(--al-shadow-sheet);
 }
 
 #isdou-assetlib-modal .al-card-thumb img {
   width: 100%;
   height: 100%;
+  border-radius: 9px;
   object-fit: contain;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#isdou-assetlib-modal .al-card:hover .al-card-thumb img {
+  transform: scale(1.025);
 }
 
 #isdou-assetlib-modal .al-skeleton {
-  width: 28px;
-  height: 22px;
-  border-radius: 5px;
+  width: 30px;
+  height: 24px;
+  border-radius: 8px;
   background: var(--al-chip);
 }
 
 #isdou-assetlib-modal .al-card-actions {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   display: flex;
   gap: 5px;
   opacity: 0;
-  transform: translateY(2px);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transform: translateY(3px) scale(0.96);
+  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
   pointer-events: none;
 }
 
 #isdou-assetlib-modal .al-card:hover .al-card-actions,
 #isdou-assetlib-modal .al-card:focus-within .al-card-actions {
   opacity: 1;
-  transform: none;
+  transform: translateY(0) scale(1);
   pointer-events: auto;
 }
 
 #isdou-assetlib-modal .al-card-act {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 999px;
   border: 1px solid var(--al-border);
-  background: var(--al-card);
+  background: var(--al-glass);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
   color: var(--al-fg);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12), var(--al-glass-highlight);
+}
+
+#isdou-assetlib-modal .al-card-act:hover:not(:disabled) {
+  background: var(--al-accent);
+  border-color: transparent;
+  color: #ffffff;
 }
 
 #isdou-assetlib-modal .al-card-name {
   display: block;
-  margin-top: 8px;
-  font-size: 12.5px;
-  font-weight: 560;
+  margin-top: 9px;
+  padding: 0 2px;
+  font-size: 12.75px;
+  font-weight: 540;
+  letter-spacing: -0.011em;
+  color: var(--al-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -528,7 +771,9 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 3px;
+  padding: 0 2px;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--al-fg-muted);
 }
 
@@ -536,25 +781,62 @@
   display: flex;
   gap: 4px;
   margin-top: 6px;
-  min-height: 18px;
+  padding: 0 2px;
+  min-height: 19px;
   overflow: hidden;
 }
 
 #isdou-assetlib-modal .al-tag {
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
   background: var(--al-chip);
   color: var(--al-fg-secondary);
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 10.75px;
+  line-height: 17px;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+#isdou-assetlib-modal .al-card-deliv {
+  width: 100%;
+  height: 100%;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-align: left;
+  position: relative;
+}
+
+#isdou-assetlib-modal .al-card-kind-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--al-pill-bg);
+  color: var(--al-pill-fg);
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  text-transform: uppercase;
+}
+
+#isdou-assetlib-modal .al-card-snippet {
+  width: 100%;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  line-height: 1.48;
+  color: var(--al-fg-secondary);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
 #isdou-assetlib-modal .al-empty {
-  min-height: 300px;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -562,23 +844,28 @@
   text-align: center;
   gap: 10px;
   border: 1px dashed var(--al-border);
-  border-radius: 12px;
-  background: var(--al-surface);
-  padding: 32px 20px;
+  border-radius: var(--isdou-radius-lg, 16px);
+  background: var(--al-thumb-well);
+  padding: 36px 24px;
 }
 
 #isdou-assetlib-modal .al-empty h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 580;
+  letter-spacing: -0.016em;
+  color: var(--al-fg);
 }
 
 #isdou-assetlib-modal .al-empty p {
-  margin: 0;
+  margin: 0 0 4px;
   font-size: 12.5px;
   color: var(--al-fg-muted);
 }
 
+/* ----------------------------------------------------------------------------
+ * 6. 详情视图 & 浮起属性检查器
+ * ---------------------------------------------------------------------------- */
 #isdou-assetlib-modal .al-detail-head {
   display: flex;
   align-items: center;
@@ -593,8 +880,9 @@
 
 #isdou-assetlib-modal .al-detail-title h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.016em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -608,8 +896,8 @@
 
 #isdou-assetlib-modal .al-detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 288px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  gap: 20px;
   align-items: start;
 }
 
@@ -621,424 +909,40 @@
 
 #isdou-assetlib-modal .al-detail-preview {
   width: 100%;
-  height: min(490px, 56vh);
+  height: min(496px, 56vh);
   min-height: 260px;
-  padding: 0;
-  border-radius: 10px;
+  padding: 16px;
+  border-radius: var(--isdou-radius-lg, 16px);
   border: 1px solid var(--al-divider);
-  background: var(--al-surface);
+  background: var(--al-thumb-well);
+  box-shadow: var(--al-shadow-sheet);
   overflow: hidden;
   cursor: zoom-in;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: border-color 140ms ease;
+}
+
+#isdou-assetlib-modal .al-detail-preview:hover {
+  border-color: color-mix(in srgb, var(--al-accent) 30%, var(--al-border));
 }
 
 #isdou-assetlib-modal .al-detail-preview img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-}
-
-#isdou-assetlib-modal .al-detail-side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-#isdou-assetlib-modal .al-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-#isdou-assetlib-modal .al-field > span {
-  font-size: 12px;
-  color: var(--al-fg-secondary);
-}
-
-#isdou-assetlib-modal .al-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-#isdou-assetlib-modal .al-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-#isdou-assetlib-modal .al-check input {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--al-accent);
-}
-
-#isdou-assetlib-modal .al-dl {
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--al-divider);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-#isdou-assetlib-modal .al-dl > div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-}
-
-#isdou-assetlib-modal .al-dl dt {
-  color: var(--al-fg-muted);
-}
-
-#isdou-assetlib-modal .al-dl dd {
-  margin: 0;
-}
-
-#isdou-assetlib-modal .al-confirm {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--al-surface);
-  border: 1px solid var(--al-divider);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 12.5px;
-}
-
-#isdou-assetlib-modal .al-drop-overlay {
-  position: absolute;
-  inset: 14px;
-  z-index: 30;
-  border-radius: 12px;
-  border: 1.5px dashed var(--al-accent);
-  background: var(--al-bg);
-  opacity: 0.96;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  pointer-events: none;
-}
-
-#isdou-assetlib-lightbox {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 2147483230 !important;
-  display: none;
-  flex-direction: column;
-  background: rgba(10, 11, 14, 0.86);
-  backdrop-filter: blur(8px);
-  color: #f4f5f7;
-}
-
-#isdou-assetlib-lightbox[data-open="true"] {
-  display: flex;
-}
-
-#isdou-assetlib-lightbox .al-lb-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 18px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-#isdou-assetlib-lightbox .al-lb-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 24px 24px;
-}
-
-#isdou-assetlib-lightbox .al-lb-body img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  border-radius: 8px;
-}
-
-/* Composer @@ / @图 候选菜单与 @关键词 视觉建议条 */
-#isdou-assetlib-mention,
-#isdou-assetlib-strip {
-  --alm-bg: var(--isdou-composer-card, #ffffff);
-  --alm-border: var(--isdou-composer-border, #e2e5ea);
-  --alm-hover: var(--isdou-sidebar-hover, rgba(24, 24, 27, 0.06));
-  --alm-accent: var(--isdou-accent, #5e6ad2);
-  --alm-accent-soft: var(--isdou-accent-soft, rgba(94, 106, 210, 0.12));
-  --alm-fg: var(--isdou-fg-primary, #16171a);
-  --alm-muted: var(--isdou-fg-muted, #656b75);
-
-  position: fixed !important;
-  z-index: 2147483150 !important;
-  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
-  color: var(--alm-fg) !important;
-}
-
-:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) #isdou-assetlib-mention,
-:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) #isdou-assetlib-strip {
-  --alm-bg: var(--isdou-composer-card, #1c1d22);
-  --alm-border: var(--isdou-composer-border, rgba(255, 255, 255, 0.12));
-  --alm-hover: var(--isdou-sidebar-hover, rgba(255, 255, 255, 0.08));
-  --alm-fg: var(--isdou-fg-primary, #f2f3f5);
-  --alm-muted: var(--isdou-fg-muted, #9ba1ab);
-}
-
-#isdou-assetlib-mention {
-  width: min(380px, calc(100vw - 24px));
-  max-height: 292px;
-  overflow-y: auto;
-  padding: 6px;
   border-radius: 10px;
-  border: 1px solid var(--alm-border);
-  background: var(--alm-bg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-}
-
-#isdou-assetlib-mention[data-open="true"] {
-  display: flex;
-}
-
-#isdou-assetlib-mention .alm-hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px 6px;
-  font-size: 11px;
-  color: var(--alm-muted);
-}
-
-#isdou-assetlib-mention .alm-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 7px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-#isdou-assetlib-mention .alm-item:hover,
-#isdou-assetlib-mention .alm-item.is-active {
-  background: var(--alm-accent-soft);
-}
-
-#isdou-assetlib-mention .alm-item-thumb {
-  width: 34px;
-  height: 34px;
-  border-radius: 6px;
-  border: 1px solid var(--alm-border);
-  overflow: hidden;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--alm-hover);
-}
-
-#isdou-assetlib-mention .alm-item-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-#isdou-assetlib-mention .alm-item-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-#isdou-assetlib-mention .alm-item-name {
-  font-size: 12.5px;
-  font-weight: 560;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#isdou-assetlib-mention .alm-item-sub {
-  font-size: 11px;
-  color: var(--alm-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#isdou-assetlib-strip {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  max-width: min(620px, calc(100vw - 24px));
-  overflow-x: auto;
-  border-radius: 9px;
-  border: 1px solid var(--alm-border);
-  background: var(--alm-bg);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-#isdou-assetlib-strip[data-open="true"] {
-  display: flex;
-}
-
-#isdou-assetlib-strip .als-label {
-  font-size: 11px;
-  color: var(--alm-muted);
-  white-space: nowrap;
-  padding-right: 2px;
-}
-
-#isdou-assetlib-strip .als-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 2px 8px 2px 3px;
-  border-radius: 6px;
-  border: 1px solid var(--alm-border);
-  background: transparent;
-  color: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-#isdou-assetlib-strip .als-chip:hover {
-  background: var(--alm-accent-soft);
-  border-color: var(--alm-accent);
-}
-
-#isdou-assetlib-strip .als-chip img {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  object-fit: cover;
-}
-
-#isdou-assetlib-strip .als-chip kbd {
-  font-size: 10px;
-  color: var(--alm-muted);
-  font-family: var(--font-mono, ui-monospace, monospace);
-}
-
-/* 项目作用域切换条、多类型产物卡片与代码/原型预览 */
-#isdou-assetlib-modal .al-scope-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--al-divider);
-  background: var(--al-bg);
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-#isdou-assetlib-modal .al-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 7px;
-  border: 1px solid var(--al-divider);
-  background: var(--al-surface);
-}
-
-#isdou-assetlib-modal .al-seg-btn {
-  height: 24px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--al-fg-muted);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  transition: background-color 110ms ease, color 110ms ease;
-}
-
-#isdou-assetlib-modal .al-seg-btn:hover {
-  color: var(--al-fg);
-}
-
-#isdou-assetlib-modal .al-seg-btn.is-active {
-  background: var(--al-bg);
-  color: var(--al-fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-#isdou-assetlib-modal .al-seg-count {
-  font-size: 11px;
-  color: var(--al-fg-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-#isdou-assetlib-modal .al-card-deliv {
-  width: 100%;
-  height: 100%;
-  padding: 10px 11px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  text-align: left;
-  position: relative;
-}
-
-#isdou-assetlib-modal .al-card-kind-pill {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--al-accent-soft);
-  color: var(--al-accent);
-  font-size: 10px;
-  font-weight: 600;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  text-transform: uppercase;
-}
-
-#isdou-assetlib-modal .al-card-snippet {
-  width: 100%;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10.5px;
-  line-height: 1.45;
-  color: var(--al-fg-secondary);
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 5;
-  -webkit-box-orient: vertical;
-  word-break: break-word;
+  object-fit: contain;
 }
 
 #isdou-assetlib-modal .al-detail-codebox {
   width: 100%;
-  height: min(490px, 56vh);
+  height: min(496px, 56vh);
   min-height: 260px;
-  border-radius: 10px;
-  border: 1px solid var(--al-divider);
-  background: var(--al-surface);
+  border-radius: var(--isdou-radius-lg, 16px);
+  border: 1px solid var(--isdou-code-border, var(--al-divider));
+  background: var(--isdou-code-bg, var(--al-thumb-well));
+  box-shadow: var(--al-shadow-sheet);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1048,7 +952,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 9px 14px;
+  background: var(--isdou-code-header-bg, var(--al-surface));
   border-bottom: 1px solid var(--al-divider);
   font-size: 12px;
   color: var(--al-fg-muted);
@@ -1056,13 +961,13 @@
 
 #isdou-assetlib-modal .al-detail-codebox pre {
   margin: 0;
-  padding: 14px;
+  padding: 16px;
   flex: 1;
   min-height: 0;
   overflow: auto;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.56;
   color: var(--al-fg);
   white-space: pre-wrap;
   word-break: break-word;
@@ -1091,7 +996,350 @@
   max-height: 100%;
 }
 
-/* 对话流非侵入式悬停收藏按钮 */
+#isdou-assetlib-modal .al-detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--isdou-radius-lg, 16px);
+  border: 1px solid var(--al-divider);
+  background: var(--al-inspector-bg);
+}
+
+#isdou-assetlib-modal .al-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+#isdou-assetlib-modal .al-field > span {
+  font-size: 11.75px;
+  font-weight: 520;
+  color: var(--al-fg-secondary);
+}
+
+#isdou-assetlib-modal .al-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#isdou-assetlib-modal .al-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+#isdou-assetlib-modal .al-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--al-accent);
+}
+
+#isdou-assetlib-modal .al-dl {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--al-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#isdou-assetlib-modal .al-dl > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+#isdou-assetlib-modal .al-dl dt {
+  color: var(--al-fg-muted);
+}
+
+#isdou-assetlib-modal .al-dl dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--al-fg-secondary);
+}
+
+#isdou-assetlib-modal .al-confirm {
+  padding: 12px 13px;
+  border-radius: var(--isdou-radius-md, 12px);
+  background: var(--al-bg);
+  border: 1px solid color-mix(in srgb, var(--al-danger) 24%, var(--al-divider));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+#isdou-assetlib-modal .al-drop-overlay {
+  position: absolute;
+  inset: 14px;
+  z-index: 30;
+  border-radius: var(--isdou-radius-lg, 16px);
+  border: 1.5px dashed var(--al-accent);
+  background: var(--al-glass);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 0 0 4px var(--al-focus-ring);
+  color: var(--al-fg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. 全屏毛玻璃灯箱（Lightbox）
+ * ---------------------------------------------------------------------------- */
+#isdou-assetlib-lightbox {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483230 !important;
+  display: none;
+  flex-direction: column;
+  background: rgba(10, 12, 18, 0.82);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  color: #f4f5f8;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+}
+
+#isdou-assetlib-lightbox[data-open="true"] {
+  display: flex;
+}
+
+#isdou-assetlib-lightbox .al-lb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  font-size: 13px;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+}
+
+#isdou-assetlib-lightbox .al-lb-head > span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#isdou-assetlib-lightbox .al-lb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 28px 28px;
+}
+
+#isdou-assetlib-lightbox .al-lb-body img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. Composer @@ / @图 毛玻璃候选浮层 & @关键词 胶囊建议条
+ * ---------------------------------------------------------------------------- */
+#isdou-assetlib-mention,
+#isdou-assetlib-strip {
+  --alm-bg: var(--isdou-glass-surface, rgba(255, 255, 255, 0.86));
+  --alm-blur: var(--isdou-glass-blur, blur(20px) saturate(165%));
+  --alm-highlight: var(--isdou-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.85));
+  --alm-border: var(--isdou-glass-border, rgba(15, 23, 42, 0.085));
+  --alm-shadow: var(--isdou-popover-shadow, 0 12px 36px -6px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05));
+  --alm-hover: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.048));
+  --alm-accent: var(--isdou-accent, #3b6ef6);
+  --alm-accent-soft: var(--isdou-pill-bg, rgba(59, 110, 246, 0.11));
+  --alm-fg: var(--isdou-fg-primary, #1b1d24);
+  --alm-muted: var(--isdou-fg-muted, #6c7384);
+
+  position: fixed !important;
+  z-index: 2147483150 !important;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
+  color: var(--alm-fg) !important;
+  backdrop-filter: var(--alm-blur) !important;
+  -webkit-backdrop-filter: var(--alm-blur) !important;
+}
+
+:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) #isdou-assetlib-mention,
+:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) #isdou-assetlib-strip {
+  --alm-bg: var(--isdou-glass-surface, rgba(26, 29, 38, 0.86));
+  --alm-blur: var(--isdou-glass-blur, blur(22px) saturate(150%));
+  --alm-highlight: var(--isdou-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.07));
+  --alm-border: var(--isdou-glass-border, rgba(255, 255, 255, 0.095));
+  --alm-hover: var(--isdou-sidebar-hover, rgba(255, 255, 255, 0.065));
+  --alm-fg: var(--isdou-fg-primary, #f1f3f8);
+  --alm-muted: var(--isdou-fg-muted, #9299aa);
+}
+
+#isdou-assetlib-mention {
+  width: min(392px, calc(100vw - 24px));
+  max-height: 304px;
+  overflow-y: auto;
+  padding: 7px;
+  border-radius: var(--isdou-radius-lg, 16px);
+  border: 1px solid var(--alm-border);
+  background: var(--alm-bg);
+  box-shadow: var(--alm-shadow), var(--alm-highlight);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#isdou-assetlib-mention[data-open="true"] {
+  display: flex;
+}
+
+#isdou-assetlib-mention .alm-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--alm-muted);
+}
+
+#isdou-assetlib-mention .alm-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+}
+
+#isdou-assetlib-mention .alm-item:hover,
+#isdou-assetlib-mention .alm-item.is-active {
+  background: var(--alm-accent-soft);
+}
+
+#isdou-assetlib-mention .alm-item-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--alm-border);
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--alm-hover);
+}
+
+#isdou-assetlib-mention .alm-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#isdou-assetlib-mention .alm-item-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+#isdou-assetlib-mention .alm-item-name {
+  font-size: 12.75px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#isdou-assetlib-mention .alm-item-sub {
+  font-size: 11px;
+  color: var(--alm-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#isdou-assetlib-strip {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 12px;
+  max-width: min(640px, calc(100vw - 24px));
+  overflow-x: auto;
+  border-radius: 999px;
+  border: 1px solid var(--alm-border);
+  background: var(--alm-bg);
+  box-shadow: var(--alm-shadow), var(--alm-highlight);
+}
+
+#isdou-assetlib-strip[data-open="true"] {
+  display: flex;
+}
+
+#isdou-assetlib-strip .als-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--alm-muted);
+  white-space: nowrap;
+  padding-right: 2px;
+}
+
+#isdou-assetlib-strip .als-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 2px 9px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--alm-border);
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.04));
+  color: inherit;
+  font-size: 12px;
+  font-weight: 480;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+#isdou-assetlib-strip .als-chip:hover {
+  background: var(--alm-accent-soft);
+  border-color: color-mix(in srgb, var(--alm-accent) 45%, transparent);
+}
+
+#isdou-assetlib-strip .als-chip img {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+#isdou-assetlib-strip .als-chip kbd {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--alm-hover);
+  color: var(--alm-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/* ----------------------------------------------------------------------------
+ * 9. 对话流非侵入式毛玻璃收藏胶囊 & 单条回答收藏钮
+ * ---------------------------------------------------------------------------- */
 #isdou-assetlib-img-hover-btn,
 #isdou-assetlib-pre-hover-btn {
   position: fixed !important;
@@ -1099,16 +1347,18 @@
   display: none;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(20, 22, 27, 0.84);
-  backdrop-filter: blur(8px);
-  color: #f4f5f7;
-  font: 500 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(20, 23, 31, 0.8);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  color: #f4f6fb;
+  font: 520 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease;
 }
 
 #isdou-assetlib-img-hover-btn[data-visible="true"],
@@ -1118,8 +1368,13 @@
 
 #isdou-assetlib-img-hover-btn:hover,
 #isdou-assetlib-pre-hover-btn:hover {
-  background: #5e6ad2;
-  border-color: #5e6ad2;
+  background: var(--isdou-accent, #3b6ef6);
+  border-color: transparent;
+}
+
+#isdou-assetlib-img-hover-btn:active,
+#isdou-assetlib-pre-hover-btn:active {
+  transform: scale(0.96);
 }
 
 .isdou-save-turn-btn {
@@ -1130,41 +1385,262 @@
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   opacity: 0.72;
   cursor: pointer;
-  transition: background-color 100ms ease, opacity 100ms ease, color 100ms ease;
+  transition: background-color 110ms ease, opacity 110ms ease, color 110ms ease, transform 100ms ease;
 }
 
 .isdou-save-turn-btn:hover {
   opacity: 1;
-  background: var(--isdou-sidebar-hover, rgba(128, 132, 142, 0.12));
-  color: var(--isdou-accent, #5e6ad2);
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.06));
+  color: var(--isdou-accent, #3b6ef6);
 }
 
+.isdou-save-turn-btn:active {
+  transform: scale(0.93);
+}
 
-/* Project UI review */
-#isdou-assetlib-modal:has(.rv-root){display:flex;flex-direction:column}
-.rv-root{display:flex;flex-direction:column;min-height:0;height:100%;width:100%;font:13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--isdou-fg-primary);background:var(--isdou-canvas-bg)}
-.rv-head,.rv-foot,.rv-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.rv-head,.rv-foot{padding:12px 16px;border-block-end:1px solid var(--isdou-sidebar-border)}
-.rv-foot{border-block-start:1px solid var(--isdou-sidebar-border);justify-content:flex-end}
-.rv-spacer{flex:1}.rv-body{display:grid;grid-template-columns:minmax(120px,19%) minmax(0,1fr);flex:1;overflow:hidden}
-.rv-body nav,.rv-body main,.rv-list{padding:14px;overflow:auto}.rv-body nav{background:var(--isdou-sidebar-bg);border-inline-end:1px solid var(--isdou-sidebar-border)}
-.rv-body nav button,.rv-list button{display:block;margin:5px 0;text-align:start;max-width:100%}
-.rv-root h2,.rv-root h3{margin:8px 0;font-size:16px}.rv-tools h2{margin-inline-end:auto}
-.rv-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
-.rv-compare figure{margin:0;min-width:0}.rv-compare figcaption{font-size:12px;margin:0 0 6px}
-.rv-image{position:relative}.rv-image img{display:block;width:100%;height:auto}
-.rv-pin{position:absolute;transform:translate(-50%,-50%);border:2px solid white;background:#704494;color:white;border-radius:100%;width:24px;height:24px}
-.rv-root .rv-on{outline:1px solid var(--isdou-accent,#7963ae);font-weight:650}
-.rv-issue{margin:12px 0;border-top:1px solid var(--isdou-sidebar-border);padding-top:8px}.rv-root textarea{display:block;box-sizing:border-box;width:100%;margin:4px 0 8px;padding:6px;background:var(--isdou-sidebar-bg);color:inherit;border:1px solid var(--isdou-sidebar-border)}
-.rv-issue .rv-tools{margin:8px 0}.rv-root [data-review-message]{margin:0 15px}.rv-root [data-review-message]:empty{display:none}
-@media(max-width:700px){.rv-body{display:flex;flex-direction:column}.rv-body nav{display:flex;align-items:center;overflow-x:auto;flex:none;padding:6px}.rv-body nav h3{display:none}.rv-body nav button{white-space:nowrap}.rv-compare{grid-template-columns:1fr}}
-.rv-compare figcaption{display:flex;align-items:center;justify-content:space-between}
-.rv-zoom{max-width:95vw;max-height:92vh;padding:12px;border:1px solid var(--isdou-sidebar-border);border-radius:8px;background:var(--isdou-canvas-bg);color:inherit}
-.rv-zoom img{display:block;max-width:88vw;max-height:79vh;object-fit:contain;margin-top:6px}
-.rv-zoom::backdrop{background:#222a}
-.rv-issue input[data-evidence-note]{display:block;width:100%;box-sizing:border-box;color:inherit;background:var(--isdou-sidebar-bg);border:1px solid var(--isdou-sidebar-border);border-radius:4px;padding:6px}
+/* ----------------------------------------------------------------------------
+ * 10. 项目界面审阅（UI Review Panel — 对齐 Arc / Dia 视觉语言）
+ * ---------------------------------------------------------------------------- */
+#isdou-assetlib-modal:has(.rv-root) {
+  display: flex;
+  flex-direction: column;
+}
+
+.rv-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  font: 13px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+  color: var(--isdou-fg-primary);
+  background: transparent;
+}
+
+.rv-head,
+.rv-foot,
+.rv-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rv-head,
+.rv-foot {
+  padding: 13px 20px;
+  border-block-end: 1px solid var(--al-divider, var(--isdou-sidebar-border));
+  background: transparent;
+}
+
+.rv-foot {
+  border-block-end: 0;
+  border-block-start: 1px solid var(--al-divider, var(--isdou-sidebar-border));
+  justify-content: flex-end;
+}
+
+.rv-spacer {
+  flex: 1;
+}
+
+.rv-body {
+  display: grid;
+  grid-template-columns: minmax(150px, 21%) minmax(0, 1fr);
+  flex: 1;
+  overflow: hidden;
+  background: var(--al-bg, var(--isdou-canvas-bg));
+}
+
+.rv-body nav,
+.rv-body main,
+.rv-list {
+  padding: 16px 18px;
+  overflow: auto;
+}
+
+.rv-body nav {
+  background: var(--al-surface, var(--isdou-sidebar-bg));
+  border-inline-end: 1px solid var(--al-divider, var(--isdou-sidebar-border));
+}
+
+.rv-list {
+  flex: 1;
+  background: var(--al-bg, var(--isdou-canvas-bg));
+}
+
+.rv-body nav button,
+.rv-list button {
+  display: block;
+  margin: 6px 0;
+  text-align: start;
+  max-width: 100%;
+}
+
+.rv-root h2,
+.rv-root h3 {
+  margin: 8px 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+}
+
+.rv-tools h2 {
+  margin-inline-end: auto;
+}
+
+.rv-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.rv-compare figure {
+  margin: 0;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--isdou-radius-md, 12px);
+  border: 1px solid var(--al-divider, var(--isdou-sidebar-border));
+  background: var(--al-thumb-well, var(--isdou-sidebar-bg));
+}
+
+.rv-compare figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--al-fg-secondary, var(--isdou-fg-secondary));
+  margin: 0 0 8px;
+}
+
+.rv-image {
+  position: relative;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.rv-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rv-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ffffff;
+  background: var(--isdou-accent, #3b6ef6);
+  color: #ffffff;
+  border-radius: 999px;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+}
+
+.rv-root .rv-on {
+  border-color: color-mix(in srgb, var(--isdou-accent, #3b6ef6) 45%, transparent) !important;
+  background: var(--al-pill-bg, rgba(59, 110, 246, 0.1)) !important;
+  color: var(--al-pill-fg, var(--isdou-accent, #3b6ef6)) !important;
+  font-weight: 580;
+}
+
+.rv-issue {
+  margin: 14px 0;
+  border-top: 1px solid var(--al-divider, var(--isdou-sidebar-border));
+  padding-top: 12px;
+}
+
+.rv-root textarea,
+.rv-issue input[data-evidence-note] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0 10px;
+  padding: 8px 11px;
+  background: var(--al-input-bg, var(--isdou-sidebar-bg));
+  color: inherit;
+  border: 1px solid var(--al-border, var(--isdou-sidebar-border));
+  border-radius: var(--isdou-radius-sm, 9px);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.rv-root textarea:focus,
+.rv-issue input[data-evidence-note]:focus {
+  border-color: color-mix(in srgb, var(--isdou-accent, #3b6ef6) 60%, var(--al-border));
+  box-shadow: 0 0 0 3px var(--al-focus-ring, rgba(59, 110, 246, 0.15));
+}
+
+.rv-issue .rv-tools {
+  margin: 8px 0;
+}
+
+.rv-root [data-review-message] {
+  margin: 0 20px;
+  font-size: 12px;
+  color: var(--al-fg-muted);
+}
+
+.rv-root [data-review-message]:empty {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .rv-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .rv-body nav {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    flex: none;
+    padding: 8px 12px;
+  }
+  .rv-body nav h3 {
+    display: none;
+  }
+  .rv-body nav button {
+    white-space: nowrap;
+  }
+  .rv-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rv-zoom {
+  max-width: 95vw;
+  max-height: 92vh;
+  padding: 16px;
+  border: 1px solid var(--al-border, var(--isdou-glass-border));
+  border-radius: var(--isdou-radius-lg, 16px);
+  background: var(--al-glass, var(--isdou-glass-surface));
+  backdrop-filter: var(--al-glass-blur, blur(20px));
+  -webkit-backdrop-filter: var(--al-glass-blur, blur(20px));
+  box-shadow: var(--al-shadow-popover);
+  color: inherit;
+}
+
+.rv-zoom img {
+  display: block;
+  max-width: 88vw;
+  max-height: 79vh;
+  border-radius: 10px;
+  object-fit: contain;
+  margin-top: 10px;
+}
+
+.rv-zoom::backdrop {
+  background: rgba(10, 12, 18, 0.65);
+  backdrop-filter: blur(10px);
+}
