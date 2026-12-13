@@ -333,3 +333,77 @@ test('the same content can be bookmarked, edited and removed independently in mu
   await store.removeAsset(b.id);
   assert.equal(fs.readdirSync(path.join(dir, 'originals')).length, 0);
 });
+
+test('asset library supports batch remove, trash listing, restore, single purge and empty trash', async (t) => {
+  const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-al-trash-'));
+  t.after(() => fs.rmSync(userDir, { recursive: true, force: true }));
+
+  const engine = createAssetLibraryEngine({ userDir });
+
+  const img1 = await engine.handleRequest({
+    action: 'import',
+    name: 'one.png',
+    mimeType: 'image/png',
+    base64: makeSamplePng('one').toString('base64'),
+    tags: ['a']
+  });
+  const img2 = await engine.handleRequest({
+    action: 'import',
+    name: 'two.png',
+    mimeType: 'image/png',
+    base64: makeSamplePng('two').toString('base64'),
+    tags: ['b']
+  });
+  const deliv1 = await engine.handleRequest({
+    action: 'importDeliverable',
+    name: 'card.svg',
+    kind: 'svg',
+    content: '<svg viewBox="0 0 12 12"><rect width="12" height="12"/></svg>'
+  });
+  assert.ok(img1.ok && img2.ok && deliv1.ok);
+
+  // Batch remove all 3 items into trash
+  const batchRes = await engine.handleRequest({
+    action: 'removeBatch',
+    ids: [img1.asset.id, img2.asset.id, deliv1.asset.id]
+  });
+  assert.equal(batchRes.ok, true);
+  assert.equal(batchRes.removedCount, 3);
+  assert.equal(batchRes.failed.length, 0);
+
+  const listAfter = await engine.handleRequest({ action: 'list' });
+  assert.equal(listAfter.total, 0);
+  assert.equal(listAfter.counts.totalTrash, 3);
+
+  // List trash
+  const trashList = await engine.handleRequest({ action: 'trash.list' });
+  assert.equal(trashList.ok, true);
+  assert.equal(trashList.count, 3);
+  assert.ok(trashList.totalBytes > 0);
+
+  // Restore one image and one deliverable
+  const restoredImg = await engine.handleRequest({ action: 'trash.restore', id: img1.asset.id });
+  assert.equal(restoredImg.ok, true);
+  assert.equal(restoredImg.restored, true);
+  const restoredDeliv = await engine.handleRequest({ action: 'trash.restore', id: deliv1.asset.id });
+  assert.equal(restoredDeliv.ok, true);
+  assert.equal(restoredDeliv.restored, true);
+
+  const listRestored = await engine.handleRequest({ action: 'list' });
+  assert.equal(listRestored.total, 2);
+  assert.equal(listRestored.counts.totalTrash, 1);
+
+  // Purge remaining item or move back & empty trash
+  await engine.handleRequest({ action: 'remove', id: deliv1.asset.id });
+  const purgeOne = await engine.handleRequest({ action: 'trash.purge', id: img2.asset.id });
+  assert.equal(purgeOne.ok, true);
+  assert.equal(purgeOne.removed, true);
+  assert.equal((await engine.handleRequest({ action: 'trash.list' })).count, 1);
+
+  const emptyRes = await engine.handleRequest({ action: 'trash.empty' });
+  assert.equal(emptyRes.ok, true);
+  assert.equal(emptyRes.removedCount, 1);
+  assert.ok(emptyRes.freedBytes > 0);
+  assert.equal((await engine.handleRequest({ action: 'trash.list' })).count, 0);
+  assert.equal((await engine.handleRequest({ action: 'list' })).counts.totalTrash, 0);
+});

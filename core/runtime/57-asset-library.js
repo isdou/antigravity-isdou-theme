@@ -105,7 +105,9 @@
         back: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',
         refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
         bookmark: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>',
-        trash: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+        trash: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+        check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+        restore: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
       };
 
       let disposed = false;
@@ -134,6 +136,14 @@
       let deleteConfirm = false;
       let cardDeleteConfirmId = null;
       let cardDeleteConfirmTimer = 0;
+      let batchMode = false;
+      let batchSelectedIds = new Set();
+      let batchDeleteConfirm = false;
+      let trashViewOpen = false;
+      let trashLoading = false;
+      let trashItems = [];
+      let trashTotalBytes = 0;
+      let emptyTrashConfirm = false;
       let progress = null;
       let dragDepth = 0;
       let dragging = false;
@@ -865,8 +875,34 @@
           }
           if (collectionId && !collections.some((c) => c.id === collectionId)) collectionId = '';
           if (selectedId && !assets.some((a) => a.id === selectedId)) selectedId = null;
+          if (batchSelectedIds.size > 0) {
+            const liveIds = new Set(assets.map((a) => a.id));
+            for (const sid of Array.from(batchSelectedIds)) {
+              if (!liveIds.has(sid)) batchSelectedIds.delete(sid);
+            }
+          }
         } else if (res?.error) {
           showToast(res.error, 'error');
+        }
+        renderModal();
+      }
+
+      async function refreshTrash() {
+        if (disposed) return;
+        trashLoading = true;
+        renderModal();
+        const res = await callAsset({ action: 'trash.list' });
+        if (disposed) return;
+        trashLoading = false;
+        if (res?.ok) {
+          trashItems = Array.isArray(res.items) ? res.items : [];
+          trashTotalBytes = Number(res.totalBytes) || 0;
+          counts = Object.assign({}, counts, { totalTrash: trashItems.length });
+        } else if (res?.error) {
+          const msg = /未知的资产库操作/.test(res.error)
+            ? '回收站接口需要重启 Antigravity 或主题守护进程后生效'
+            : res.error;
+          showToast(msg, 'error');
         }
         renderModal();
       }
@@ -1222,7 +1258,55 @@
           : '';
 
         let mainHtml = '';
-        if (selected) {
+        if (trashViewOpen) {
+          const trashHeadHtml =
+            `<div class="al-detail-head">` +
+            `<button type="button" class="al-btn al-btn-quiet" data-al-trash-back="1">${ICONS.back}<span>返回资产库</span></button>` +
+            `<div class="al-detail-title"><h2>回收站</h2><p>${trashItems.length} 项已移除资产 · 占用 ${formatAssetBytes(trashTotalBytes)}</p></div>` +
+            `<button type="button" class="al-btn al-btn-danger" data-al-trash-empty="1" ${!trashItems.length || busy ? 'disabled' : ''}>${ICONS.trash}<span>清空回收站</span></button>` +
+            `</div>` +
+            (emptyTrashConfirm && trashItems.length
+              ? `<div class="al-confirm al-detail-confirm-bar"><span>清空后将永久删除回收站中的全部 ${trashItems.length} 项文件（共 ${formatAssetBytes(trashTotalBytes)}），此操作不可恢复</span><div style="display:flex;gap:8px;flex-shrink:0;"><button type="button" class="al-btn al-btn-danger" data-al-trash-empty-confirm="1" ${busy ? 'disabled' : ''}>确认永久清空</button><button type="button" class="al-btn al-btn-quiet" data-al-trash-empty-cancel="1">取消</button></div></div>`
+              : '');
+
+          const trashListHtml = trashLoading && !trashItems.length
+            ? `<div class="al-empty"><span>正在读取回收站…</span></div>`
+            : trashItems.length
+            ? `<div class="al-trash-list">` +
+              trashItems
+                .map((item) => {
+                  const isImg = item.kind === 'image';
+                  const kindLabel = isImg
+                    ? (item.mimeType.split('/')[1] || 'img').replace('jpeg', 'jpg').toUpperCase()
+                    : (item.language || item.kind || 'code').toUpperCase();
+                  const dimStr = isImg && item.width && item.height ? `${item.width}×${item.height} · ` : '';
+                  const delTime = item.deletedAt ? new Date(item.deletedAt).toLocaleString() : '';
+                  const sub = [
+                    `${dimStr}${formatAssetBytes(item.size)}`,
+                    item.projectName ? `项目：${item.projectName}` : '跨项目共用',
+                    delTime ? `删除于 ${delTime}` : ''
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return (
+                    `<div class="al-trash-row">` +
+                    `<span class="al-card-kind-pill">${esc(kindLabel)}</span>` +
+                    `<div class="al-trash-meta"><div class="al-trash-name" title="${esc(item.name)}">${esc(item.name)}</div><div class="al-trash-sub">${esc(sub)}</div></div>` +
+                    `<div class="al-trash-actions">` +
+                    `<button type="button" class="al-btn" data-al-trash-restore="${esc(item.id)}" ${busy ? 'disabled' : ''}>${ICONS.restore}<span>还原</span></button>` +
+                    `<button type="button" class="al-btn al-btn-quiet al-btn-danger" data-al-trash-purge="${esc(item.id)}" ${busy ? 'disabled' : ''}>${ICONS.trash}<span>彻底删除</span></button>` +
+                    `</div></div>`
+                  );
+                })
+                .join('') +
+              `</div>`
+            : `<div class="al-empty">` +
+              `<h3>回收站是空的</h3>` +
+              `<p>移到回收站的资产会暂存在这里，支持随时还原或永久清空释放磁盘空间</p>` +
+              `</div>`;
+
+          mainHtml = trashHeadHtml + trashListHtml;
+        } else if (selected) {
           const isImg = !selected.kind || selected.kind === 'image';
           const kind = isImg
             ? (selected.mimeType.split('/')[1] || '').replace('jpeg', 'jpg').toUpperCase()
@@ -1279,7 +1363,8 @@
           const cardsHtml = assets
             .map((asset) => {
               const isImg = !asset.kind || asset.kind === 'image';
-              const isConfirmingDel = cardDeleteConfirmId === asset.id;
+              const isSelected = batchMode && batchSelectedIds.has(asset.id);
+              const isConfirmingDel = !batchMode && cardDeleteConfirmId === asset.id;
               const kindLabel = isImg
                 ? (asset.mimeType.split('/')[1] || '').replace('jpeg', 'jpg').toUpperCase()
                 : (asset.language || asset.kind).toUpperCase();
@@ -1291,7 +1376,12 @@
               const thumbInner = isImg
                 ? `<span class="al-card-thumb" data-al-img-id="${esc(asset.id)}" data-al-variant="thumbnail"><span class="al-skeleton"></span></span>`
                 : `<span class="al-card-thumb"><span class="al-card-deliv"><span class="al-card-kind-pill">${esc(kindLabel)}</span><span class="al-card-snippet">${esc(asset.snippet || asset.name)}</span></span></span>`;
-              const actionsHtml = isConfirmingDel
+              const checkBadgeHtml = batchMode
+                ? `<span class="al-card-check${isSelected ? ' is-checked' : ''}" aria-hidden="true">${isSelected ? ICONS.check : ''}</span>`
+                : '';
+              const actionsHtml = batchMode
+                ? ''
+                : isConfirmingDel
                 ? `<button type="button" class="al-card-del-confirm" data-al-card-del-confirm="${esc(asset.id)}" title="确认移到回收站">${ICONS.trash}<span>确认删除</span></button>` +
                   `<button type="button" class="al-icon-btn al-card-act" data-al-card-del-cancel="1" title="取消">${ICONS.close}</button>`
                 : (isImg
@@ -1300,14 +1390,15 @@
                   `<button type="button" class="al-icon-btn al-card-act" data-al-attach="${esc(asset.id)}" title="${isImg ? '加入当前对话' : '插入当前对话'}">${ICONS.plus}</button>` +
                   `<button type="button" class="al-icon-btn al-card-act al-card-act-danger" data-al-card-del="${esc(asset.id)}" title="删除（移到回收站）">${ICONS.trash}</button>`;
               return (
-                `<article class="al-card${isConfirmingDel ? ' is-confirming-del' : ''}">` +
+                `<article class="al-card${isConfirmingDel ? ' is-confirming-del' : ''}${batchMode ? ' is-batch-mode' : ''}${isSelected ? ' is-selected' : ''}">` +
                 `<button type="button" class="al-card-main" data-al-select="${esc(asset.id)}">` +
                 thumbInner +
                 `<span class="al-card-name" title="${esc(asset.name)}">${esc(asset.name)}</span>` +
                 `<span class="al-card-info"><span>${esc(subLeft)}</span><span>${esc(asset.projectName || kindLabel)}</span></span>` +
                 `<span class="al-card-tags">${tagsHtml}</span>` +
                 `</button>` +
-                `<div class="al-card-actions">${actionsHtml}</div>` +
+                checkBadgeHtml +
+                (actionsHtml ? `<div class="al-card-actions">${actionsHtml}</div>` : '') +
                 `</article>`
               );
             })
@@ -1332,11 +1423,31 @@
               `<button type="button" class="al-btn al-btn-primary" data-al-import="1">${ICONS.upload}<span>导入图片</span></button>` +
               `</div>`;
 
-          mainHtml =
-            `<div class="al-meta-bar"><span>${total} 项资产</span><span>输入 @@ 或 @关键词 快速引用</span></div>` +
-            bodyContent;
+          const allPageSelected = assets.length > 0 && assets.every((a) => batchSelectedIds.has(a.id));
+          const metaBarHtml = batchMode
+            ? `<div class="al-meta-bar al-batch-bar">` +
+              `<span class="al-batch-status">已选 <strong>${batchSelectedIds.size}</strong> / ${assets.length} 项</span>` +
+              `<div class="al-batch-actions">` +
+              `<button type="button" class="al-btn al-btn-sm" data-al-batch-select-all="1">${allPageSelected ? '取消全选' : '全选当前页'}</button>` +
+              `<button type="button" class="al-btn al-btn-sm al-btn-danger" data-al-batch-del="1" ${batchSelectedIds.size === 0 || busy ? 'disabled' : ''}>${ICONS.trash}<span>移到回收站 (${batchSelectedIds.size})</span></button>` +
+              `<button type="button" class="al-btn al-btn-sm al-btn-quiet" data-al-batch-toggle="1">完成</button>` +
+              `</div></div>` +
+              (batchDeleteConfirm && batchSelectedIds.size > 0
+                ? `<div class="al-confirm al-detail-confirm-bar"><span>确认将已选的 ${batchSelectedIds.size} 项资产移到回收站？（原件仍保留在 trash 目录，可随时还原）</span><div style="display:flex;gap:8px;flex-shrink:0;"><button type="button" class="al-btn al-btn-danger" data-al-batch-del-confirm="1" ${busy ? 'disabled' : ''}>确认批量删除</button><button type="button" class="al-btn al-btn-quiet" data-al-batch-del-cancel="1">取消</button></div></div>`
+                : '')
+            : `<div class="al-meta-bar">` +
+              `<span>${total} 项资产</span>` +
+              `<div class="al-meta-right">` +
+              `<span class="al-meta-hint">输入 @@ 或 @关键词 快速引用</span>` +
+              (assets.length
+                ? `<button type="button" class="al-btn al-btn-sm al-btn-quiet" data-al-batch-toggle="1">${ICONS.trash}<span>批量删除</span></button>`
+                : '') +
+              `</div></div>`;
+
+          mainHtml = metaBarHtml + bodyContent;
         }
 
+        const trashCount = Number(counts?.totalTrash) || 0;
         const prevScroll = modal.querySelector('.al-main')?.scrollTop || 0;
         modal.innerHTML =
           `<input type="file" accept="${IMAGE_TYPES.join(',')}" multiple hidden data-al-file-input="1" />` +
@@ -1353,7 +1464,10 @@
           progHtml +
           scopeBarHtml +
           `<nav class="al-rail">${groupChipsHtml}` +
-          `<div class="al-rail-right"><button type="button" class="al-btn al-btn-quiet" data-al-new-group="1">${ICONS.plus}<span>新建分组</span></button></div>` +
+          `<div class="al-rail-right">` +
+          `<button type="button" class="al-btn al-btn-quiet${trashViewOpen ? ' is-active-pill' : ''}" data-al-trash-open="1">${ICONS.trash}<span>回收站</span>${trashCount > 0 ? `<span class="al-seg-count">${trashCount}</span>` : ''}</button>` +
+          `<button type="button" class="al-btn al-btn-quiet" data-al-new-group="1">${ICONS.plus}<span>新建分组</span></button>` +
+          `</div>` +
           `${newGroupFormHtml}${removeGroupHtml}</nav>` +
           `<main class="al-main">${mainHtml}</main>` +
           (dragging ? `<div class="al-drop-overlay">${ICONS.upload}<strong>松开以存入资产库</strong></div>` : '');
@@ -1375,10 +1489,14 @@
         });
         modal.querySelectorAll('[data-al-import]').forEach((btn) => btn.addEventListener('click', () => fileInput?.click()));
         modal.querySelector('[data-al-close]')?.addEventListener('click', closeModal);
-        modal.querySelector('[data-al-refresh]')?.addEventListener('click', () => void refreshList(true));
+        modal.querySelector('[data-al-refresh]')?.addEventListener('click', () => {
+          if (trashViewOpen) void refreshTrash();
+          else void refreshList(true);
+        });
         searchEl?.addEventListener('input', (e) => {
           search = e.target.value || '';
           selectedId = null;
+          trashViewOpen = false;
           if (searchTimer) clearTimeout(searchTimer);
           searchTimer = setTimeout(() => void refreshList(true), 160);
         });
@@ -1387,6 +1505,8 @@
           btn.addEventListener('click', () => {
             scopeMode = btn.getAttribute('data-al-scope') || 'all';
             selectedId = null;
+            trashViewOpen = false;
+            batchDeleteConfirm = false;
             void refreshList(true);
           });
         });
@@ -1394,6 +1514,8 @@
           btn.addEventListener('click', () => {
             kindFilter = btn.getAttribute('data-al-kind') || 'all';
             selectedId = null;
+            trashViewOpen = false;
+            batchDeleteConfirm = false;
             void refreshList(true);
           });
         });
@@ -1408,6 +1530,8 @@
           btn.addEventListener('click', () => {
             collectionId = btn.getAttribute('data-al-col') || '';
             selectedId = null;
+            trashViewOpen = false;
+            batchDeleteConfirm = false;
             void refreshList(true);
           });
         });
@@ -1460,7 +1584,153 @@
         });
 
         modal.querySelectorAll('[data-al-select]').forEach((btn) => {
-          btn.addEventListener('click', () => void selectDetailAsset(btn.getAttribute('data-al-select')));
+          btn.addEventListener('click', () => {
+            const aid = btn.getAttribute('data-al-select');
+            if (!aid) return;
+            if (batchMode) {
+              if (batchSelectedIds.has(aid)) batchSelectedIds.delete(aid);
+              else batchSelectedIds.add(aid);
+              batchDeleteConfirm = false;
+              renderModal();
+              return;
+            }
+            void selectDetailAsset(aid);
+          });
+        });
+        modal.querySelector('[data-al-batch-toggle]')?.addEventListener('click', () => {
+          batchMode = !batchMode;
+          batchSelectedIds.clear();
+          batchDeleteConfirm = false;
+          cardDeleteConfirmId = null;
+          renderModal();
+        });
+        modal.querySelector('[data-al-batch-select-all]')?.addEventListener('click', () => {
+          const allSelected = assets.length > 0 && assets.every((a) => batchSelectedIds.has(a.id));
+          if (allSelected) {
+            batchSelectedIds.clear();
+          } else {
+            for (const a of assets) batchSelectedIds.add(a.id);
+          }
+          batchDeleteConfirm = false;
+          renderModal();
+        });
+        modal.querySelector('[data-al-batch-del]')?.addEventListener('click', () => {
+          if (batchSelectedIds.size === 0) return;
+          batchDeleteConfirm = true;
+          renderModal();
+        });
+        modal.querySelector('[data-al-batch-del-cancel]')?.addEventListener('click', () => {
+          batchDeleteConfirm = false;
+          renderModal();
+        });
+        modal.querySelector('[data-al-batch-del-confirm]')?.addEventListener('click', async () => {
+          const ids = Array.from(batchSelectedIds);
+          if (!ids.length || busy) return;
+          busy = true;
+          renderModal();
+          let removedCount = 0;
+          let errMsg = '';
+          const res = await callAsset({ action: 'removeBatch', ids });
+          if (res?.ok) {
+            removedCount = Number(res.removedCount) || 0;
+          } else if (/未知的资产库操作/.test(String(res?.error || ''))) {
+            // 兼容旧版尚未重启的守护进程：自动回退为逐条移出
+            for (const id of ids) {
+              const r = await callAsset({ action: 'remove', id });
+              if (r?.ok) removedCount += 1;
+            }
+          } else {
+            errMsg = res?.error || '批量删除失败';
+          }
+          busy = false;
+          batchDeleteConfirm = false;
+          if (removedCount > 0) {
+            batchSelectedIds.clear();
+            batchMode = false;
+            showToast(`已将 ${removedCount} 项移到回收站`, 'ok');
+            await refreshList(true);
+          } else {
+            renderModal();
+            showToast(errMsg || '批量删除失败', 'error');
+          }
+        });
+        modal.querySelector('[data-al-trash-open]')?.addEventListener('click', () => {
+          if (trashViewOpen) {
+            trashViewOpen = false;
+            emptyTrashConfirm = false;
+            void refreshList(true);
+            return;
+          }
+          trashViewOpen = true;
+          selectedId = null;
+          batchMode = false;
+          batchSelectedIds.clear();
+          batchDeleteConfirm = false;
+          emptyTrashConfirm = false;
+          void refreshTrash();
+        });
+        modal.querySelector('[data-al-trash-back]')?.addEventListener('click', () => {
+          trashViewOpen = false;
+          emptyTrashConfirm = false;
+          void refreshList(true);
+        });
+        modal.querySelector('[data-al-trash-empty]')?.addEventListener('click', () => {
+          if (!trashItems.length) return;
+          emptyTrashConfirm = true;
+          renderModal();
+        });
+        modal.querySelector('[data-al-trash-empty-cancel]')?.addEventListener('click', () => {
+          emptyTrashConfirm = false;
+          renderModal();
+        });
+        modal.querySelector('[data-al-trash-empty-confirm]')?.addEventListener('click', async () => {
+          if (busy) return;
+          busy = true;
+          renderModal();
+          const res = await callAsset({ action: 'trash.empty' });
+          busy = false;
+          emptyTrashConfirm = false;
+          if (res?.ok) {
+            showToast(`已清空回收站（释放 ${formatAssetBytes(res.freedBytes || 0)}）`, 'ok');
+            await refreshTrash();
+          } else {
+            renderModal();
+            showToast(res?.error || '清空回收站失败', 'error');
+          }
+        });
+        modal.querySelectorAll('[data-al-trash-restore]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (busy) return;
+            const aid = btn.getAttribute('data-al-trash-restore');
+            busy = true;
+            renderModal();
+            const res = await callAsset({ action: 'trash.restore', id: aid });
+            busy = false;
+            if (res?.ok) {
+              showToast('已从回收站还原到资产库', 'ok');
+              await refreshTrash();
+            } else {
+              renderModal();
+              showToast(res?.error || '还原失败', 'error');
+            }
+          });
+        });
+        modal.querySelectorAll('[data-al-trash-purge]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (busy) return;
+            const aid = btn.getAttribute('data-al-trash-purge');
+            busy = true;
+            renderModal();
+            const res = await callAsset({ action: 'trash.purge', id: aid });
+            busy = false;
+            if (res?.ok) {
+              showToast('已彻底删除', 'ok');
+              await refreshTrash();
+            } else {
+              renderModal();
+              showToast(res?.error || '彻底删除失败', 'error');
+            }
+          });
         });
         modal.querySelector('[data-al-back]')?.addEventListener('click', () => {
           selectedId = null;
@@ -1621,6 +1891,11 @@
         isOpen = true;
         selectedId = null;
         deleteConfirm = false;
+        batchMode = false;
+        batchSelectedIds.clear();
+        batchDeleteConfirm = false;
+        trashViewOpen = false;
+        emptyTrashConfirm = false;
         const bd = ensureBackdrop();
         if (bd) {
           if (overBoard) bd.setAttribute('data-over-board', 'true');
@@ -1638,6 +1913,11 @@
         overrideProject = null;
         overBoard = false;
         cardDeleteConfirmId = null;
+        batchMode = false;
+        batchSelectedIds.clear();
+        batchDeleteConfirm = false;
+        trashViewOpen = false;
+        emptyTrashConfirm = false;
         if (cardDeleteConfirmTimer) clearTimeout(cardDeleteConfirmTimer);
         dragDepth = 0;
         dragging = false;

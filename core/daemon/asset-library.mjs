@@ -10,7 +10,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
 import fs from 'node:fs';
-import { mkdir, open, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import os, { hostname } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -474,13 +474,26 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
 
   const normalizeEntry = (item, fallbackKind) => Object.assign({}, item, { kind: item.kind || fallbackKind });
 
+  const countTrashFiles = async () => {
+    try {
+      const entries = await readdir(trash);
+      let count = 0;
+      for (const name of entries) {
+        if (name.endsWith('.json') && UUID_RE.test(name.slice(0, -5))) count += 1;
+      }
+      return count;
+    } catch {
+      return 0;
+    }
+  };
+
   await run(() => {});
 
   return {
     directory: root,
     thumbsDirectory: thumbs,
     list({ search = '', collectionId = null, tag = null, projectId = null, scope = 'all', kind = 'all', offset = 0, limit = 200 } = {}) {
-      return run(() => {
+      return run(async () => {
         if (typeof search !== 'string' || search.length > 500) throw fail('搜索内容过长');
         if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw fail('每次最多读取 1000 项资产');
         if (!Number.isSafeInteger(offset) || offset < 0) throw fail('分页起始位置无效');
@@ -534,6 +547,7 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
           })
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
 
+        const totalTrash = await countTrashFiles();
         return {
           assets: clone(filtered.slice(offset, offset + limit)),
           collections: clone(state.collections),
@@ -541,7 +555,8 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
           counts: {
             totalAll: allItems.length,
             totalProject,
-            totalGlobal
+            totalGlobal,
+            totalTrash
           },
           total: filtered.length,
           offset,
@@ -797,6 +812,336 @@ export async function createAssetStore({ directory, maxFileBytes = MAX_IMAGE_BYT
         return { removed: true };
       });
     },
+    removeAssets(ids = []) {
+      return run(async () => {
+        if (!Array.isArray(ids) || ids.length === 0) throw fail('请选择至少一项要删除的资产');
+        if (ids.length > 500) throw fail('单次最多批量删除 500 项资产');
+        const uniqueIds = [...new Set(ids.map((v) => validId(String(v))))];
+
+        const nextImages = clone(state);
+        const nextDelivs = clone(deliverablesState);
+        let imagesDirty = false;
+        let delivsDirty = false;
+        const removedIds = [];
+        const failed = [];
+        const thumbsToRemove = [];
+
+        for (const id of uniqueIds) {
+          const imgHit = findImage(id, nextImages);
+          if (imgHit) {
+            const { original, bookmark } = imgHit;
+            if (original.bookmarks?.length) {
+              if (bookmark === original) {
+                const [promoted, ...rest] = original.bookmarks;
+                nextImages.assets[nextImages.assets.indexOf(original)] = {
+                  ...promoted,
+                  id: original.id,
+                  bookmarkId: promoted.id,
+                  bookmarks: rest
+                };
+              } else {
+                original.bookmarks = original.bookmarks.filter((b) => b.id !== id);
+              }
+              imagesDirty = true;
+              removedIds.push(id);
+              thumbsToRemove.push(path.join(thumbs, `${id}-${original.sha256.slice(0, 12)}.jpg`));
+              continue;
+            }
+            const from = assetPath(original);
+            const destination = path.join(trash, path.basename(from));
+            const metadata = path.join(trash, `${original.id}.json`);
+            try {
+              await writeFile(metadata, `${JSON.stringify({ ...original, deletedAt: new Date().toISOString() }, null, 2)}\n`, {
+                flag: 'w',
+                mode: 0o600
+              });
+              await rename(from, destination);
+              nextImages.assets = nextImages.assets.filter((item) => item.id !== original.id);
+              imagesDirty = true;
+              removedIds.push(id);
+              thumbsToRemove.push(path.join(thumbs, `${id}-${original.sha256.slice(0, 12)}.jpg`));
+            } catch (err) {
+              await unlink(metadata).catch(() => {});
+              failed.push({ id, error: err?.code === 'ENOENT' ? '资产原图不存在' : err?.message || '移出失败' });
+            }
+            continue;
+          }
+
+          const dIdx = nextDelivs.items.findIndex((item) => item.id === id);
+          if (dIdx >= 0) {
+            const deliv = nextDelivs.items[dIdx];
+            const from = deliverablePath(deliv);
+            const destination = path.join(trash, path.basename(from));
+            const metadata = path.join(trash, `${deliv.id}.json`);
+            try {
+              await writeFile(metadata, `${JSON.stringify({ ...deliv, deletedAt: new Date().toISOString() }, null, 2)}\n`, {
+                flag: 'w',
+                mode: 0o600
+              });
+              await rename(from, destination);
+              nextDelivs.items.splice(dIdx, 1);
+              delivsDirty = true;
+              removedIds.push(id);
+            } catch (err) {
+              await unlink(metadata).catch(() => {});
+              failed.push({ id, error: err?.code === 'ENOENT' ? '产物文件不存在' : err?.message || '移出失败' });
+            }
+            continue;
+          }
+
+          failed.push({ id, error: '资产不存在' });
+        }
+
+        if (imagesDirty) await saveImages(nextImages);
+        if (delivsDirty) await saveDeliverables(nextDelivs);
+        for (const thumbFile of thumbsToRemove) {
+          await rm(thumbFile, { force: true }).catch(() => {});
+        }
+        return { removedIds, removedCount: removedIds.length, failed };
+      });
+    },
+    listTrash() {
+      return run(async () => {
+        let entries = [];
+        try {
+          entries = await readdir(trash);
+        } catch {
+          return { items: [], count: 0, totalBytes: 0 };
+        }
+        const items = [];
+        let totalBytes = 0;
+        for (const name of entries) {
+          if (!name.endsWith('.json')) continue;
+          const id = name.slice(0, -5);
+          if (!UUID_RE.test(id)) continue;
+          try {
+            const meta = JSON.parse(await readFile(path.join(trash, name), 'utf8'));
+            if (!meta || meta.id !== id) continue;
+            const isImage = Boolean(meta.mimeType && Object.hasOwn(EXTENSIONS, meta.mimeType));
+            const ext = isImage ? EXTENSIONS[meta.mimeType] : DELIVERABLE_EXTS[meta.kind] || 'txt';
+            const payloadFile = path.join(trash, `${id}.${ext}`);
+            const st = await stat(payloadFile).catch(() => null);
+            if (!st || !st.isFile()) continue;
+            const size = Number(meta.size) || st.size;
+            totalBytes += st.size;
+            items.push({
+              id,
+              kind: isImage ? 'image' : meta.kind || 'code',
+              name: meta.name || `${id}.${ext}`,
+              mimeType: isImage ? meta.mimeType : '',
+              language: meta.language || '',
+              width: meta.width || 0,
+              height: meta.height || 0,
+              size,
+              projectId: meta.projectId || '',
+              projectName: meta.projectName || '',
+              tags: Array.isArray(meta.tags) ? meta.tags : [],
+              deletedAt: meta.deletedAt || meta.updatedAt || meta.createdAt || new Date(st.mtimeMs).toISOString()
+            });
+          } catch {}
+        }
+        items.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)) || a.id.localeCompare(b.id));
+        return { items, count: items.length, totalBytes };
+      });
+    },
+    restoreFromTrash(id) {
+      return run(async () => {
+        validId(id);
+        const metaPath = path.join(trash, `${id}.json`);
+        let meta;
+        try {
+          meta = JSON.parse(await readFile(metaPath, 'utf8'));
+        } catch (err) {
+          if (err?.code === 'ENOENT') throw fail('回收站中未找到该资产', 404, 'TRASH_ITEM_NOT_FOUND');
+          throw fail('回收站元数据损坏', 500, 'INVALID_TRASH_META');
+        }
+        const isImage = Boolean(meta.mimeType && Object.hasOwn(EXTENSIONS, meta.mimeType));
+        const validColIds = (Array.isArray(meta.collectionIds) ? meta.collectionIds : []).filter(
+          (cid) => UUID_RE.test(cid) && state.collections.some((c) => c.id === cid)
+        );
+        const now = new Date().toISOString();
+
+        if (isImage) {
+          const ext = EXTENSIONS[meta.mimeType];
+          const from = path.join(trash, `${meta.id}.${ext}`);
+          const bytes = await readFile(from).catch((err) => {
+            if (err?.code === 'ENOENT') throw fail('回收站原图文件已缺失', 404, 'ASSET_FILE_NOT_FOUND');
+            throw err;
+          });
+          const sha256 = createHash('sha256').update(bytes).digest('hex');
+          const next = clone(state);
+          const cleanPid = cleanOptionalText(meta.projectId, 120);
+          const cleanPname = cleanOptionalText(meta.projectName, 120);
+          const cleanName = cleanLabel(meta.name || `${meta.id}.${ext}`, '文件名');
+          const cleanTags = cleanLabels(Array.isArray(meta.tags) ? meta.tags : []);
+          const existingOrig = next.assets.find((a) => a.sha256 === sha256);
+
+          if (existingOrig) {
+            const sameScope = imageBookmarks(existingOrig).find((bm) => (bm.projectId || '') === cleanPid);
+            if (sameScope) {
+              sameScope.tags = cleanLabels([...(sameScope.tags || []), ...cleanTags]);
+              sameScope.collectionIds = [...new Set([...(sameScope.collectionIds || []), ...validColIds])];
+              sameScope.updatedAt = now;
+              await saveImages(next);
+              await unlink(from).catch(() => {});
+              await unlink(metaPath).catch(() => {});
+              return { restored: true, deduplicated: true, asset: clone(publicImage(sameScope)) };
+            }
+            const bm = {
+              id: randomUUID(),
+              name: cleanName,
+              mimeType: existingOrig.mimeType,
+              width: existingOrig.width,
+              height: existingOrig.height,
+              size: existingOrig.size,
+              sha256: existingOrig.sha256,
+              createdAt: meta.createdAt || now,
+              updatedAt: now,
+              tags: cleanTags,
+              collectionIds: validColIds,
+              ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {})
+            };
+            (existingOrig.bookmarks ||= []).push(bm);
+            await saveImages(next);
+            await unlink(from).catch(() => {});
+            await unlink(metaPath).catch(() => {});
+            return { restored: true, deduplicated: true, asset: clone(publicImage(bm)) };
+          }
+
+          const info = inspectImageBytes(bytes);
+          const destId = next.assets.some((a) => a.id === meta.id) ? randomUUID() : meta.id;
+          const dest = path.join(originals, `${destId}.${EXTENSIONS[info.mimeType]}`);
+          const restoredRecord = {
+            id: destId,
+            name: cleanName,
+            ...info,
+            size: bytes.length,
+            sha256,
+            createdAt: meta.createdAt || now,
+            updatedAt: now,
+            tags: cleanTags,
+            collectionIds: validColIds,
+            ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {}),
+            ...(meta.sourceCid ? { sourceCid: cleanOptionalText(meta.sourceCid, 120) } : {})
+          };
+          await rename(from, dest);
+          next.assets.push(restoredRecord);
+          try {
+            await saveImages(next);
+          } catch (err) {
+            await rename(dest, from).catch(() => {});
+            throw err;
+          }
+          await unlink(metaPath).catch(() => {});
+          return { restored: true, deduplicated: false, asset: clone(normalizeEntry(restoredRecord, 'image')) };
+        }
+
+        const kind = Object.hasOwn(DELIVERABLE_EXTS, meta.kind) ? meta.kind : 'code';
+        const ext = DELIVERABLE_EXTS[kind];
+        const from = path.join(trash, `${meta.id}.${ext}`);
+        const text = await readFile(from, 'utf8').catch((err) => {
+          if (err?.code === 'ENOENT') throw fail('回收站产物文件已缺失', 404, 'ASSET_FILE_NOT_FOUND');
+          throw err;
+        });
+        const buf = Buffer.from(text, 'utf8');
+        const sha256 = createHash('sha256').update(buf).digest('hex');
+        const next = clone(deliverablesState);
+        const cleanPid = cleanOptionalText(meta.projectId, 120);
+        const cleanPname = cleanOptionalText(meta.projectName, 120);
+        const cleanName = cleanLabel(meta.name || `${meta.id}.${ext}`, '产物名称');
+        const cleanTags = cleanLabels(Array.isArray(meta.tags) ? meta.tags : []);
+        const existing = next.items.find(
+          (item) => item.sha256 === sha256 && item.kind === kind && (item.projectId || '') === cleanPid
+        );
+        if (existing) {
+          existing.tags = cleanLabels([...(existing.tags || []), ...cleanTags]);
+          existing.collectionIds = [...new Set([...(existing.collectionIds || []), ...validColIds])];
+          existing.updatedAt = now;
+          await saveDeliverables(next);
+          await unlink(from).catch(() => {});
+          await unlink(metaPath).catch(() => {});
+          return { restored: true, deduplicated: true, asset: clone(existing) };
+        }
+        const destId = next.items.some((a) => a.id === meta.id) ? randomUUID() : meta.id;
+        const dest = path.join(deliverablesDir, `${destId}.${ext}`);
+        const restoredItem = {
+          id: destId,
+          kind,
+          name: cleanName,
+          language: cleanOptionalText(meta.language, 40).toLowerCase(),
+          size: buf.length,
+          sha256,
+          snippet: meta.snippet || text.trim().replace(/\s+/g, ' ').slice(0, 140),
+          tags: cleanTags,
+          collectionIds: validColIds,
+          createdAt: meta.createdAt || now,
+          updatedAt: now,
+          ...(cleanPid ? { projectId: cleanPid, projectName: cleanPname || cleanPid } : {}),
+          ...(meta.sourceCid ? { sourceCid: cleanOptionalText(meta.sourceCid, 120) } : {})
+        };
+        await rename(from, dest);
+        next.items.push(restoredItem);
+        try {
+          await saveDeliverables(next);
+        } catch (err) {
+          await rename(dest, from).catch(() => {});
+          throw err;
+        }
+        await unlink(metaPath).catch(() => {});
+        return { restored: true, deduplicated: false, asset: clone(restoredItem) };
+      });
+    },
+    purgeTrashItem(id) {
+      return run(async () => {
+        validId(id);
+        let entries = [];
+        try {
+          entries = await readdir(trash);
+        } catch {
+          return { removed: false, freedBytes: 0 };
+        }
+        let freedBytes = 0;
+        let removedFiles = 0;
+        const prefix = `${id}.`;
+        for (const name of entries) {
+          if (!name.startsWith(prefix)) continue;
+          const filePath = path.join(trash, name);
+          const st = await stat(filePath).catch(() => null);
+          if (st?.isFile()) {
+            freedBytes += st.size;
+            await unlink(filePath).catch(() => {});
+            removedFiles += 1;
+          }
+        }
+        if (removedFiles === 0) throw fail('回收站中未找到该资产', 404, 'TRASH_ITEM_NOT_FOUND');
+        return { removed: true, id, removedFiles, freedBytes };
+      });
+    },
+    emptyTrash() {
+      return run(async () => {
+        let entries = [];
+        try {
+          entries = await readdir(trash);
+        } catch {
+          return { removedCount: 0, removedFiles: 0, freedBytes: 0 };
+        }
+        let removedCount = 0;
+        let removedFiles = 0;
+        let freedBytes = 0;
+        for (const name of entries) {
+          const filePath = path.join(trash, name);
+          const st = await stat(filePath).catch(() => null);
+          if (!st || !st.isFile()) continue;
+          if (name.endsWith('.json') && UUID_RE.test(name.slice(0, -5))) {
+            removedCount += 1;
+          }
+          freedBytes += st.size;
+          await unlink(filePath).catch(() => {});
+          removedFiles += 1;
+        }
+        return { removedCount, removedFiles, freedBytes };
+      });
+    },
     createCollection({ name } = {}) {
       return run(async () => {
         const cleanName = cleanLabel(name, '分组名', 120);
@@ -1040,6 +1385,26 @@ export function createAssetLibraryEngine({ userDir, getConfig = () => ({}) } = {
       case 'remove': {
         await store.removeAsset(String(req.id || ''));
         return { ok: true, removed: true };
+      }
+      case 'removeBatch': {
+        const res = await store.removeAssets(Array.isArray(req.ids) ? req.ids : []);
+        return { ok: true, ...res };
+      }
+      case 'trash.list': {
+        const res = await store.listTrash();
+        return { ok: true, ...res };
+      }
+      case 'trash.restore': {
+        const res = await store.restoreFromTrash(String(req.id || ''));
+        return { ok: true, ...res };
+      }
+      case 'trash.purge': {
+        const res = await store.purgeTrashItem(String(req.id || ''));
+        return { ok: true, ...res };
+      }
+      case 'trash.empty': {
+        const res = await store.emptyTrash();
+        return { ok: true, ...res };
       }
       case 'collection.create': {
         const collection = await store.createCollection({ name: String(req.name || '') });
