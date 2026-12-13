@@ -140,7 +140,8 @@ test('a fresh workbench on a new random port restores saved accounts from daemon
     [...restarted.api.getKnownAccounts('hannahsu07@gmail.com').map((a) => a.email)],
     ['kidnaptheapple@gmail.com']
   );
-  assert.ok(restarted.events.includes('isdou:account-switched'));
+  assert.ok(restarted.events.includes('isdou:account-snapshots-updated'));
+  assert.ok(!restarted.events.includes('isdou:account-switched'));
 
   // Remove persists across next restart
   assert.equal(restarted.api.removeKnownAccount('kidnaptheapple@gmail.com'), true);

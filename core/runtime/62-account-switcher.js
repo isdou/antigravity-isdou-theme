@@ -244,7 +244,7 @@
             snapshotsMap = next;
             snapshotRevision = reply.revision;
             writeLocalSnapshotsMap(next);
-            window.dispatchEvent(new CustomEvent('isdou:account-switched'));
+            window.dispatchEvent(new CustomEvent('isdou:account-snapshots-updated'));
           }
         } finally {
           finish?.(reply);

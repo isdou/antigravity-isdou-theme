@@ -707,6 +707,7 @@
       const quotaSummaryState = {
         pools: [],
         fetchedAt: 0,
+        appliedAt: 0,
         promise: null,
         accountKey: '',
         userQuotaSig: ''
@@ -1149,10 +1150,12 @@
           .then((resp) => {
             if (disposed) return quotaSummaryState.pools;
             const pools = parseQuotaSummaryGroups(resp);
+            const doneAt = Date.now();
             if (pools.length > 0) {
               quotaSummaryState.pools = pools;
+              quotaSummaryState.appliedAt = Math.max(quotaSummaryState.appliedAt, doneAt);
             }
-            quotaSummaryState.fetchedAt = Date.now();
+            quotaSummaryState.fetchedAt = doneAt;
             scheduleSync(20);
             return quotaSummaryState.pools;
           })
@@ -1357,17 +1360,22 @@
           quotaSummaryState.accountKey = identity.email;
           quotaSummaryState.pools = [];
           quotaSummaryState.fetchedAt = 0;
+          quotaSummaryState.appliedAt = 0;
         } else if (userQuotaSig && userQuotaSig !== quotaSummaryState.userQuotaSig) {
           quotaSummaryState.userQuotaSig = userQuotaSig;
           quotaSummaryState.fetchedAt = 0;
         }
 
         const fromRedux = readReduxSummaryPools(footer);
+        const latestAppliedAt = Math.max(quotaSummaryState.fetchedAt, quotaSummaryState.appliedAt);
         if (
           fromRedux.pools.length > 0 &&
-          (quotaSummaryState.pools.length === 0 || fromRedux.fulfilledAt > quotaSummaryState.fetchedAt)
+          (quotaSummaryState.pools.length === 0 || fromRedux.fulfilledAt > latestAppliedAt)
         ) {
           quotaSummaryState.pools = fromRedux.pools;
+          if (fromRedux.fulfilledAt > quotaSummaryState.appliedAt) {
+            quotaSummaryState.appliedAt = fromRedux.fulfilledAt;
+          }
           if (fromRedux.fulfilledAt > quotaSummaryState.fetchedAt) {
             quotaSummaryState.fetchedAt = fromRedux.fulfilledAt;
           }
@@ -2339,6 +2347,12 @@
         scheduleSync(40);
       }
 
+      function onAccountSnapshotsUpdated() {
+        if (popoverEl && !popoverEl.hidden && view === 'accounts' && anchor?.__usageState) {
+          renderPopover(anchor.__usageState);
+        }
+      }
+
       function onVisibilityOrFocus() {
         if (typeof document !== 'undefined' && document.hidden) return;
         const now = Date.now();
@@ -2360,6 +2374,7 @@
       document.addEventListener('pointerdown', onDocPointerDown, true);
       document.addEventListener('keydown', onDocKeyDown, true);
       window.addEventListener('isdou:account-switched', onAccountSwitched);
+      window.addEventListener('isdou:account-snapshots-updated', onAccountSnapshotsUpdated);
 
       syncAllFooters();
 
@@ -2382,6 +2397,7 @@
         document.removeEventListener('pointerdown', onDocPointerDown, true);
         document.removeEventListener('keydown', onDocKeyDown, true);
         window.removeEventListener('isdou:account-switched', onAccountSwitched);
+        window.removeEventListener('isdou:account-snapshots-updated', onAccountSnapshotsUpdated);
         document.querySelectorAll('.isdou-effort-seg, .isdou-usage-controls').forEach((el) => el.remove());
         if (popoverEl) popoverEl.remove();
         document.querySelectorAll('[data-testid="model-selector-trigger"]').forEach((btn) => {

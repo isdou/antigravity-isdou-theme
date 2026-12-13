@@ -3014,6 +3014,7 @@
       window.addEventListener('popstate', scheduleSync);
       window.addEventListener('storage', onStorageSync);
       window.addEventListener('isdou:account-switched', onAccountSwitchedEvent);
+      window.addEventListener('isdou:account-snapshots-updated', onAccountSwitchedEvent);
       window.addEventListener('resize', positionAccountPopover);
 
       window.__isdouProjectIcons = {
@@ -3073,6 +3074,7 @@
         window.removeEventListener('popstate', scheduleSync);
         window.removeEventListener('storage', onStorageSync);
         window.removeEventListener('isdou:account-switched', onAccountSwitchedEvent);
+        window.removeEventListener('isdou:account-snapshots-updated', onAccountSwitchedEvent);
         window.removeEventListener('resize', positionAccountPopover);
         if (bodyObs) bodyObs.disconnect();
         if (storeUnsub) {

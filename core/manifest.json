@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.26",
-  "programHash": "3a7a6ba455a222e49474c51ffd5cbd64686a246894472b4d931b354f3166f1b8",
+  "programHash": "6e487f8adbb1b3fe0a40ae5ad404ee48583a8e8535806b8df639373c71deed6d",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -170,8 +170,8 @@
       "bytes": 55100
     },
     "runtime/52-t3-sidebar.js": {
-      "sha256": "362a1f8ce030c94dcbfdbf89e48d19b7cc1f9e82a619a47103c77e0567cbfe17",
-      "bytes": 138735
+      "sha256": "527df146dc1f2cf673dac941a289ea0b4d42c1daa1b6c59cd3130954acd3d607",
+      "bytes": 138920
     },
     "runtime/54-module-manager.js": {
       "sha256": "49a4cf85800e1a9bdd3c0b3ee0feb35b09183bfaacafce3ed18c641284182040",
@@ -206,16 +206,16 @@
       "bytes": 37582
     },
     "runtime/62-account-switcher.js": {
-      "sha256": "2a0f99fa573cbad6bfdc3666e3769a7d5a06a54486cfc143a60fe5d6ba051ad0",
-      "bytes": 28482
+      "sha256": "408e8f8b8a3e388ef6868cac1d3e64a47d0cdabfbb5ae71e02b1ad18ea63166a",
+      "bytes": 28491
     },
     "runtime/64-file-preview.js": {
       "sha256": "665e4fa9fab1bd2f3502c4f87886441274c12b10335af8e2a79e7c0cd778e201",
       "bytes": 50511
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "3558e99d0e275c8686b06da99a9c3113dfe2b683f2c981fb3e93a50440193581",
-      "bytes": 128143
+      "sha256": "058bb7aaa1768c077b573e49d73e08f1bc69167dfababf7316dbcf21ab1f3da4",
+      "bytes": 128962
     },
     "runtime/66-companion.js": {
       "sha256": "b007a63860c278fd34a8fd6146b5b55054806632e5e3b096a83ddbf0821fb424",
