@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "0.6.24",
-  "programHash": "8756dd089cd6426d0a8a84bc9b308442c8cf0181901001f22e14450dbf849ba4",
+  "version": "0.6.25",
+  "programHash": "2d50905831666fcf939969257cd8d148f71e214c80b96cc53e8c0a98e2bce92c",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -10,8 +10,8 @@
       "bytes": 6126
     },
     "daemon/asset-library.mjs": {
-      "sha256": "755a63330698764858e0773ed16883bfbbb8460672e4483a09504b6da2809988",
-      "bytes": 44334
+      "sha256": "ad5b61d00794c8b41ec81ffe9a0ca5f94bf52d7bdac83492343cfd2078f3d96f",
+      "bytes": 59772
     },
     "daemon/cdp-bridge.mjs": {
       "sha256": "75e3c6a8cae26e95859cd5962762675b0311633cf3c9099e66cfddd6205f669c",
@@ -182,8 +182,8 @@
       "bytes": 16621
     },
     "runtime/57-asset-library.js": {
-      "sha256": "6ed1e5e32e1ad4c47358751efa49b1f5b9db0df9dd74acecc890b3d6657077f1",
-      "bytes": 92930
+      "sha256": "f3e1fd182bf609eda2a6497968bca94c1c1a14729df6a29793bd2ba4288080d2",
+      "bytes": 111540
     },
     "runtime/57-ui-reviews.js": {
       "sha256": "533a0e9bad75b9f8225592c4537d7474dce2c174702a2bd01519451b13f0ff47",
@@ -294,8 +294,8 @@
       "bytes": 12564
     },
     "styles/47-asset-library.css": {
-      "sha256": "d2fbb55d2b7603138a3764f9bba140acce8ea8bc2dcd2570077255cc14f454ff",
-      "bytes": 29177
+      "sha256": "58347bfa62a2665b7b4476f2d96011202d91f354cb88c9fcac89a2220e580aae",
+      "bytes": 47633
     },
     "styles/48-conversation-fork.css": {
       "sha256": "e874120c7e5f2112e589222b88cb7c28da690c66867d75504bbc8522f6fa7b04",
