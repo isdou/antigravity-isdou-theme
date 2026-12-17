@@ -75,7 +75,7 @@ You can also customize or manage it in plain language anytime:
 
 - **Daylight & Obsidian Presets (`⌥⇧M`)**: Embedded directly inside Antigravity `Settings -> isdou Theme`, syncing with `.agy-inset-shell`, custom host accent colors, Windows titlebars, and `1366×768` compact screens across 21 live-toggleable modules.
 - **Xiaodou Workbench Companions (Codex Pet Compatible)**: Docks a pixel-art tiger-hat Xiaodou mascot (plus 12 selectable Xiaodou skins and automatic `~/.codex/pets` / `user/pets` loading) right on the composer perch — reacting to active runs, cross-session approval jumps, live 5h quota tank levels, and `0fps` idle sleep.
-- **Optional Safe Localization**: `WeakMap`-isolated UI translation that never touches code blocks, chat messages, Monaco editors, or terminals (`--without i18n` keeps full English UI).
+- **Official Built-in Language Pack (Zero DOM Hacking)**: Activates Antigravity's own built-in `/i18n/*.json` catalogs (30 official languages, defaulting to Simplified Chinese) and unlocks the native **Settings → Appearance → Language** picker without rewriting DOM text nodes (`--without i18n` keeps default English).
 - **Opt-In Tab Prompt Suggestions**: Disabled by default; when enabled in Settings, predicts concise follow-up prompts completable via `Tab`.
 - **SHA-256 In-App Hot Updater & `user/extensions/`**: Check and hot-apply signed updates from the sidebar footer, or drop `style.css` / `runtime.js` / `daemon.mjs` into `user/extensions/<id>/` for zero-build personal extensions.
 

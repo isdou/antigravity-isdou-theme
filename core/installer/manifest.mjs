@@ -153,7 +153,7 @@ export function buildDistZip(baseDir) {
     };
     for (const rel of Object.keys(manifest.files)) copy('core/' + rel);
     for (const file of ['package.json', 'install.mjs', 'LICENSE']) copy(file);
-    for (const file of ['config.json', 'custom.css', 'custom.js', 'i18n.override.json']) {
+    for (const file of ['config.json', 'custom.css', 'custom.js']) {
       if (fs.existsSync(path.join(baseDir, 'user', file))) copy('user/' + file);
     }
     copy('distribution/README.md', 'README.md');

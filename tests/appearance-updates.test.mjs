@@ -51,19 +51,17 @@ function release(payload, metadata = {}) {
   return { request, urls };
 }
 
-test('a separate installation hot reloads style and translations, preserves overrides and rolls back', async t => {
+test('a separate installation hot reloads styles, preserves user overrides and rolls back', async t => {
   const { dir, manifest, base, next, config } = installation(t);
-  const overrides = path.join(dir, 'user/i18n.override.json');
-  fs.writeFileSync(overrides, JSON.stringify({ 'Theme Test': '个人译文' }));
   fs.writeFileSync(path.join(dir, 'user/custom.css'), ':root { --user-test: retained; }');
-  const localBefore = ['core/manifest.json', 'core/styles/00-tokens.css', 'user/config.json', 'user/custom.css', 'user/i18n.override.json']
+  const localBefore = ['core/manifest.json', 'core/styles/00-tokens.css', 'user/config.json', 'user/custom.css']
     .map(file => [file, fs.readFileSync(path.join(dir, file))]);
   const { createBundleController } = await import(pathToFileURL(path.join(dir, 'core/daemon/paths.mjs')));
   const loader = createBundleController();
   loader.rebuildBundleIfNeeded();
   const initial = loader.getState().cachedPatchVersion;
   const payload = { ...base, version: next(1), styles: { ...base.styles, '00-tokens.css': ':root { --release-test: first; }', '35-reading.css': ':root { --new-sheet: active; }' },
-    i18n: { ...base.i18n, 'Theme Test': '发行版译文', 'New Theme Test': '新的译文' } };
+    i18n: {} };
   const r = release(payload);
   assert.equal((await checkPresentation(dir, { checkOnly: true, request: r.request })).status, 'available');
   assert.equal(fs.existsSync(path.join(dir, 'updates')), false);
@@ -71,8 +69,7 @@ test('a separate installation hot reloads style and translations, preserves over
   assert.equal(loader.rebuildBundleIfNeeded(), true);
   const current = loader.getState();
   assert.notEqual(current.cachedPatchVersion, initial);
-  for (const s of ['--release-test: first', '--new-sheet: active', '--user-test: retained', '个人译文', '新的译文']) assert.ok(current.cachedInjectScript.includes(s));
-  assert.ok(!current.cachedInjectScript.includes('发行版译文'));
+  for (const s of ['--release-test: first', '--new-sheet: active', '--user-test: retained']) assert.ok(current.cachedInjectScript.includes(s));
   const safe = createBundleController({ safeMode: true });
   safe.rebuildBundleIfNeeded();
   assert.ok(!safe.getState().cachedInjectScript.includes('--release-test: first'));
@@ -137,7 +134,6 @@ test('selective installs keep missing modules and files excluded when consuming 
   const { dir, manifest, base, next } = installation(t);
   fs.rmSync(path.join(dir, 'core/runtime/60-i18n-engine.js'));
   fs.rmSync(path.join(dir, 'core/styles/15-topbar.css'));
-  fs.rmSync(path.join(dir, 'core/i18n.json'));
   const sparse = buildManifest(dir, manifest.programHash);
   assert.equal(buildManifest(dir).programHash, manifest.programHash);
   const payload = { ...base, version: next(1), styles: { ...base.styles, '15-topbar.css': ':root{--omitted-test:1}' }, i18n: { OmittedTest: 'omitted-marker' } };
@@ -146,6 +142,7 @@ test('selective installs keep missing modules and files excluded when consuming 
   const loader = createBundleController();
   loader.rebuildBundleIfNeeded();
   assert.equal(sparse.programHash, base.programHash);
+  assert.equal(loader.getState().activeConfig.modules.i18n, false);
   assert.ok(!loader.getState().cachedInjectScript.includes('--omitted-test'));
   assert.ok(!loader.getState().cachedInjectScript.includes('omitted-marker'));
 });

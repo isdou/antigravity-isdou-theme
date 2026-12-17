@@ -288,8 +288,8 @@ export async function inspectLiveWindow(portFileOrEnv, fallbackPort = 9222) {
                 preset: document.documentElement ? document.documentElement.getAttribute('data-ag-preset') : null,
                 themeMode: document.documentElement ? document.documentElement.getAttribute('data-ag-theme-mode') : null,
                 pageType: document.documentElement ? document.documentElement.getAttribute('data-ag-page-type') : null,
-                dictCount: window.__ag_i18n_dict ? Object.keys(window.__ag_i18n_dict).length : 0,
-                protoSafe: window.__ag_i18n_dict ? Object.getPrototypeOf(window.__ag_i18n_dict) === null : false,
+                nativeI18n: window.__ag_native_i18n_status || null,
+                locale: document.documentElement ? document.documentElement.lang || null : null,
                 modules: window.__AG_CODEX_CTX__ ? window.__AG_CODEX_CTX__.modules : null,
                 pillMounted: !!document.getElementById('ag-live-metrics-pill'),
                 pillText: document.getElementById('ag-live-metrics-pill')?.textContent || null

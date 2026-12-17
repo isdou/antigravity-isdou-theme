@@ -744,7 +744,8 @@ export async function relaunchAntigravityWithCdp({
       stoppedPids: procsToStop.map((p) => p.pid),
       version: live.state?.version || null,
       themeStyle: Boolean(live.state?.hasStyle),
-      dictCount: live.state?.dictCount || 0,
+      locale: live.state?.locale || null,
+      nativeI18n: live.state?.nativeI18n || null,
       pillMounted: Boolean(live.state?.pillMounted),
       live
     }

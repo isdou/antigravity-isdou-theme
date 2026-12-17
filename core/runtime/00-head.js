@@ -244,6 +244,9 @@
       document.documentElement.removeAttribute(attr);
     }
     restoreAllTranslations(document.body);
+    if (typeof window.__ag_native_i18n_disable === 'function') {
+      try { window.__ag_native_i18n_disable(); } catch (e) {}
+    }
     document.getElementById('isdou-disabled-resume-btn')?.remove();
     if (!IS_SWARM_PLUGIN_FRAME && document.body && typeof window.__agConfigRequest === 'function') {
       const btn = document.createElement('button');

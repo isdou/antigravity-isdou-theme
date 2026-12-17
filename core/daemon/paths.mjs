@@ -199,7 +199,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const styleFiles = listSortedFiles(STYLES_DIR, '.css');
     const runtimeFiles = listSortedFiles(RUNTIME_DIR, '.js');
     const manifestPath = path.join(CORE_DIR, 'manifest.json');
-    const coreFiles = [...styleFiles, path.join(CORE_DIR, 'i18n.json'), ...runtimeFiles, manifestPath];
+    const coreFiles = [...styleFiles, ...runtimeFiles, manifestPath];
     const extensionsDir = path.join(USER_DIR, 'extensions');
     const extensionDirs = !safeMode && fs.existsSync(extensionsDir)
       ? fs
@@ -242,7 +242,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
           presentationDbPath(ROOT_DIR),
           path.join(USER_DIR, 'config.json'),
           path.join(USER_DIR, 'custom.css'),
-          path.join(USER_DIR, 'i18n.override.json'),
           path.join(USER_DIR, 'custom.js'),
           ...wslStateFiles,
           ...extensionFiles,
@@ -288,9 +287,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       fs.existsSync(path.join(STYLES_DIR, '10-sidebar.css'));
     const hasComposerBarFiles = fs.existsSync(path.join(RUNTIME_DIR, '65-composer-bar.js'));
     const hasCompanionFiles = fs.existsSync(path.join(RUNTIME_DIR, '66-companion.js'));
-    const hasI18nFiles =
-      fs.existsSync(path.join(CORE_DIR, 'i18n.json')) &&
-      fs.existsSync(path.join(RUNTIME_DIR, '60-i18n-engine.js'));
+    const hasI18nFiles = fs.existsSync(path.join(RUNTIME_DIR, '60-i18n-engine.js'));
     const hasMetricsFiles =
       fs.existsSync(path.join(RUNTIME_DIR, '50-telemetry-ui.js')) &&
       fs.existsSync(path.join(CORE_DIR, 'daemon', 'sqlite-metrics.mjs'));
@@ -433,10 +430,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       .join('\n\n');
     const customCssBase = !safeMode && modules.customCss ? readTextSafe(path.join(USER_DIR, 'custom.css'), '') : '';
     const customCss = [customCssBase, ...extCssChunks].filter(Boolean).join('\n\n');
-    const baseDict = modules.i18n ? (bundle?.i18n || readJsonSafe(path.join(CORE_DIR, 'i18n.json'), {})) : {};
-    const rawOverrideDict =
-      modules.i18n && !safeMode ? readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}) : {};
-    const mergedDict = modules.i18n ? Object.assign({}, baseDict, normalizeOverrideDict(rawOverrideDict)) : {};
     const customJsBase = !safeMode && modules.customJs ? readTextSafe(path.join(USER_DIR, 'custom.js'), '') : '';
     const customJs = [customJsBase, ...extJsChunks].filter(Boolean).join('\n\n');
     const runtimeTemplate = runtimeFiles.map((f) => readTextSafe(f, '')).join('\n');
@@ -447,7 +440,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       .update(runtimeTemplate)
       .update(baseCss)
       .update(customCss)
-      .update(JSON.stringify(mergedDict))
       .update(JSON.stringify(updateNotice))
       .update(customJs)
       .update(
@@ -481,7 +473,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       cssText: baseCss,
       customCss,
       themeVars,
-      i18nDict: mergedDict,
       modules,
       companion: activeCompanion
         ? {

@@ -264,7 +264,7 @@ test('runtime fork pure helpers compute worktree support, lineage family tree, a
   assert.deepEqual(Array.from(latestBranches, (x) => x.cid), ['c']);
 });
 
-test('conversationFork feature is wired across config, installer registry, and Chinese i18n dictionary', () => {
+test('conversationFork feature is wired across config, installer registry, and official Chinese selector', () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'user/config.json'), 'utf8'));
   assert.equal(cfg.modules?.conversationFork, true);
 
@@ -284,10 +284,8 @@ test('conversationFork feature is wired across config, installer registry, and C
   assert.ok(excludedWithoutFixes.includes('styles/48-conversation-fork.css'));
   assert.ok(excludedWithoutFixes.includes('daemon/fork-lineage.mjs'));
 
-  const i18n = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core/i18n.json'), 'utf8'));
-  assert.equal(i18n['Fork Conversation'], '分叉此对话');
-  assert.equal(i18n['Forked from'], '派生自');
-  assert.equal(i18n['Fork in New Git Worktree'], '在新 Git Worktree 中分叉');
+  const forkSrc = fs.readFileSync(path.join(ROOT_DIR, 'core/runtime/68-conversation-fork.js'), 'utf8');
+  assert.ok(forkSrc.includes('aria-label="Fork 对话"'));
 });
 
 test('bundle controller toggles conversationFork CSS and module flags cleanly', () => {
@@ -307,7 +305,6 @@ test('bundle controller toggles conversationFork CSS and module flags cleanly', 
     fs.copyFileSync(path.join(ROOT_DIR, 'core/runtime/00-head.js'), path.join(coreDir, 'runtime/00-head.js'));
     fs.copyFileSync(path.join(ROOT_DIR, 'core/runtime/68-conversation-fork.js'), path.join(coreDir, 'runtime/68-conversation-fork.js'));
     fs.copyFileSync(path.join(ROOT_DIR, 'core/runtime/90-tail.js'), path.join(coreDir, 'runtime/90-tail.js'));
-    fs.writeFileSync(path.join(coreDir, 'i18n.json'), '{}');
     fs.writeFileSync(path.join(userDir, 'custom.css'), '');
     fs.writeFileSync(path.join(userDir, 'custom.js'), '');
 

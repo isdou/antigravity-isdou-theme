@@ -50,8 +50,10 @@
         let f = el[fk];
         for (let i = 0; i < 6 && f; i++, f = f.return) {
           const al = f.memoizedProps && f.memoizedProps['aria-label'];
-          if (typeof al === 'string' && /Model selector|Select model/i.test(al)) {
-            return al.replace(/^(?:Select model|Model(?:\s+selector)?)(?:,\s*current)?:\s*/i, '').trim();
+          if (typeof al === 'string' && /Model selector|Select model|选择模型|模型选择器|選取模型/i.test(al)) {
+            return al
+              .replace(/^(?:Select model|Model(?:\s+selector)?|选择模型|模型选择器|選取模型)(?:[,，]\s*(?:current|当前|目前))?\s*[:：]\s*/i, '')
+              .trim();
           }
         }
       }
@@ -107,7 +109,7 @@
       const stopBtnActive = Boolean(
         stopScope &&
           stopScope.querySelector(
-            '[data-testid="input-cancel-button"], [data-tooltip-id="input-send-button-cancel-tooltip"], [aria-label^="Cancel ("], [aria-label^="取消生成"]'
+            '[data-testid="input-cancel-button"], [data-tooltip-id="input-send-button-cancel-tooltip"], [aria-label^="Cancel ("], [aria-label^="取消 ("], [aria-label^="取消（"], [aria-label^="取消生成"]'
           )
       );
 

@@ -71,7 +71,7 @@ description: Install, configure, verify, update, troubleshoot, or uninstall anti
 | 用户意图 | 执行命令 |
 | --- | --- |
 | 切换深色 / 浅色 | 重跑安装带上 `--dark` / `--light`，或修改 `~/.gemini/antigravity/isdou-theme/user/config.json` 的 `preset`（`linear-dark` / `linear-light`） |
-| 关闭或开启中文汉化 | 重跑安装带上 `--without i18n`，或修改 `user/config.json` 中的 `modules.i18n` |
+| 关闭或开启官方中文语言包 | 重跑安装带上 `--without i18n`，或在设置中切换 `modules.i18n` / 原生语言下拉框 |
 | 检查 / 升级到最新版 | `node ~/.gemini/antigravity/isdou-theme/install.mjs update --upgrade` |
 | 校验注入与面板状态 | `node ~/.gemini/antigravity/isdou-theme/install.mjs verify` |
 | 回滚到上一版本 | `node ~/.gemini/antigravity/isdou-theme/install.mjs rollback` |

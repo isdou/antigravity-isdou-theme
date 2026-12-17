@@ -138,7 +138,8 @@ export function writePresentationAsset(root, manifest, outputDir) {
   for (const rel of Object.keys(manifest.files).filter(p => /^styles\/[^/]+\.css$/.test(p)).sort()) {
     styles[path.basename(rel)] = fs.readFileSync(path.join(root, 'core', rel), 'utf8');
   }
-  const i18n = JSON.parse(fs.readFileSync(path.join(root, 'core', 'i18n.json'), 'utf8'));
+  const i18nPath = path.join(root, 'core', 'i18n.json');
+  const i18n = fs.existsSync(i18nPath) ? JSON.parse(fs.readFileSync(i18nPath, 'utf8')) : {};
   const payload = validatePayload({ schema: 1, name: NAME, version: manifest.version, programHash: manifest.programHash, styles, i18n });
   const bytes = JSON.stringify(payload);
   if (Buffer.byteLength(bytes) > MAX_BYTES) throw new Error('外观更新包超过 2 MiB。');

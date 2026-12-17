@@ -1130,7 +1130,7 @@
 
           // 接管原生 p4c 按钮以避免与主题「开分支」图标双按钮重复
           const nativeForkBtns = tb.querySelectorAll(
-            'button[aria-label="Fork Conversation"], button[aria-label="分叉此对话"], button[data-testid="fork-conversation-button"]'
+            'button[aria-label="Fork Conversation"], button[aria-label="Fork 对话"], button[aria-label="分叉此对话"], button[data-testid="fork-conversation-button"]'
           );
           for (const nb of nativeForkBtns) {
             if (!nb.classList.contains('isdou-fork-btn')) {

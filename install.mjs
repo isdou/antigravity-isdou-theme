@@ -307,7 +307,7 @@ async function runInstall() {
   } else if (typeof currentCfg.modules.composerBar !== 'boolean') {
     currentCfg.modules.composerBar = true;
   }
-  if (!fs.existsSync(path.join(targetCore, 'i18n.json'))) {
+  if (!fs.existsSync(path.join(targetCore, 'runtime', '60-i18n-engine.js'))) {
     currentCfg.modules.i18n = false;
   }
   if (!fs.existsSync(path.join(targetCore, 'runtime', '50-telemetry-ui.js'))) {
