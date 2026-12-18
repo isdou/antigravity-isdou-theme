@@ -34,9 +34,9 @@
 <summary>🤖 Agent 自动执行协议（供 AI 读取，人类用户无需展开）</summary>
 
 1. **运行官方一键脚本（自动检测/安装 Node `22.13+`、校验 SHA-256 并开启 `--auto-update`）**：
-   - **macOS / Linux / WSL**：`curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash`（深色追加 `-s -- --dark`；保留英文追加 `-s -- --without i18n`）
-   - **Windows (PowerShell)**：`irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`（传参设 `$env:ISDOU_THEME_ARGS="--dark"`）
-   - **已克隆源码目录**：`node install.mjs install --auto-update`
+   - **macOS / Linux / WSL**：`curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref agent`（深色追加 `--dark`；保留英文追加 `--without i18n`）
+   - **Windows (PowerShell)**：`$env:ISDOU_THEME_ARGS="--ref agent --dark"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
+   - **已克隆源码目录**：`node install.mjs install --auto-update --ref agent`
 2. **校验状态**：运行 `node ~/.gemini/antigravity/isdou-theme/install.mjs doctor`（Windows 对应 `%USERPROFILE%\.gemini\antigravity\isdou-theme\install.mjs`）。若 `cdpStatus === "ready"` 且 `liveWindow.reachable === true` 已实时热生效；若在 Antigravity 内部会话中遇到 `missing_opt_in_flag`，**严禁执行 `relaunch --force`**，请结束回复并提醒用户手动重启一次客户端即可。详见 [`SKILL.md`](SKILL.md)。
 
 </details>
@@ -170,6 +170,10 @@
 
 可在「设置 → isdou 主题 → 更新、守护与扩展」关闭「匿名安装统计」，或在 `user/config.json` 写入 `"anonymousStats": false`。关闭后更新检查直接走 GitHub API，不再发送任何心跳。
 
+安装时可通过 `--ref <来源>` 标记渠道（如 `--ref awesome`、`--ref readme`、`--ref npm`、`--ref brew`、`--ref agent`），该标识仅保存一个渠道名并随匿名心跳上报，用于看板中的安装来源分布；不包含任何个人信息。
+
+渠道分发也可直接使用 `https://updates.isdou.dev/antigravity-theme/install.sh?ref=<来源>`，脚本会自动带上对应 `--ref`。
+
 ---
 
 ## 🛠️ 手动安装与卸载（备用）
@@ -178,12 +182,12 @@
 
 ```bash
 # macOS / Linux / WSL 一键安装（深色加 -s -- --dark，保留英文加 -s -- --without i18n）
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
+curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref readme
 ```
 
 ```powershell
 # Windows PowerShell 一键安装
-irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+$env:ISDOU_THEME_ARGS="--ref readme"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
 ```
 
 ```bash
@@ -196,8 +200,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 
 ```bash
 # Homebrew（macOS / Linux）或 npx（需已装 Node.js >= 22.13.0）
-brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update
-npx -y antigravity-isdou-theme install --auto-update
+brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update --ref brew
+npx -y antigravity-isdou-theme install --auto-update --ref npm
 
 # 常用运维子命令
 node ~/.gemini/antigravity/isdou-theme/install.mjs doctor

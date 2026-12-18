@@ -10,6 +10,7 @@ const PROJECT = 'isdou/antigravity-isdou-theme';
 const NAME = 'antigravity-isdou-theme';
 const EDGE_BASE = 'https://updates.isdou.dev';
 const CLIENT_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const INSTALL_REF_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 export const ASSET_NAME = 'theme-update.json';
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -39,6 +40,12 @@ function readUserConfig(root) {
 
 function analyticsEnabled(root) {
   return readUserConfig(root).anonymousStats !== false;
+}
+
+function installRef(root) {
+  const raw = readUserConfig(root).installRef;
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return INSTALL_REF_RE.test(value) ? value : 'direct';
 }
 
 function ensureClientId(root) {
@@ -188,7 +195,8 @@ async function fetchLatestRelease(root, program, request) {
         os: process.platform,
         arch: process.arch,
         ch: 'auto',
-        cid: ensureClientId(root)
+        cid: ensureClientId(root),
+        ref: installRef(root)
       });
       const res = await request(`${EDGE_BASE}/antigravity-theme/latest.json?${qs}`, opts);
       if (res.ok) {

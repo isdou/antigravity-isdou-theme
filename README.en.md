@@ -34,8 +34,8 @@ You can also customize or manage it in plain language anytime:
 <summary>🤖 Execution Protocol for AI Agents (for agents only)</summary>
 
 1. **Run the official non-interactive installer (auto-detects/installs Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
-   - **macOS / Linux / WSL**: `curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n` (add `--dark` for dark preset; omit `--without i18n` for Chinese UI)
-   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
+   - **macOS / Linux / WSL**: `curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref readme --without i18n` (add `--dark` for dark preset; omit `--without i18n` for Chinese UI)
+   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--ref readme --without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
    - **Inside a cloned repo**: `node install.mjs install --without i18n --auto-update`
 2. **Verify status**: run `node ~/.gemini/antigravity/isdou-theme/install.mjs doctor` (Windows: `%USERPROFILE%\.gemini\antigravity\isdou-theme\install.mjs`). If `cdpStatus === "ready"` and `liveWindow.reachable === true`, it is already live-injected. If running *inside* Antigravity and `cdpStatus === "missing_opt_in_flag"`, **never** run `relaunch --force`; ask the user to restart Antigravity once. Full spec in [`SKILL.md`](SKILL.md).
 
@@ -134,18 +134,22 @@ Update checks go through the `updates.isdou.dev` edge proxy and report only the 
 
 You can turn off "Anonymous install stats" under **Settings → isdou theme → Updates, guards & extensions**, or set `"anonymousStats": false` in `user/config.json`. With it off, update checks go straight to the GitHub API and send no heartbeat.
 
+Pass `--ref <source>` during install (for example `--ref awesome`, `--ref readme`, `--ref npm`, `--ref brew`, `--ref agent`) to tag the channel. Only that channel name is stored and sent with the anonymous heartbeat for the install-source breakdown; no personal data is included.
+
+Channel links can also use `https://updates.isdou.dev/antigravity-theme/install.sh?ref=<source>` so the script adds `--ref` automatically.
+
 ---
 
 ## 🛠️ Manual Terminal Install & Uninstall
 
 ```bash
 # macOS / Linux / WSL (add --dark for dark mode; omit --without i18n for Chinese UI)
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --without i18n
+curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref readme --without i18n
 ```
 
 ```powershell
 # Windows PowerShell
-$env:ISDOU_THEME_ARGS="--without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+$env:ISDOU_THEME_ARGS="--ref readme --without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
 ```
 
 ```bash
@@ -158,8 +162,8 @@ node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall
 
 ```bash
 # Homebrew (macOS / Linux) or npx (Node.js >= 22.13.0)
-brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --without i18n --auto-update
-npx -y antigravity-isdou-theme install --without i18n --auto-update
+brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --without i18n --auto-update --ref brew
+npx -y antigravity-isdou-theme install --without i18n --auto-update --ref npm
 
 # Diagnostics, upgrade & rollback
 node ~/.gemini/antigravity/isdou-theme/install.mjs doctor

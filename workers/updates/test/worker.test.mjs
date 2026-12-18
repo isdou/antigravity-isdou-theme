@@ -7,7 +7,13 @@ import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION_SQL = fs.readFileSync(path.join(__dirname, '..', 'migrations', '0001_init.sql'), 'utf8');
+const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
+const MIGRATION_SQL = fs
+  .readdirSync(MIGRATIONS_DIR)
+  .filter((name) => name.endsWith('.sql'))
+  .sort()
+  .map((name) => fs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8'))
+  .join('\n');
 
 /**
  * 基于 Node 22 原生 node:sqlite 模拟 Cloudflare D1 绑定接口，
@@ -162,7 +168,7 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
   {
     const ctx = createCtx();
     const req1 = new Request(
-      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001'
+      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001&ref=awesome'
     );
     const res1 = await worker.fetch(req1, env, ctx);
     await ctx.flush();
@@ -177,13 +183,13 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
 
     // 同一个客户端当日二次检查应去重（DAU 仍为 1）
     const req2 = new Request(
-      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001'
+      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001&ref=awesome'
     );
     await worker.fetch(req2, env, ctx);
 
     // 第二个 Windows 客户端
     const req3 = new Request(
-      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.2.0&os=win32&arch=x64&cid=client-beta-0002'
+      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.2.0&os=win32&arch=x64&cid=client-beta-0002&ref=github'
     );
     await worker.fetch(req3, env, ctx);
     await ctx.flush();
@@ -216,12 +222,13 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
   // 4. install.sh 返回与计数
   {
     const ctx = createCtx();
-    const res = await worker.fetch(new Request('https://updates.isdou.dev/antigravity-theme/install.sh'), env, ctx);
+    const res = await worker.fetch(new Request('https://updates.isdou.dev/antigravity-theme/install.sh?ref=awesome'), env, ctx);
     await ctx.flush();
     assert.equal(res.status, 200);
     const script = await res.text();
     assert.match(script, /https:\/\/updates\.isdou\.dev/);
     assert.match(script, /install\.mjs install --auto-update/);
+    assert.match(script, /--ref awesome/);
   }
 
   // 5. /stats 鉴权校验 + 统计结果校验 + HTML 看板渲染
@@ -254,6 +261,10 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
     assert.equal(stats.versions30d.length, 2);
     assert.equal(stats.platforms30d.length, 2);
     assert.equal(stats.downloads.length, 2); // zip_download + install_script
+    assert.deepEqual(stats.sources, [
+      { ref: 'awesome', clients: 1 },
+      { ref: 'github', clients: 1 }
+    ]);
 
     const htmlRes = await worker.fetch(
       new Request(`https://updates.isdou.dev/stats?format=html&token=${env.STATS_TOKEN}`),

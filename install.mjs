@@ -3,7 +3,7 @@
  * antigravity-codex-theme · Cross-Platform Installer, Relaunch, Doctor, Verify & Rollback CLI
  *
  * Subcommands:
- *   node install.mjs install      [--channel auto|stable|insiders] [--preset codex-pure-white|codex-dark] [--only <features>] [--without <features>] [--minimal] [--with-launcher] [--target-dir <dir>] [--sync-user]
+ *   node install.mjs install      [--channel auto|stable|insiders] [--preset codex-pure-white|codex-dark] [--only <features>] [--without <features>] [--minimal] [--with-launcher] [--target-dir <dir>] [--sync-user] [--ref <source>]
  *   node install.mjs relaunch     [--channel auto|stable|insiders] [--force] [--target-dir <dir>]
  *   node install.mjs doctor       [--channel auto|stable|insiders] [--target-dir <dir>]
  *   node install.mjs verify       [--safe-mode] [--channel auto|stable|insiders] [--target-dir <dir>]
@@ -76,7 +76,8 @@ const INSTALL_INTENT_FLAGS = [
   '--target-dir',
   '--no-plugins',
   '--force-plugins',
-  '--no-colab-studio'
+  '--no-colab-studio',
+  '--ref'
 ];
 const explicitSubcommand = args.find((a) => !a.startsWith('-'));
 const subcommand =
@@ -158,7 +159,17 @@ async function runDoctor() {
   }
 }
 
+function normalizeInstallRef(raw) {
+  const value = String(raw || '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(value) ? value : '';
+}
+
 async function runInstall() {
+  const refRaw = getArg('--ref', process.env.ISDOU_INSTALL_REF || null);
+  const installRef = normalizeInstallRef(refRaw);
+  if (refRaw && !installRef) {
+    throw new Error('无效的 --ref 来源标识（仅支持字母、数字、下划线和连字符，最长 32 字符）。');
+  }
   const cliChannel = getArg('--channel', null);
   const channel = cliChannel || 'auto';
   const presetArg = getArg('--preset', hasFlag('--dark') ? 'linear-dark' : hasFlag('--light') ? 'linear-light' : null);
@@ -269,6 +280,9 @@ async function runInstall() {
     ? JSON.parse(stripUtf8Bom(fs.readFileSync(userConfigPath, 'utf8')))
     : {};
   if (typeof currentCfg.enabled !== 'boolean') currentCfg.enabled = true;
+  if (installRef && (!currentCfg.installRef || hasFlag('--ref'))) {
+    currentCfg.installRef = installRef;
+  }
   if (hasFlag('--auto-update')) currentCfg.autoUpdate = true;
   else if (hasFlag('--no-auto-update') || typeof currentCfg.autoUpdate !== 'boolean') currentCfg.autoUpdate = false;
   if (cliChannel) {
@@ -664,7 +678,7 @@ switch (subcommand) {
     antigravity-isdou-theme install --auto-update   (via Homebrew / global npm)
 
   Commands (node install.mjs <cmd> or antigravity-isdou-theme <cmd>):
-    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--no-colab-studio] [--auto-update | --no-auto-update]
+    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--no-colab-studio] [--auto-update | --no-auto-update] [--ref <source>]
     relaunch       [--channel auto|stable|insiders] [--force]
     doctor         [--channel auto|stable|insiders]
     update         [--check | --upgrade | --rollback] [--target-dir <dir>]

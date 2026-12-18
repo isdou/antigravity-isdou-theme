@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.28",
-  "programHash": "cf7f1a245851250e0187eeb13c2516b93059633925d1713c91cfa42a473ae275",
+  "programHash": "28bb5e9483f0abd35298ea922e612716e180db720e9d9123f92a9a8df1b86dfb",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -134,8 +134,8 @@
       "bytes": 13504
     },
     "installer/updates.mjs": {
-      "sha256": "c9b6626de10ff1f7b1f2bc9408e7515847e40e959fe0576bb3b5c1d3aa8013d3",
-      "bytes": 20413
+      "sha256": "faeddb6c7169cf546f8a10c4ab5ef95b835028ac0404d489beee6ffe1af8b13c",
+      "bytes": 20705
     },
     "installer/wsl.mjs": {
       "sha256": "3f7aa7dc4c8956b861ca8de9d9ce129fa9bfc0ace0afdaf188a7f0f6ff4f02d0",

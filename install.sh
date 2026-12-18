@@ -6,6 +6,7 @@ set -euo pipefail
 #   curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
 #   curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --dark
 #   curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --no-colab-studio
+#   curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref awesome
 
 REPO="${ISDOU_THEME_REPO:-isdou/antigravity-isdou-theme}"
 REQ_TAG="${ISDOU_THEME_VERSION:-latest}"

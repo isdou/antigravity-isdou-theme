@@ -2,6 +2,7 @@
 # 用法示例：
 #   irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
 #   $env:ISDOU_THEME_ARGS="--dark"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+#   $env:ISDOU_THEME_ARGS="--ref awesome"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
 
 param(
   [Parameter(ValueFromRemainingArguments = $true)]

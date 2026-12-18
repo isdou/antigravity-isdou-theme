@@ -13,7 +13,7 @@ description: Install, configure, verify, update, troubleshoot, or uninstall anti
 
 - **macOS / Linux / WSL**：
   ```bash
-  curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash
+  curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref agent
   ```
   - 深色预设：在末尾追加 `-s -- --dark`
   - 保留原生英文界面：追加 `-s -- --without i18n`（可组合：`bash -s -- --dark --without i18n`）
@@ -27,19 +27,19 @@ description: Install, configure, verify, update, troubleshoot, or uninstall anti
   ```
   - 传参方式（如深色 / 保留英文）：
     ```powershell
-    $env:ISDOU_THEME_ARGS="--dark --without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+    $env:ISDOU_THEME_ARGS="--ref agent --dark --without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
     ```
 
 - **若当前工作区已是本仓库源码**（存在 `./install.mjs`）：
   直接执行：
   ```bash
-  node install.mjs install --auto-update
+  node install.mjs install --auto-update --ref agent
   ```
   （确保当前 `node -v` 为 `>= 22.13.0`；若低于该版本，优先走上面的 `install.sh` / `install.ps1` 自动探测并处理。）
 
 - **仅当以上脚本无法访问 GitHub Releases 时**，再作为兜底尝试：
-  - `brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update`（macOS / Linux）
-  - `npx -y antigravity-isdou-theme install --auto-update`（需已有 Node.js `>= 22.13.0`）
+  - `brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update --ref agent`（macOS / Linux）
+  - `npx -y antigravity-isdou-theme install --auto-update --ref agent`（需已有 Node.js `>= 22.13.0`）
 
 ## 2. 安装后校验与 CDP 端口安全处理（关键）
 

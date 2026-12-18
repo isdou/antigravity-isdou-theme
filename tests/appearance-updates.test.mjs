@@ -249,3 +249,31 @@ test('inspectLatestUpdate and prepareProgramUpgrade verify ZIP archives and guar
   assert.equal(devGuard.ok, false);
   assert.equal(devGuard.status, 'development');
 });
+
+test('anonymous heartbeat reports installRef and defaults to direct', async t => {
+  const first = installation(t);
+  const next = first.next(1);
+  fs.writeFileSync(
+    first.config,
+    JSON.stringify({ enabled: true, autoUpdate: true, anonymousStats: true, installRef: 'Awesome_List' })
+  );
+  const seen = [];
+  const request = async (url) => {
+    seen.push(String(url));
+    return Response.json({ tag_name: `v${next}`, draft: false, prerelease: false, assets: [] });
+  };
+  await inspectLatestUpdate(first.dir, { request });
+  assert.equal(seen.length, 1);
+  assert.match(seen[0], /^https:\/\/updates\.isdou\.dev\/antigravity-theme\/latest\.json\?/);
+  assert.match(seen[0], /[?&]ref=awesome_list(&|$)/);
+
+  const second = installation(t);
+  const seenDefault = [];
+  await inspectLatestUpdate(second.dir, {
+    request: async (url) => {
+      seenDefault.push(String(url));
+      return Response.json({ tag_name: `v${second.next(1)}`, draft: false, prerelease: false, assets: [] });
+    }
+  });
+  assert.match(seenDefault[0], /[?&]ref=direct(&|$)/);
+});
