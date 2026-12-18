@@ -34,8 +34,8 @@ You can also customize or manage it in plain language anytime:
 <summary>🤖 Execution Protocol for AI Agents (for agents only)</summary>
 
 1. **Run the official non-interactive installer (auto-detects/installs Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
-   - **macOS / Linux / WSL**: `curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref readme --without i18n` (add `--dark` for dark preset; omit `--without i18n` for Chinese UI)
-   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--ref readme --without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
+   - **macOS / Linux / WSL**: `curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref agent --without i18n` (add `--dark` for dark preset; omit `--without i18n` for Chinese UI)
+   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--ref agent --without i18n"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
    - **Inside a cloned repo**: `node install.mjs install --without i18n --auto-update`
 2. **Verify status**: run `node ~/.gemini/antigravity/isdou-theme/install.mjs doctor` (Windows: `%USERPROFILE%\.gemini\antigravity\isdou-theme\install.mjs`). If `cdpStatus === "ready"` and `liveWindow.reachable === true`, it is already live-injected. If running *inside* Antigravity and `cdpStatus === "missing_opt_in_flag"`, **never** run `relaunch --force`; ask the user to restart Antigravity once. Full spec in [`SKILL.md`](SKILL.md).
 
