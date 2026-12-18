@@ -6,6 +6,32 @@
   <title>antigravity-isdou-theme — Minimalist UI, Quota HUD & Workflow Suite for Google Antigravity</title>
   <meta name="description" content="One-command UI overhaul, dual 5h/weekly quota HUD, skill token auditor, project UI asset library, and workflow tools for Google Antigravity. Zero binary patches." />
   <link rel="icon" type="image/png" href="./images/logo.png" />
+  <link rel="canonical" href="https://theme.isdou.dev/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="antigravity-isdou-theme · isdou" />
+  <meta property="og:title" content="antigravity-isdou-theme — Minimalist UI, Quota HUD &amp; Workflow Suite for Google Antigravity" />
+  <meta property="og:description" content="One-command UI overhaul, Simplified Chinese localization, dual 5h/weekly quota HUD, skill token auditor, and UI asset library for Google Antigravity. Zero binary patches." />
+  <meta property="og:url" content="https://theme.isdou.dev/" />
+  <meta property="og:image" content="https://theme.isdou.dev/images/logo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "@id": "https://theme.isdou.dev/#software",
+      "name": "antigravity-isdou-theme",
+      "description": "Minimalist UI overhaul, Simplified Chinese localization, dual 5h/weekly quota HUD, UI asset library, and skill token auditor for Google Antigravity with zero binary patches.",
+      "url": "https://theme.isdou.dev/",
+      "downloadUrl": "https://github.com/isdou/antigravity-isdou-theme/releases",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Windows, Linux",
+      "license": "https://github.com/isdou/antigravity-isdou-theme/blob/main/LICENSE",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "@id": "https://isdou.com/#chaselyn", "name": "Chaselyn", "alternateName": "isdou", "url": "https://isdou.com/" },
+      "publisher": { "@type": "Organization", "@id": "https://isdou.com/#isdou", "name": "isdou", "url": "https://isdou.com/" },
+      "sameAs": ["https://github.com/isdou/antigravity-isdou-theme"]
+    }
+  </script>
   <style>
     :root {
       --bg: #fafafa;
@@ -284,8 +310,8 @@
   <script>
     const CMDS = {
       agent: () => COPY[lang].agentPrompt,
-      curl: () => 'curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash',
-      ps: () => 'irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex',
+      curl: () => 'curl -fsSL https://theme.isdou.dev/install.sh | bash',
+      ps: () => 'irm https://theme.isdou.dev/install.ps1 | iex',
       brew: () => 'brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update',
       npx: () => 'npx -y antigravity-isdou-theme install --auto-update'
     };
