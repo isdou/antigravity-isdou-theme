@@ -308,12 +308,15 @@
   </footer>
 
   <script>
+    const refParam = new URLSearchParams(location.search).get('ref') || '';
+    const installRef = /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(refParam.trim()) ? refParam.trim().toLowerCase() : 'site';
+    const refFlag = `--ref ${installRef}`;
     const CMDS = {
       agent: () => COPY[lang].agentPrompt,
-      curl: () => 'curl -fsSL https://theme.isdou.dev/install.sh | bash',
-      ps: () => 'irm https://theme.isdou.dev/install.ps1 | iex',
-      brew: () => 'brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update',
-      npx: () => 'npx -y antigravity-isdou-theme install --auto-update'
+      curl: () => `curl -fsSL https://theme.isdou.dev/install.sh | bash -s -- ${refFlag}`,
+      ps: () => `$env:ISDOU_THEME_ARGS="${refFlag}"; irm https://theme.isdou.dev/install.ps1 | iex`,
+      brew: () => `brew install isdou/tap/antigravity-isdou-theme && antigravity-isdou-theme install --auto-update ${refFlag}`,
+      npx: () => `npx -y antigravity-isdou-theme install --auto-update ${refFlag}`
     };
 
     const COPY = {
