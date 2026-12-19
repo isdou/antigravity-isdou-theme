@@ -51,15 +51,22 @@ export function buildToolDefinitions() {
   return [
     {
       name: 'open_project_board',
-      title: '项目看板',
-      description: '打开交互式本地项目看板（支持看板/列表双视图、左右拖拽切换项目上线状态、编辑产品补充信息、记录功能/想法/下一步行动，以及与 Linny 双向同步）。',
+      title: 'Open Project Board',
+      description: 'Open the interactive local Project Board UI with Kanban and List views, drag-and-drop lifecycle columns, product metadata editing, structured records (features, ideas, next actions), and optional two-way Linny sync.',
+      annotations: {
+        title: 'Open Project Board',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          status: { type: 'string', description: '可选：按状态列 ID 过滤（如 unspecified、inDevelopment、beta、live、paused）' },
-          query: { type: 'string', description: '可选：按名称、路径、仓库或简介搜索' },
-          includeHidden: { type: 'boolean', description: '可选：是否包含已隐藏项目' },
-          includeArchived: { type: 'boolean', description: '可选：是否包含已归档项目' }
+          status: { type: 'string', description: 'Optional column status ID filter (e.g., unspecified, inDevelopment, beta, live, paused).' },
+          query: { type: 'string', description: 'Optional keyword search matching project name, path, repository, or summary.' },
+          includeHidden: { type: 'boolean', description: 'Optional flag to include projects hidden from the board.' },
+          includeArchived: { type: 'boolean', description: 'Optional flag to include archived projects.' }
         },
         additionalProperties: false
       },
@@ -67,27 +74,41 @@ export function buildToolDefinitions() {
     },
     {
       name: 'list_projects_board',
-      title: '列出项目看板数据',
-      description: '查询所有 Antigravity 本地项目的看板状态、Git 分支、最近活跃时间、对话数、产品补充信息与待办记录。适合纯问答与全局盘点。',
+      title: 'List Project Board Summary',
+      description: 'Query all discovered local Antigravity projects along with their Kanban lifecycle status, Git branch, recent activity, conversation counts, product metadata, and open records. Best for read-only status checks and portfolio reviews.',
+      annotations: {
+        title: 'List Project Board Summary',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          status: { type: 'string', description: '按状态列 ID 过滤' },
-          query: { type: 'string', description: '关键词搜索' },
-          includeHidden: { type: 'boolean' },
-          includeArchived: { type: 'boolean' }
+          status: { type: 'string', description: 'Optional column status ID filter.' },
+          query: { type: 'string', description: 'Optional keyword filter matching name, path, or repository.' },
+          includeHidden: { type: 'boolean', description: 'Optional flag to include hidden projects.' },
+          includeArchived: { type: 'boolean', description: 'Optional flag to include archived projects.' }
         },
         additionalProperties: false
       }
     },
     {
       name: 'get_project_detail',
-      title: '获取单个项目详情',
-      description: '获取指定项目的完整详情，包括 README 节选、Git 状态、准备度信号、产品补充信息、全部记录与状态流转时间线。',
+      title: 'Get Project Detail',
+      description: 'Retrieve full details for a specific local project including README excerpt, Git status, readiness signals, product metadata, all records, and status transition timeline.',
+      annotations: {
+        title: 'Get Project Detail',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string', description: 'Antigravity 项目 ID' }
+          projectId: { type: 'string', description: 'Unique local Antigravity project ID.' }
         },
         required: ['projectId'],
         additionalProperties: false
@@ -95,15 +116,22 @@ export function buildToolDefinitions() {
     },
     {
       name: 'update_project_status',
-      title: '切换项目看板状态',
-      description: '将项目移动到目标泳道状态（如 unspecified、inDevelopment、beta、live、paused 或自定义泳道），落盘并在已连接 Linny 时同步更新。',
+      title: 'Update Project Lifecycle Status',
+      description: 'Move a project to a target Kanban column status (e.g., unspecified, inDevelopment, beta, live, paused, or a custom column), persist locally, and sync with Linny if connected.',
+      annotations: {
+        title: 'Update Project Lifecycle Status',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string', description: '项目 ID' },
-          status: { type: 'string', description: '目标泳道状态 ID' },
-          order: { type: 'number', description: '可选：列内排序序号' },
-          source: { type: 'string', enum: ['ui', 'mcp', 'linny'] }
+          projectId: { type: 'string', description: 'Unique local project ID.' },
+          status: { type: 'string', description: 'Target lifecycle column ID.' },
+          order: { type: 'number', description: 'Optional sort index within the target column.' },
+          source: { type: 'string', enum: ['ui', 'mcp', 'linny'], description: 'Optional origin of the status update ("ui", "mcp", or "linny").' }
         },
         required: ['projectId', 'status'],
         additionalProperties: false
@@ -111,18 +139,25 @@ export function buildToolDefinitions() {
     },
     {
       name: 'update_project_meta',
-      title: '更新项目产品补充信息',
-      description: '更新项目的对外产品名、官网链接、App Store/TestFlight 链接、备注、GitHub 仓库标识（owner/repo）或看板隐藏开关。',
+      title: 'Update Project Product Metadata',
+      description: 'Update product metadata for a project, including public product name, website URL, App Store / TestFlight URL, notes, GitHub owner/repo identifier, or board visibility toggle.',
+      annotations: {
+        title: 'Update Project Product Metadata',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string' },
-          productName: { type: 'string' },
-          websiteUrl: { type: 'string' },
-          appUrl: { type: 'string' },
-          notes: { type: 'string' },
-          repoFullName: { type: 'string' },
-          hiddenOnBoard: { type: 'boolean' }
+          projectId: { type: 'string', description: 'Unique local project ID.' },
+          productName: { type: 'string', description: 'Optional public-facing product name.' },
+          websiteUrl: { type: 'string', description: 'Optional official website URL.' },
+          appUrl: { type: 'string', description: 'Optional App Store, TestFlight, or release download URL.' },
+          notes: { type: 'string', description: 'Optional freeform product notes.' },
+          repoFullName: { type: 'string', description: 'Optional GitHub repository slug in "owner/repo" format.' },
+          hiddenOnBoard: { type: 'boolean', description: 'Optional flag to hide or show the project on the board.' }
         },
         required: ['projectId'],
         additionalProperties: false
@@ -130,15 +165,22 @@ export function buildToolDefinitions() {
     },
     {
       name: 'add_project_record',
-      title: '添加项目记录',
-      description: '为项目新增一条 Linny 风格记录：功能 (feature)、想法 (idea) 或下一步行动 (action)。',
+      title: 'Add Project Record',
+      description: 'Add a structured Linny-style record to a project: a feature, an idea, or a next action.',
+      annotations: {
+        title: 'Add Project Record',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string' },
-          kind: { type: 'string', enum: ['feature', 'idea', 'action'], default: 'idea' },
-          title: { type: 'string' },
-          detail: { type: 'string' }
+          projectId: { type: 'string', description: 'Unique local project ID.' },
+          kind: { type: 'string', enum: ['feature', 'idea', 'action'], default: 'idea', description: 'Record type: "feature", "idea", or "action".' },
+          title: { type: 'string', description: 'Short title for the record.' },
+          detail: { type: 'string', description: 'Optional extended description or acceptance context.' }
         },
         required: ['projectId', 'title'],
         additionalProperties: false
@@ -146,16 +188,23 @@ export function buildToolDefinitions() {
     },
     {
       name: 'toggle_project_record',
-      title: '切换或编辑项目记录',
-      description: '切换一条项目记录的完成状态，或更新其标题与详情。',
+      title: 'Toggle or Edit Project Record',
+      description: 'Toggle completion state of an existing project record or update its title and detail text.',
+      annotations: {
+        title: 'Toggle or Edit Project Record',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string' },
-          recordId: { type: 'string' },
-          isCompleted: { type: 'boolean' },
-          title: { type: 'string' },
-          detail: { type: 'string' }
+          projectId: { type: 'string', description: 'Unique local project ID.' },
+          recordId: { type: 'string', description: 'Unique ID of the project record to update.' },
+          isCompleted: { type: 'boolean', description: 'Optional explicit completion state.' },
+          title: { type: 'string', description: 'Optional updated record title.' },
+          detail: { type: 'string', description: 'Optional updated record details.' }
         },
         required: ['projectId', 'recordId'],
         additionalProperties: false
@@ -163,13 +212,20 @@ export function buildToolDefinitions() {
     },
     {
       name: 'delete_project_record',
-      title: '删除项目记录',
-      description: '删除单条项目记录（仅限看板 UI 交互调用）。',
+      title: 'Delete Project Record',
+      description: 'Delete a single project record from the local store (UI-only action invoked from the interactive board).',
+      annotations: {
+        title: 'Delete Project Record',
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string' },
-          recordId: { type: 'string' }
+          projectId: { type: 'string', description: 'Unique local project ID.' },
+          recordId: { type: 'string', description: 'Unique ID of the project record to delete.' }
         },
         required: ['projectId', 'recordId'],
         additionalProperties: false
@@ -178,14 +234,21 @@ export function buildToolDefinitions() {
     },
     {
       name: 'board_reorder_column',
-      title: '拖拽重排项目泳道与顺序',
-      description: '看板拖拽卡片落位时一次性更新目标泳道与列内排序（仅限看板 UI 调用）。',
+      title: 'Reorder Kanban Column',
+      description: 'Atomically update a project\'s target column and card ordering after a drag-and-drop operation (UI-only).',
+      annotations: {
+        title: 'Reorder Kanban Column',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string' },
-          targetStatus: { type: 'string' },
-          orderedIds: { type: 'array', items: { type: 'string' } }
+          projectId: { type: 'string', description: 'Dragged project ID.' },
+          targetStatus: { type: 'string', description: 'Destination column status ID.' },
+          orderedIds: { type: 'array', items: { type: 'string' }, description: 'Optional full ordered list of project IDs in the target column.' }
         },
         required: ['projectId', 'targetStatus'],
         additionalProperties: false
@@ -194,16 +257,23 @@ export function buildToolDefinitions() {
     },
     {
       name: 'board_manage_columns',
-      title: '管理看板泳道列',
-      description: '新增、重命名、删除或重排看板泳道列（仅限看板 UI 调用）。',
+      title: 'Manage Board Columns',
+      description: 'Add, rename, delete, or reorder Kanban lifecycle columns in the Project Board UI (UI-only).',
+      annotations: {
+        title: 'Manage Board Columns',
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          action: { type: 'string', enum: ['add', 'rename', 'delete', 'reorder'] },
-          columnId: { type: 'string' },
-          title: { type: 'string' },
-          color: { type: 'string' },
-          orderedIds: { type: 'array', items: { type: 'string' } }
+          action: { type: 'string', enum: ['add', 'rename', 'delete', 'reorder'], description: 'Column management operation to perform.' },
+          columnId: { type: 'string', description: 'Target column ID (required for rename or delete).' },
+          title: { type: 'string', description: 'Column display title (required for add or rename).' },
+          color: { type: 'string', description: 'Optional hex or CSS accent color for the column.' },
+          orderedIds: { type: 'array', items: { type: 'string' }, description: 'Ordered list of column IDs (required for reorder).' }
         },
         required: ['action'],
         additionalProperties: false
@@ -212,12 +282,19 @@ export function buildToolDefinitions() {
     },
     {
       name: 'board_open_folder',
-      title: '在系统文件管理器打开项目目录',
-      description: '在 Finder / 文件管理器中打开指定已发现项目的本地文件夹（仅限看板 UI 调用）。',
+      title: 'Reveal Project Folder',
+      description: 'Open a discovered local project directory in the OS file manager (Finder / Explorer, UI-only).',
+      annotations: {
+        title: 'Reveal Project Folder',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          projectId: { type: 'string' }
+          projectId: { type: 'string', description: 'Unique local project ID whose folder should be opened.' }
         },
         required: ['projectId'],
         additionalProperties: false
@@ -226,13 +303,20 @@ export function buildToolDefinitions() {
     },
     {
       name: 'board_configure_linny',
-      title: '配置 Linny 本地 MCP 连接',
-      description: '测试并保存或清除 Linny 本地 HTTP MCP 连接地址（仅限看板 UI 调用）。',
+      title: 'Configure Local Linny MCP Endpoint',
+      description: 'Test and save or clear the optional local HTTP Linny MCP endpoint URL (UI-only).',
+      annotations: {
+        title: 'Configure Local Linny MCP Endpoint',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          url: { type: 'string' },
-          clear: { type: 'boolean' }
+          url: { type: 'string', description: 'Local Linny HTTP MCP endpoint URL to test and save.' },
+          clear: { type: 'boolean', description: 'Set to true to disconnect and remove the saved Linny endpoint.' }
         },
         additionalProperties: false
       },
@@ -240,8 +324,15 @@ export function buildToolDefinitions() {
     },
     {
       name: 'board_sync_linny',
-      title: '与 Linny 双向同步数据',
-      description: '立即与已连接的本地 Linny MCP 服务同步项目上线状态、产品补充信息和仓库记录。',
+      title: 'Sync with Linny',
+      description: 'Run an immediate two-way synchronization of project statuses, product metadata, and records with the configured local Linny MCP server.',
+      annotations: {
+        title: 'Sync with Linny',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true
+      },
       inputSchema: {
         type: 'object',
         properties: {},
