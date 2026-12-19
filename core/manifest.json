@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "0.6.29",
-  "programHash": "28bb5e9483f0abd35298ea922e612716e180db720e9d9123f92a9a8df1b86dfb",
+  "programHash": "222e1bf53fbb04d4d135a361ea36f7a5b6e753ccbb95081ed96da4b61a5dc64d",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -166,12 +166,12 @@
       "bytes": 55100
     },
     "runtime/52-t3-sidebar.js": {
-      "sha256": "527df146dc1f2cf673dac941a289ea0b4d42c1daa1b6c59cd3130954acd3d607",
-      "bytes": 138920
+      "sha256": "e0931d54ad25afe2dc5a6080c758a5fe453452b7a829d42b2390eab72f67d322",
+      "bytes": 139359
     },
     "runtime/54-module-manager.js": {
-      "sha256": "d35f5b0d2a8953214abbc03d62d43607ad2a2f086d7601592ccc2e9fedbc1f8e",
-      "bytes": 63025
+      "sha256": "7be91c0dd506585ccb25434ec2494c983f108f15b69e1d1ec1be82655a4f74cc",
+      "bytes": 63860
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -198,8 +198,8 @@
       "bytes": 24819
     },
     "runtime/60-i18n-engine.js": {
-      "sha256": "7f8531566f7c8b76015cbc17cfeda900cfda3ac4f23749e60c997ab893a573d2",
-      "bytes": 26206
+      "sha256": "7bfbe3b7f6dc0db6077540e818ca806150f8fae14c50dc05d7a22926e5204eb3",
+      "bytes": 28720
     },
     "runtime/62-account-switcher.js": {
       "sha256": "408e8f8b8a3e388ef6868cac1d3e64a47d0cdabfbb5ae71e02b1ad18ea63166a",

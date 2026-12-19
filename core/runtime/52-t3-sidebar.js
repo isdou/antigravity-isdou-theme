@@ -1497,8 +1497,19 @@
         }, 600);
       }
 
+      function findVirtualSectionButton(selector) {
+        if (Array.isArray(selector)) {
+          for (const sel of selector) {
+            const found = document.querySelector(sel);
+            if (found) return found;
+          }
+          return null;
+        }
+        return document.querySelector(selector);
+      }
+
       function clickWithAnchor(selector, anchorEl) {
-        const btn = document.querySelector(selector);
+        const btn = findVirtualSectionButton(selector);
         if (!btn) return false;
         if (anchorEl) bindMenuAnchorOverride(btn, anchorEl);
         btn.click();
@@ -1564,7 +1575,10 @@
             e.preventDefault();
             e.stopPropagation();
             triggerVirtualSectionButton(
-              '[data-testid="section-header"][data-section-id="main-section-header"] button[aria-haspopup="menu"]',
+              [
+                '[data-testid="customize-sidebar-button"]',
+                '[data-testid="section-header"][data-section-id="main-section-header"] button[aria-haspopup="menu"]'
+              ],
               e.currentTarget
             );
           });
@@ -1572,7 +1586,7 @@
           hdr.querySelector('[data-isdou-action="add-project"]')?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            triggerVirtualSectionButton('[data-testid="sidebar-add-project-button"]');
+            triggerVirtualSectionButton('[data-testid="sidebar-add-project-button"]', e.currentTarget);
           });
 
           hdr.querySelector('[data-isdou-action="new-chat"]')?.addEventListener('click', (e) => {

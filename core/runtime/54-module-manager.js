@@ -518,6 +518,7 @@
           `</div>` +
           `<div class="mm-head-actions">` +
           `<div class="mm-master-pill"><span>总开关</span>${renderSwitch('data-mm-master="1"', masterEnabled, '扩展总开关')}</div>` +
+          `<div class="mm-master-pill"><span>中文界面</span>${renderSwitch('data-mm-toggle="i18n"', modState.i18n !== false, '中文界面')}</div>` +
           `<span class="mm-head-sep" aria-hidden="true"></span>` +
           `<button type="button" class="mm-btn" data-mm-bulk="all" title="提示词联想沿用单项设置" ${busy ? 'disabled' : ''}>开启常规模块</button>` +
           `<button type="button" class="mm-btn" data-mm-bulk="core" ${busy ? 'disabled' : ''}>仅留核心</button>` +
@@ -677,7 +678,14 @@
           btn.addEventListener('click', () => {
             const key = btn.getAttribute('data-mm-toggle');
             const modState = (snapshot && snapshot.modules) || MODULES;
-            void applyMutation({ action: 'toggleModule', key, value: modState[key] === false });
+            const nextVal = modState[key] === false;
+            if (key === 'i18n') {
+              try {
+                if (nextVal) void window.__ag_native_i18n_bridge?.enable?.();
+                else window.__ag_native_i18n_bridge?.disable?.({ forceEnglish: true });
+              } catch {}
+            }
+            void applyMutation({ action: 'toggleModule', key, value: nextVal });
           });
         });
         container.querySelectorAll('[data-mm-ext]').forEach((btn) => {
@@ -810,11 +818,15 @@
           return;
         }
 
-        const anchorItem = els.sidebar.querySelector('[data-testid="settings-nav-item-Browser"]')?.closest('.group\\/nav-item');
+        const anchorItem = (
+          els.sidebar.querySelector('[data-testid="settings-nav-item-Appearance"]') ||
+          els.sidebar.querySelector('[data-testid="settings-nav-item-Browser"]')
+        )?.closest('.group\\/nav-item');
         const listHost = anchorItem?.parentElement || els.sidebar.querySelector('.flex.flex-col.gap-0\\.5');
-        if (listHost && !document.getElementById(NAV_WRAP_ID)) {
+        let wrap = document.getElementById(NAV_WRAP_ID);
+        if (listHost && !wrap) {
           const verTag = boot.programVersion ? `v${boot.programVersion}` : '';
-          const wrap = document.createElement('div');
+          wrap = document.createElement('div');
           wrap.id = NAV_WRAP_ID;
           wrap.className = 'relative group/nav-item mx-2';
           wrap.setAttribute('data-ag-i18n-exclude', 'true');
@@ -833,6 +845,10 @@
             e.stopPropagation();
             activateSettingsTab();
           });
+        } else if (wrap && anchorItem && anchorItem.parentElement) {
+          if (wrap.parentElement !== anchorItem.parentElement || wrap.previousElementSibling !== anchorItem) {
+            anchorItem.insertAdjacentElement('afterend', wrap);
+          }
         }
 
         if (!document.getElementById(PANE_ID)) {

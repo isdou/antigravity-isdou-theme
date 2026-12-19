@@ -37,7 +37,33 @@
     'fil', 'uk', 'ms', 'ro', 'sv', 'si', 'cs', 'fi', 'uz', 'kk'
   ];
   const NATIVE_I18N_LS_KEY = 'isdou.nativeI18n.locale';
+  const NATIVE_I18N_DISABLED_KEY = 'isdou.nativeI18n.disabledByModule';
+  const NATIVE_I18N_LAST_ZH_KEY = 'isdou.nativeI18n.lastZhLocale';
   const NATIVE_I18N_AUTO_SENTINEL = '__auto__';
+
+  function readLsFlag(key) {
+    try {
+      return window.localStorage ? window.localStorage.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLsFlag(key, value) {
+    try {
+      if (!window.localStorage) return;
+      if (value === null || value === undefined || value === '') {
+        if (typeof window.localStorage.removeItem === 'function') window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, '');
+      } else {
+        window.localStorage.setItem(key, String(value));
+      }
+    } catch {}
+  }
+
+  function isChineseLocale(locale) {
+    return /^zh(?:-|_|$)/i.test(String(locale || '').trim());
+  }
 
   function escapeRegExpI18n(str) {
     return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -364,27 +390,31 @@
   }
 
   function getOrCreateNativeI18nBridge() {
-    if (window.__ag_native_i18n_bridge) return window.__ag_native_i18n_bridge;
+    const bridge =
+      window.__ag_native_i18n_bridge ||
+      (window.__ag_native_i18n_bridge = {
+        attached: false,
+        mode: 'idle', // 'idle' | 'native-builtin' | 'native-bridge' | 'disabled'
+        active: false,
+        targetI18n: null,
+        nativeStatusUnsub: null,
+        autoSwitchedNative: false,
+        storageService: null,
+        storageUnsub: null,
+        writingStorage: false,
+        forceParentRender: null,
+        origI18n: null,
+        origChromeI18n: null,
+        listeners: new Set(),
+        catalogCache: new Map(),
+        messages: null,
+        snapshot: { locale: 'en', preference: null, enabled: false },
+        reqSeq: 0,
+        retryTimer: null
+      });
 
-    const bridge = {
-      attached: false,
-      mode: 'idle', // 'idle' | 'native-builtin' | 'native-bridge' | 'disabled'
-      active: false,
-      targetI18n: null,
-      nativeStatusUnsub: null,
-      autoSwitchedNative: false,
-      storageService: null,
-      storageUnsub: null,
-      writingStorage: false,
-      forceParentRender: null,
-      origI18n: null,
-      origChromeI18n: null,
-      listeners: new Set(),
-      catalogCache: new Map(),
-      messages: null,
-      snapshot: { locale: 'en', preference: null, enabled: false },
-      reqSeq: 0,
-      retryTimer: null,
+    // 每次热重载都刷新方法引用，确保已运行窗口立即获得最新实现并保留已挂载状态
+    Object.assign(bridge, {
 
       updateStatus() {
         window.__ag_native_i18n_status = {
@@ -608,10 +638,16 @@
         this.active = true;
         const supported = this.targetI18n.supportedLocales;
         if (this.mode === 'native-builtin') {
+          const wasDisabledByModule = readLsFlag(NATIVE_I18N_DISABLED_KEY) === '1';
+          if (wasDisabledByModule) writeLsFlag(NATIVE_I18N_DISABLED_KEY, null);
           const snap = this.targetI18n.getLocaleSnapshot();
-          if (snap && snap.locale === 'en' && !snap.preference) {
+          if (snap && snap.locale === 'en' && (!snap.preference || wasDisabledByModule)) {
+            const savedZh = normalizeSupportedLocale(readLsFlag(NATIVE_I18N_LAST_ZH_KEY) || '', supported);
             const persisted = readPersistedLocalePref(this.storageService);
-            const initial = resolveInitialNativeLocale(supported, persisted);
+            const initial =
+              wasDisabledByModule && savedZh && isChineseLocale(savedZh)
+                ? { locale: savedZh, preference: savedZh }
+                : resolveInitialNativeLocale(supported, wasDisabledByModule ? null : persisted);
             if (initial.locale && initial.locale !== 'en') {
               const ok = await this.setLocale(initial.preference || initial.locale, { persist: false });
               if (ok) this.autoSwitchedNative = true;
@@ -649,7 +685,7 @@
         return true;
       },
 
-      disable() {
+      disable({ forceEnglish = false } = {}) {
         if (this.retryTimer) {
           clearTimeout(this.retryTimer);
           this.retryTimer = null;
@@ -657,28 +693,43 @@
         this.reqSeq++;
         this.active = false;
         if (!this.attached) {
-          this.mode = 'disabled';
-          this.updateStatus();
-          return;
+          if (!this.attachIfNeeded()) {
+            this.mode = 'disabled';
+            this.updateStatus();
+            return false;
+          }
         }
         if (this.mode === 'native-builtin') {
-          if (this.autoSwitchedNative) {
+          const snap = this.targetI18n && this.targetI18n.getLocaleSnapshot ? this.targetI18n.getLocaleSnapshot() : null;
+          const curLocale = snap && snap.locale ? snap.locale : this.snapshot.locale;
+          if (forceEnglish) {
+            if (isChineseLocale(curLocale)) {
+              writeLsFlag(NATIVE_I18N_LAST_ZH_KEY, curLocale);
+            }
+            writeLsFlag(NATIVE_I18N_DISABLED_KEY, '1');
+            this.autoSwitchedNative = false;
+            if (isChineseLocale(curLocale)) {
+              try {
+                void this.targetI18n.setLocale('en');
+              } catch {}
+            }
+          } else if (this.autoSwitchedNative) {
             this.autoSwitchedNative = false;
             try {
               void this.targetI18n.setLocale(null);
             } catch {}
           }
           this.updateStatus();
-          return;
+          return true;
         }
         this.messages = null;
         this.snapshot = { locale: 'en', preference: null, enabled: false };
         applyDocumentLangDir('en');
         this.notify();
+        return true;
       }
-    };
+    });
 
-    window.__ag_native_i18n_bridge = bridge;
     return bridge;
   }
 
@@ -686,7 +737,7 @@
     try {
       const bridge = window.__ag_native_i18n_bridge;
       if (bridge && typeof bridge.disable === 'function') {
-        bridge.disable();
+        bridge.disable({ forceEnglish: false });
       }
     } catch {}
   };
@@ -703,7 +754,16 @@
       });
     }
     if (!MODULES.i18n) {
-      bridge.disable();
+      let offAttempts = 0;
+      const tryDisable = () => {
+        offAttempts++;
+        const ok = bridge.disable({ forceEnglish: true });
+        if (ok || MODULES.i18n) return;
+        if (offAttempts < 25) {
+          bridge.retryTimer = setTimeout(tryDisable, offAttempts < 8 ? 120 : 300);
+        }
+      };
+      tryDisable();
       return;
     }
     let attempts = 0;

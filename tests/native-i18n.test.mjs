@@ -270,3 +270,29 @@ test('native i18n bridge does not monkey-patch when Antigravity natively enables
   assert.equal(h.windowObj.__ag_native_i18n_status.mode, 'native-builtin');
   assert.deepEqual(h.nativeSetLocaleCalls, ['zh-CN']);
 });
+
+test('toggling i18n off switches native-builtin zh-CN back to en and toggling back on restores zh-CN', async () => {
+  const h = createHarness({
+    modulesI18n: true,
+    nativeEnabled: true,
+    nativeLocale: 'zh-CN',
+    nativePreference: 'zh-CN',
+    navigatorLanguages: ['zh-CN']
+  });
+  h.run();
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(h.windowObj.__ag_native_i18n_status.mode, 'native-builtin');
+  assert.deepEqual(h.nativeSetLocaleCalls, []);
+
+  // 关掉中文界面开关 -> 主动切回官方英文 en
+  h.run(false);
+  await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(h.nativeSetLocaleCalls, ['en']);
+  assert.equal(h.lsMap.get('isdou.nativeI18n.disabledByModule'), '1');
+  assert.equal(h.lsMap.get('isdou.nativeI18n.lastZhLocale'), 'zh-CN');
+
+  // 再打开中文界面开关 -> 恢复 zh-CN
+  h.run(true);
+  await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(h.nativeSetLocaleCalls, ['en', 'zh-CN']);
+});
