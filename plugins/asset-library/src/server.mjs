@@ -30,42 +30,63 @@ export function buildToolDefinitions() {
   return [
     {
       name: 'search_assets',
-      title: '搜索 UI 资产库',
-      description: '按关键词、标签、分组、项目名或类型搜索 UI 资产库里的图片（设计图/截图/Logo）与代码产物（SVG/HTML/Markdown/代码片段）。',
+      title: 'Search UI Asset Library',
+      description: 'Search local UI assets (design mockups, screenshots, logos) and code deliverables (SVG, HTML, Markdown, code snippets) by keyword, tag, collection, project, or kind.',
+      annotations: {
+        title: 'Search UI Asset Library',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          search: { type: 'string', description: '关键词（匹配名称、标签、分组名或项目名）' },
-          tag: { type: 'string', description: '按标签过滤' },
-          collectionId: { type: 'string', description: '按分组 ID 过滤' },
-          collectionName: { type: 'string', description: '按分组名称模糊过滤' },
-          projectId: { type: 'string', description: '按项目 ID 过滤' },
-          projectName: { type: 'string', description: '按项目名称模糊过滤' },
-          kind: { type: 'string', enum: ['all', 'image', 'deliverable'], default: 'all', description: '资产类型过滤' },
-          limit: { type: 'number', description: '返回数量上限（默认 30，最大 200）' },
-          offset: { type: 'number', description: '分页偏移量' }
+          search: { type: 'string', description: 'Keyword matching asset name, tags, collection name, or project name.' },
+          tag: { type: 'string', description: 'Filter by exact tag.' },
+          collectionId: { type: 'string', description: 'Filter by collection UUID.' },
+          collectionName: { type: 'string', description: 'Filter by fuzzy collection name.' },
+          projectId: { type: 'string', description: 'Filter by associated project ID.' },
+          projectName: { type: 'string', description: 'Filter by fuzzy project name.' },
+          kind: { type: 'string', enum: ['all', 'image', 'deliverable'], default: 'all', description: 'Filter by asset kind ("all", "image", or "deliverable").' },
+          limit: { type: 'number', description: 'Maximum number of results to return (default 30, max 200).' },
+          offset: { type: 'number', description: 'Pagination offset.' }
         },
         additionalProperties: false
       }
     },
     {
       name: 'get_asset',
-      title: '获取并查看资产（支持直接看图）',
-      description: '按资产 id 或名称（支持模糊匹配）读取资产。若为图片，默认直接返回 MCP image 视觉块与原图绝对路径，Agent 可直接看到画面内容；若为 SVG/HTML/代码产物，直接返回完整文本源码。',
+      title: 'Get and Inspect Asset',
+      description: 'Retrieve an asset by UUID or fuzzy name. For images, returns a native MCP image content block alongside the absolute file path so multimodal agents can inspect the visual directly; for SVG/HTML/code deliverables, returns the full source text.',
+      annotations: {
+        title: 'Get and Inspect Asset',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: '资产 UUID（与 name 二选一）' },
-          name: { type: 'string', description: '资产名称（支持精确或模糊匹配，与 id 二选一）' },
-          includeImage: { type: 'boolean', default: true, description: '当资产为图片时是否附带 base64 image 块供直接查看（默认 true）' }
+          id: { type: 'string', description: 'Asset UUID (provide either id or name).' },
+          name: { type: 'string', description: 'Exact or fuzzy asset name (provide either id or name).' },
+          includeImage: { type: 'boolean', default: true, description: 'Whether to include a base64 MCP image block when the asset is an image (default true).' }
         },
         additionalProperties: false
       }
     },
     {
       name: 'list_collections',
-      title: '列出资产库分组与标签',
-      description: '列出 UI 资产库中所有分组、常用标签及图片/产物数量统计。',
+      title: 'List Collections and Tags',
+      description: 'List all asset library collections, frequently used tags, and total image/deliverable counts.',
+      annotations: {
+        title: 'List Collections and Tags',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {},
@@ -74,17 +95,24 @@ export function buildToolDefinitions() {
     },
     {
       name: 'save_image_asset',
-      title: '将本地图片收入资产库',
-      description: '将磁盘上的 PNG/JPEG/WebP/GIF 图片导入 UI 资产库（自动按 SHA-256 去重），可指定名称、标签、分组和项目归属。',
+      title: 'Save Local Image Asset',
+      description: 'Import a local PNG, JPEG, WebP, or GIF image into the UI asset library with automatic SHA-256 deduplication and optional tags, collections, and project attribution.',
+      annotations: {
+        title: 'Save Local Image Asset',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          filePath: { type: 'string', description: '本地图片文件绝对路径' },
-          name: { type: 'string', description: '可选：自定义资产名称（默认取文件名）' },
-          tags: { type: 'array', items: { type: 'string' }, description: '可选：标签列表' },
-          collectionIds: { type: 'array', items: { type: 'string' }, description: '可选：分组 UUID 列表' },
-          projectId: { type: 'string', description: '可选：所属项目 ID' },
-          projectName: { type: 'string', description: '可选：所属项目名称' }
+          filePath: { type: 'string', description: 'Absolute path to the local image file.' },
+          name: { type: 'string', description: 'Optional display name for the asset (defaults to the filename).' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'Optional list of tags.' },
+          collectionIds: { type: 'array', items: { type: 'string' }, description: 'Optional list of collection UUIDs.' },
+          projectId: { type: 'string', description: 'Optional associated project ID.' },
+          projectName: { type: 'string', description: 'Optional associated project name.' }
         },
         required: ['filePath'],
         additionalProperties: false
@@ -92,19 +120,26 @@ export function buildToolDefinitions() {
     },
     {
       name: 'save_deliverable_asset',
-      title: '将代码/SVG/HTML 产物收入资产库',
-      description: '将 SVG、HTML、Markdown 或代码片段保存到 UI 资产库。',
+      title: 'Save Code or SVG Deliverable',
+      description: 'Save an SVG, HTML, Markdown, or source code deliverable into the local UI asset library.',
+      annotations: {
+        title: 'Save Code or SVG Deliverable',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          name: { type: 'string', description: '资产名称' },
-          content: { type: 'string', description: '完整文本/源码内容' },
-          kind: { type: 'string', enum: ['svg', 'html', 'markdown', 'code'], default: 'code' },
-          language: { type: 'string', description: '可选：代码语言（如 tsx、css、swift）' },
-          tags: { type: 'array', items: { type: 'string' } },
-          collectionIds: { type: 'array', items: { type: 'string' } },
-          projectId: { type: 'string' },
-          projectName: { type: 'string' }
+          name: { type: 'string', description: 'Asset display name.' },
+          content: { type: 'string', description: 'Full text or source code content.' },
+          kind: { type: 'string', enum: ['svg', 'html', 'markdown', 'code'], default: 'code', description: 'Deliverable format ("svg", "html", "markdown", or "code").' },
+          language: { type: 'string', description: 'Optional syntax language identifier (e.g., tsx, css, swift).' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'Optional list of tags.' },
+          collectionIds: { type: 'array', items: { type: 'string' }, description: 'Optional list of collection UUIDs.' },
+          projectId: { type: 'string', description: 'Optional associated project ID.' },
+          projectName: { type: 'string', description: 'Optional associated project name.' }
         },
         required: ['name', 'content'],
         additionalProperties: false
@@ -112,17 +147,24 @@ export function buildToolDefinitions() {
     },
     {
       name: 'update_asset',
-      title: '更新资产元数据',
-      description: '修改指定资产的名称、标签、分组或项目归属。',
+      title: 'Update Asset Metadata',
+      description: 'Update the name, tags, collections, or project association of an existing asset.',
+      annotations: {
+        title: 'Update Asset Metadata',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: '资产 UUID' },
-          name: { type: 'string' },
-          tags: { type: 'array', items: { type: 'string' } },
-          collectionIds: { type: 'array', items: { type: 'string' } },
-          projectId: { type: 'string' },
-          projectName: { type: 'string' }
+          id: { type: 'string', description: 'Asset UUID.' },
+          name: { type: 'string', description: 'Optional updated asset name.' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'Optional replacement list of tags.' },
+          collectionIds: { type: 'array', items: { type: 'string' }, description: 'Optional replacement list of collection UUIDs.' },
+          projectId: { type: 'string', description: 'Optional updated project ID.' },
+          projectName: { type: 'string', description: 'Optional updated project name.' }
         },
         required: ['id'],
         additionalProperties: false
@@ -130,12 +172,19 @@ export function buildToolDefinitions() {
     },
     {
       name: 'create_collection',
-      title: '创建资产库分组',
-      description: '在 UI 资产库中创建一个新的资产分组（名称不区分大小写去重）。',
+      title: 'Create Asset Collection',
+      description: 'Create a new collection in the UI asset library (case-insensitive deduplicated).',
+      annotations: {
+        title: 'Create Asset Collection',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          name: { type: 'string', description: '分组名称（最多 120 字，不能含路径或控制字符）' }
+          name: { type: 'string', description: 'Collection name (max 120 chars; no path separators or control characters).' }
         },
         required: ['name'],
         additionalProperties: false
@@ -143,12 +192,19 @@ export function buildToolDefinitions() {
     },
     {
       name: 'remove_asset',
-      title: '移出资产到回收站',
-      description: '按资产 UUID 将图片或代码产物移至资产库回收站（trash 目录保留原件，不会物理抹除）。若同一原图存在多个项目书签，仅移除当前书签。',
+      title: 'Move Asset to Trash',
+      description: 'Safely move an image or deliverable to the asset library trash directory (preserves original files; if deduplicated across multiple project bookmarks, only removes the specified bookmark).',
+      annotations: {
+        title: 'Move Asset to Trash',
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: '资产 UUID' }
+          id: { type: 'string', description: 'Asset UUID to move to trash.' }
         },
         required: ['id'],
         additionalProperties: false
@@ -156,14 +212,21 @@ export function buildToolDefinitions() {
     },
     {
       name: 'copy_asset_to_path',
-      title: '将资产复制到项目指定路径',
-      description: '按 id 或名称将 UI 资产库里的图片或产物直接复制到当前项目的目标文件路径（自动创建父目录）。',
+      title: 'Copy Asset to Workspace Path',
+      description: 'Copy a stored image or deliverable by UUID or fuzzy name directly to a destination file path in the active project (creates parent directories automatically).',
+      annotations: {
+        title: 'Copy Asset to Workspace Path',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
       inputSchema: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: '资产 UUID（与 name 二选一）' },
-          name: { type: 'string', description: '资产名称（支持模糊匹配，与 id 二选一）' },
-          destPath: { type: 'string', description: '目标文件绝对路径（如 /path/to/project/public/logo.png）' }
+          id: { type: 'string', description: 'Asset UUID (provide either id or name).' },
+          name: { type: 'string', description: 'Exact or fuzzy asset name (provide either id or name).' },
+          destPath: { type: 'string', description: 'Absolute destination file path (e.g., /path/to/project/public/logo.png).' }
         },
         required: ['destPath'],
         additionalProperties: false
@@ -297,7 +360,9 @@ export function createAssetLibraryMcpHandler({ dataDir = '' } = {}) {
           serverInfo: {
             name: 'asset-library',
             version: SERVER_VERSION
-          }
+          },
+          instructions:
+            'Local-first UI Asset Library MCP server for managing design images and code deliverables (SVG, HTML, Markdown, snippets). Start with search_assets or list_collections to find assets, call get_asset to inspect images directly via native MCP image blocks, and use copy_asset_to_path to place assets into a workspace.'
         }
       };
     }
