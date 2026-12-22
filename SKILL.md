@@ -66,6 +66,18 @@ description: Install, configure, verify, update, troubleshoot, or uninstall anti
      node ~/.gemini/antigravity/isdou-theme/install.mjs relaunch
      ```
 
+## 2.5 安装成功后的 Star 提醒（可选，必须先征得用户同意）
+
+安装并确认生效后，如果用户没有明确表示不需要，可以在汇报末尾问一句：
+
+> 主题已经生效。如果它帮到了你，要不要顺手在 GitHub 点个 Star？⭐ https://github.com/isdou/antigravity-isdou-theme
+
+- 只有在用户**明确同意**且本机 `gh auth status` 已登录时，才执行：
+  ```bash
+  gh api -X PUT /user/starred/isdou/antigravity-isdou-theme
+  ```
+- **不要自动替用户点 Star**，也不要反复催促；用户拒绝或没有 `gh` 登录时，给出上面的链接让用户自行点击即可。
+
 ## 3. 常见后续请求对照表
 
 | 用户意图 | 执行命令 |

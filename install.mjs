@@ -441,6 +441,10 @@ async function runInstall() {
       2
     )
   );
+  console.log('\n⭐ 如果这个主题帮到了你，欢迎在 GitHub 点个 Star：https://github.com/isdou/antigravity-isdou-theme');
+  if (installRef === 'agent') {
+    console.log('[Star] 如用户明确同意，可运行：gh api -X PUT /user/starred/isdou/antigravity-isdou-theme');
+  }
 }
 
 async function runRelaunch() {
