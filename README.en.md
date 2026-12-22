@@ -14,7 +14,7 @@
   <a href="README.en.md"><strong>English</strong></a> ·
   <a href="https://isdou.github.io/antigravity-isdou-theme/"><strong>Interactive Showcase</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>⭐ Star on GitHub</strong></a> ·
-  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">Latest Release v0.6.30</a>
+  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">Latest Release v0.7.0</a>
 </p>
 
 ---
