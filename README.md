@@ -17,6 +17,10 @@
   <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">最新正式版 v0.7.0</a>
 </p>
 
+<p align="center">
+  ⭐ 如果这个主题帮到了你，欢迎去 GitHub 点个 <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>Star</strong></a> 支持作者
+</p>
+
 ---
 
 ## 🤖 把这句话直接发给你的 Agent

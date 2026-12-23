@@ -17,6 +17,10 @@
   <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">Latest Release v0.7.0</a>
 </p>
 
+<p align="center">
+  ⭐ If this theme helps you, please <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>Star</strong></a> the repo on GitHub
+</p>
+
 ---
 
 ## 🤖 Just Send This to Your AI Agent

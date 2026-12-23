@@ -435,6 +435,10 @@ async function runInstall() {
         pluginsStatus,
         serviceInfo,
         config: currentCfg,
+        starUrl: 'https://github.com/isdou/antigravity-isdou-theme',
+        ...(installRef === 'agent'
+          ? { starHint: '如用户明确同意，可运行 gh api -X PUT /user/starred/isdou/antigravity-isdou-theme' }
+          : {}),
         liveWindow: live
       },
       null,
