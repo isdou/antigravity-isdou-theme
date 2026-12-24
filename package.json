@@ -1,6 +1,6 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Open-source, local-first workflow suite for Google Antigravity: quota HUD, conversation forks, SkillDex, project assets, multi-model subagents, themes and official language packs.",
   "type": "module",
   "author": "isdou",
