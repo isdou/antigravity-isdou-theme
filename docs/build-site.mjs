@@ -33,7 +33,7 @@ function structuredData(page, lang, text) {
     '@context': 'https://schema.org', '@type': 'TechArticle', '@id': `${url}#article`,
     headline: text.title, description: text.description, inLanguage: htmlLangFor(lang),
     datePublished: contentDate, dateModified: contentDate, mainEntityOfPage: url,
-    image: page.image ? `${site}/images/${page.image}` : `${site}/images/00-before-after-en.png`,
+    image: page.image ? `${site}/images/${page.image}` : `${site}/images/workspace/workspace-overview.webp`,
     author: { '@id': 'https://isdou.com/#chaselyn' }, publisher: { '@id': 'https://isdou.com/#isdou' },
     isPartOf: { '@id': `${site}/#software` }, about: ['Google Antigravity', 'AI coding agents', 'Developer tools']
   }, {
@@ -129,9 +129,8 @@ function renderFeature(page, lang, textOverride = null) {
   const t = textOverride || page[lang];
   const l = labels[lang];
   const body = `<article>
-<header class="hero"><p class="eyebrow">${esc(t.eyebrow)}</p><h1>${esc(t.headline)}</h1><p class="answer">${esc(t.answer)}</p><div class="byline"><span>${l.read}: <time datetime="${contentDate}">${contentDate}</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">${l.install}</a><a class="button secondary" href="${repository}">GitHub</a></div></header>
+<header class="hero feature-hero"><div class="hero-copy"><p class="eyebrow">${esc(t.eyebrow)}</p><h1>${esc(t.headline)}</h1><p class="answer">${esc(t.answer)}</p><div class="byline"><span>${l.read}: <time datetime="${contentDate}">${contentDate}</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">${l.install}</a><a class="button secondary" href="${repository}">GitHub</a></div></div>${page.image ? `<figure class="hero-evidence"><img src="${site}/images/${page.image}" alt="${esc(t.imageAlt)}" width="1120" height="700"><figcaption>${esc(t.imageAlt)}</figcaption></figure>` : ''}</header>
 ${installBlock(lang, page.ref)}
-${page.image ? `<figure class="screenshot"><img src="${site}/images/${page.image}" alt="${esc(t.imageAlt)}" width="1120" height="700"><figcaption>${esc(t.imageAlt)}</figcaption></figure>` : ''}
 <div class="layout"><div class="content">
 <section id="problem"><h2>${l.problem}</h2><p class="lead">${esc(t.problem)}</p></section>
 <section id="how"><h2>${l.how}</h2>${t.steps.map(([title, p], i) => `<div class="step"><h3><span>${i + 1}</span>${esc(title)}</h3><p>${esc(p)}</p></div>`).join('')}</section>
