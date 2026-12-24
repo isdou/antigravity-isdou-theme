@@ -20,7 +20,7 @@ This file records observed launch-day evidence, not projected rankings or citati
 |---|---|---|
 | Google Search Console | **Verified** `https://theme.isdou.dev/` using an HTML file deployed at `/google6ba3941d4be10d58.html`. Submitted `/sitemap.xml` successfully; Search Console displayed **48 discovered pages**, success status, and a 2026-12-24 read date. | Keep the verification file. Inspect URL coverage as indexing progresses; sitemap discovery is not proof of indexing. |
 | Google search | A logged-in browser query for `site:theme.isdou.dev` returned no matching indexed result on 2026-12-24. This is a manual observation, not a substitute for Search Console coverage. | Inspect the property after verification; request indexing for the two homepages and core feature pages after deployment. |
-| Bing Webmaster Tools | The browser navigation to the entry failed with an HTTP response error. No account or site was added. | Owner opens https://www.bing.com/webmasters/ and verifies the site or imports the verified Search Console property. |
+| Bing Webmaster Tools | **Site onboarded** after Google sign-in and XML ownership-file deployment. The site-specific dashboard, Sitemaps, URL Inspection, Search Performance and AI Performance are available. Submitted `https://theme.isdou.dev/sitemap.xml`; the dashboard reports **1 known sitemap, 0 errors, 0 warnings**, status **Processing**. | Keep `/BingSiteAuth.xml` deployed. Recheck URL counts after processing; submission and processing do not prove indexing. |
 | Perplexity | Cloudflare presented a human verification page. No answer was collected and the challenge was not bypassed. | Repeat the question in a normal interactive session after the owner completes verification. |
 
 ## Observed ChatGPT answers
@@ -48,3 +48,15 @@ Prompt: `Can Antigravity ask Claude Code and Codex for independent second opinio
 ## Honest next measurement
 
 The correct current baseline is zero observed ChatGPT mentions and zero observed theme.isdou.dev citations for these two questions, not a claimed GEO win. Wait for real indexing, then rerun the fixed question set in `growth-playbook.md`. Track the actual response, cited URLs, date, interface, and factual errors. Do not claim external social posts or marketplace submissions that have not been published.
+
+## Owned-channel publication evidence
+
+- X account: `@doubuilds` (owner's authenticated account).
+- Published and verified on the profile: https://x.com/doubuilds/status/2136097207841345901
+- Content: real Antigravity multi-project, quota, Fork, SkillDex, worktree-cleanup and external CLI second-opinion workflows, with a real product comparison image and `?ref=x` website attribution.
+- The first send was also published at `2136095840712392731` after delayed profile rendering. It is an accidental duplicate, not a second distribution result; its deletion was not completed under the active permission check.
+- Other channels in `distribution-ready.md` remain prepared copy, not claimed publications.
+
+## Current product revisions
+
+The repository later advanced to v1.1.0 and added Japanese and Korean discovery pages in independent commits. This baseline records the two original English test questions and the bilingual launch state; use the live sitemap and current release for the latest page count and product scope.
