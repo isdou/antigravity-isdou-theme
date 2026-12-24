@@ -11,6 +11,7 @@ import {
   isBlockedLoopbackModel,
   isSensitiveFilePath,
   maskSecret,
+  normalizeSubagentUsage,
   packWorkspaceFiles,
   parseCliOutput
 } from '../core/daemon/model-subagents.mjs';
@@ -328,6 +329,30 @@ test('composer @subagent mention parser, token formatter, and name-based lookup 
     const res = await engine.runSubagent({ agent: '@逻辑kimi', task: '检查逻辑' });
     assert.equal(res.ok, true);
     assert.equal(res.output, 'Kimi OK');
+    assert.ok(res.usage && res.usage.totalTokens > 0);
+    assert.equal(res.usage.estimated, true);
+
+    // 校验 OpenAI / Claude / Gemini 多种 usage 格式标准化与快照汇总
+    const uOai = normalizeSubagentUsage({ prompt_tokens: 120, completion_tokens: 80, prompt_tokens_details: { cached_tokens: 40 } }, { durationMs: 2000 });
+    assert.equal(uOai.inputTokens, 120);
+    assert.equal(uOai.outputTokens, 80);
+    assert.equal(uOai.totalTokens, 200);
+    assert.equal(uOai.cachedTokens, 40);
+    assert.equal(uOai.tokensPerSec, 40);
+    assert.equal(uOai.estimated, false);
+
+    const uGem = normalizeSubagentUsage({ models: { 'gemini-3': { tokens: { prompt: 300, candidates: 150, total: 450, cached: 100 } } } }, { durationMs: 3000 });
+    assert.equal(uGem.totalTokens, 450);
+    assert.equal(uGem.cachedTokens, 100);
+
+    const snap = await engine.handleAction({ action: 'getSnapshot', probe: false });
+    assert.equal(snap.usageSummary.totalCalls, 1);
+    assert.ok(snap.usageSummary.totalTokens > 0);
+    assert.equal(snap.usageSummary.byAgent['workbuddy-kimi-k3-1-pro'].calls, 1);
+
+    const mcp = createModelSubagentsMcpHandler({ engine });
+    const mcpRes = await mcp.callTool('run_model_subagent', { agent: '@逻辑kimi', task: '再测一次' });
+    assert.match(mcpRes.content[0].text, /子Agent消耗 .* tok .*不计主Agent额度/);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

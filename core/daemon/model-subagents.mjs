@@ -27,7 +27,104 @@ export const MIN_TIMEOUT_SEC = 15;
 export const MAX_TIMEOUT_SEC = 300;
 export const DEFAULT_MAX_CONTEXT_BYTES = 128 * 1024;
 export const MAX_OUTPUT_CHARS = 32 * 1024;
-export const MAX_AUDIT_ENTRIES = 30;
+export const MAX_AUDIT_ENTRIES = 60;
+
+function estimateTextTokens(text) {
+  const s = String(text || '');
+  if (!s) return 0;
+  let cjk = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s.charCodeAt(i) > 0x2e80) cjk += 1;
+  }
+  const nonCjk = s.length - cjk;
+  return Math.max(1, Math.round(cjk * 1.15 + nonCjk / 3.8));
+}
+
+/**
+ * 统一标准化不同外部模型网关（OpenAI / Magpie / Claude / Gemini）返回的 usage，
+ * 当上游未返回精确 usage 时按字符做保守估算并标记 estimated: true。
+ */
+export function normalizeSubagentUsage(rawUsage, { promptText = '', outputText = '', durationMs = 0 } = {}) {
+  const u = rawUsage && typeof rawUsage === 'object' ? rawUsage : null;
+  let inputTokens = null;
+  let outputTokens = null;
+  let totalTokens = null;
+  let cachedTokens = 0;
+  let reasoningTokens = 0;
+
+  if (u) {
+    // 1. OpenAI / Magpie / Claude 顶层字段
+    const pIn = u.prompt_tokens ?? u.input_tokens ?? u.promptTokenCount ?? u.inputTokens ?? null;
+    const pOut = u.completion_tokens ?? u.output_tokens ?? u.candidatesTokenCount ?? u.outputTokens ?? null;
+    const pTot = u.total_tokens ?? u.totalTokenCount ?? u.totalTokens ?? null;
+    if (pIn !== null && pIn !== undefined && Number.isFinite(Number(pIn))) inputTokens = Math.max(0, Math.round(Number(pIn)));
+    if (pOut !== null && pOut !== undefined && Number.isFinite(Number(pOut))) outputTokens = Math.max(0, Math.round(Number(pOut)));
+    if (pTot !== null && pTot !== undefined && Number.isFinite(Number(pTot))) totalTokens = Math.max(0, Math.round(Number(pTot)));
+
+    const cachedRaw =
+      u.prompt_tokens_details?.cached_tokens ??
+      u.cache_read_input_tokens ??
+      u.cached_tokens ??
+      u.cachedContentTokenCount ??
+      0;
+    if (Number.isFinite(Number(cachedRaw))) cachedTokens = Math.max(0, Math.round(Number(cachedRaw)));
+
+    const reasonRaw = u.completion_tokens_details?.reasoning_tokens ?? u.reasoning_tokens ?? u.thoughtsTokenCount ?? 0;
+    if (Number.isFinite(Number(reasonRaw))) reasoningTokens = Math.max(0, Math.round(Number(reasonRaw)));
+
+    // 2. Gemini CLI stats.models[*].tokens 嵌套结构
+    if (inputTokens === null && outputTokens === null && u.models && typeof u.models === 'object') {
+      let sumIn = 0;
+      let sumOut = 0;
+      let sumTot = 0;
+      let sumCached = 0;
+      let found = false;
+      for (const mStat of Object.values(u.models)) {
+        const tk = mStat?.tokens;
+        if (!tk || typeof tk !== 'object') continue;
+        found = true;
+        sumIn += Number(tk.prompt ?? tk.input ?? 0) || 0;
+        sumOut += Number(tk.candidates ?? tk.output ?? 0) || 0;
+        sumTot += Number(tk.total ?? 0) || 0;
+        sumCached += Number(tk.cached ?? 0) || 0;
+      }
+      if (found) {
+        inputTokens = Math.max(0, Math.round(sumIn));
+        outputTokens = Math.max(0, Math.round(sumOut));
+        totalTokens = Math.max(0, Math.round(sumTot || sumIn + sumOut));
+        cachedTokens = Math.max(0, Math.round(sumCached));
+      }
+    }
+  }
+
+  let estimated = false;
+  if (inputTokens === null && outputTokens === null && totalTokens === null) {
+    if (!promptText && !outputText) return null;
+    inputTokens = estimateTextTokens(promptText);
+    outputTokens = estimateTextTokens(outputText);
+    totalTokens = inputTokens + outputTokens;
+    estimated = true;
+  } else {
+    if (inputTokens === null) inputTokens = Math.max(0, (totalTokens || 0) - (outputTokens || 0));
+    if (outputTokens === null) outputTokens = Math.max(0, (totalTokens || 0) - inputTokens);
+    if (totalTokens === null || totalTokens < inputTokens + outputTokens) {
+      totalTokens = inputTokens + outputTokens;
+    }
+  }
+
+  const sec = Number(durationMs) > 0 ? Number(durationMs) / 1000 : 0;
+  const tokensPerSec = sec >= 0.05 && outputTokens > 0 ? Math.round((outputTokens / sec) * 10) / 10 : null;
+
+  return {
+    inputTokens,
+    outputTokens,
+    totalTokens,
+    cachedTokens,
+    reasoningTokens,
+    tokensPerSec,
+    estimated
+  };
+}
 
 const SENSITIVE_BASENAME_RE =
   /^(?:\.env(?:\..+)?|\.npmrc|\.pypirc|\.netrc|id_rsa(?:\.pub)?|id_ed25519(?:\.pub)?|id_ecdsa(?:\.pub)?|credentials(?:\.json)?|subagent-secrets\.json|secrets?\.(?:json|ya?ml|toml))$/i;
@@ -786,6 +883,33 @@ export function createModelSubagentsEngine({
       return { ...a, ready, unavailableReason };
     });
 
+    const audit = readAudit();
+    const byAgent = {};
+    let totalCalls = 0;
+    let totalInputTokens = 0;
+    let totalOutputTokens = 0;
+    let totalTokens = 0;
+    let hasEstimated = false;
+    for (const r of audit) {
+      if (!r || !r.ok) continue;
+      totalCalls += 1;
+      const tIn = Number(r.inputTokens) || 0;
+      const tOut = Number(r.outputTokens) || 0;
+      const tAll = Number(r.totalTokens) || tIn + tOut;
+      totalInputTokens += tIn;
+      totalOutputTokens += tOut;
+      totalTokens += tAll;
+      if (r.estimated) hasEstimated = true;
+      const aid = r.agentId || '';
+      if (aid) {
+        if (!byAgent[aid]) byAgent[aid] = { calls: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+        byAgent[aid].calls += 1;
+        byAgent[aid].inputTokens += tIn;
+        byAgent[aid].outputTokens += tOut;
+        byAgent[aid].totalTokens += tAll;
+      }
+    }
+
     return {
       ok: true,
       defaults: cfg.defaults,
@@ -793,7 +917,15 @@ export function createModelSubagentsEngine({
       clis,
       agents,
       presets: PRESET_TEMPLATES,
-      audit: readAudit()
+      audit,
+      usageSummary: {
+        totalCalls,
+        totalInputTokens,
+        totalOutputTokens,
+        totalTokens,
+        hasEstimated,
+        byAgent
+      }
     };
   }
 
@@ -896,18 +1028,24 @@ export function createModelSubagentsEngine({
         ? msgContent.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('')
         : String(msgContent || choice?.text || '');
       const trunc = truncateOutputIfNeeded(agent.id, text.trim());
+      const durationMs = Date.now() - startMs;
+      const usage = normalizeSubagentUsage(data?.usage, {
+        promptText: `${agent.systemPrompt || ''}\n${userBody}`,
+        outputText: text,
+        durationMs
+      });
       return {
         ok: true,
         agent: agent.id,
         engine: 'http',
         model: String(data?.model || agent.model),
-        durationMs: Date.now() - startMs,
+        durationMs,
         output: trunc.output,
         truncated: trunc.truncated,
         fullOutputPath: trunc.fullOutputPath,
         includedFiles: packed.included,
         skippedFiles: packed.skipped,
-        usage: data?.usage || null
+        usage
       };
     } catch (err) {
       return {
@@ -1042,6 +1180,11 @@ export function createModelSubagentsEngine({
           return;
         }
         const trunc = truncateOutputIfNeeded(agent.id, parsed.text || stdout.trim());
+        const usage = normalizeSubagentUsage(parsed.usage, {
+          promptText: cmdSpec.stdinText,
+          outputText: parsed.text || stdout.trim(),
+          durationMs
+        });
         resolve({
           ok: code === 0,
           agent: agent.id,
@@ -1055,7 +1198,7 @@ export function createModelSubagentsEngine({
           fullOutputPath: trunc.fullOutputPath,
           includedFiles: packed.included,
           skippedFiles: packed.skipped,
-          usage: parsed.usage,
+          usage,
           error: code === 0 ? '' : `${agent.cliProvider} 退出码 ${code}`
         });
       };
@@ -1103,6 +1246,7 @@ export function createModelSubagentsEngine({
       result = await runHttpSubagent({ agent, provider, cfg, task: cleanTask, cwd, files, timeoutSec });
     }
 
+    const u = result?.usage || null;
     appendAudit({
       at: new Date().toISOString(),
       agentId: agent.id,
@@ -1111,6 +1255,13 @@ export function createModelSubagentsEngine({
       model: result.model || agent.model || agent.cliProvider,
       ok: Boolean(result.ok),
       durationMs: Number(result.durationMs || 0),
+      inputTokens: Number(u?.inputTokens || 0),
+      outputTokens: Number(u?.outputTokens || 0),
+      totalTokens: Number(u?.totalTokens || 0),
+      cachedTokens: Number(u?.cachedTokens || 0),
+      reasoningTokens: Number(u?.reasoningTokens || 0),
+      tokensPerSec: u?.tokensPerSec ?? null,
+      estimated: Boolean(u?.estimated),
       truncated: Boolean(result.truncated),
       error: result.error ? String(result.error).slice(0, 140) : ''
     });

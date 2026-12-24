@@ -117,6 +117,21 @@
           .replace(/'/g, '&#39;');
       }
 
+      function formatTok(n) {
+        const v = Number(n) || 0;
+        if (v >= 1000000) return `${(v / 1000000).toFixed(2)}M`;
+        if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
+        return String(Math.round(v));
+      }
+
+      function formatUsageInline(u) {
+        if (!u || !Number(u.totalTokens)) return '';
+        const pre = u.estimated ? '~' : '';
+        const parts = [`${pre}${formatTok(u.totalTokens)} tok (${pre}${formatTok(u.inputTokens || 0)}↑ / ${pre}${formatTok(u.outputTokens || 0)}↓)`];
+        if (u.tokensPerSec) parts.push(`${u.tokensPerSec} tok/s`);
+        return parts.join(' · ');
+      }
+
       function showToast(text, tone = 'ok') {
         if (!document.body || !text) return;
         let toast = document.getElementById(TOAST_ID);
@@ -659,6 +674,10 @@
             renderPicker();
           });
           pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal());
+        pickerEl.querySelector('[data-pk-act="open-audit"]')?.addEventListener('click', () => {
+          activeTab = 'audit';
+          openModal();
+        });
           pickerEl.querySelectorAll('[data-pk-eng]').forEach((b) => {
             b.addEventListener('click', () => {
               quickNewDraft.name = pickerEl.querySelector('#msa-pk-name')?.value || quickNewDraft.name;
@@ -771,6 +790,12 @@
                   .join('')
               : `<div class="msa-pk-empty">还没有子 Agent，点右上「+ 新建」挑个 Magpie 模型或 CLI，之后随时 @他 说话。</div>`;
 
+        const sum = snapshot?.usageSummary || null;
+        const sumHint =
+          sum && sum.totalTokens > 0
+            ? `<button type="button" class="msa-pk-link" data-pk-act="open-audit" title="查看子 Agent Token 消耗明细">外援累计 ${sum.hasEstimated ? '~' : ''}${formatTok(sum.totalTokens)} tok</button>`
+            : '';
+
         pickerEl.innerHTML =
           `<div class="msa-pk-head">` +
           `<span class="msa-pk-title">@ 子 Agent</span>` +
@@ -780,7 +805,8 @@
           `</div></div>` +
           `<div class="msa-pk-body">${rowsHtml}</div>` +
           `<div class="msa-pk-foot">` +
-          `<span>点选即插入 @名字 · 后面直接跟它说话即可</span>` +
+          `<span>点选插入 @名字 · 后面直接跟它说话</span>` +
+          `${sumHint}` +
           `</div>`;
 
         pickerEl.querySelector('[data-pk-act="quick-new"]')?.addEventListener('click', () => {
@@ -818,6 +844,10 @@
           });
         });
         pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal());
+        pickerEl.querySelector('[data-pk-act="open-audit"]')?.addEventListener('click', () => {
+          activeTab = 'audit';
+          openModal();
+        });
         pickerEl.querySelectorAll('[data-pk-pick]').forEach((b) => {
           b.addEventListener('mousedown', (e) => e.preventDefault());
           b.addEventListener('click', () => {
@@ -931,6 +961,7 @@
         const agents = filterSubagentListByTab(allAgents, engineFilter);
         const presets = snapshot?.presets || [];
 
+        const byAgent = snapshot?.usageSummary?.byAgent || {};
         const cardsHtml = agents.length
           ? agents
               .map((a) => {
@@ -939,11 +970,14 @@
                   a.engine === 'cli'
                     ? `${a.cliProvider.toUpperCase()} CLI${a.model ? ` · ${a.model}` : ''}`
                     : `${provLabel} · ${a.model || '未选模型'}`;
+                const stat = byAgent[a.id];
+                const statText = stat && stat.calls > 0 ? `${stat.calls} 次 · ${formatTok(stat.totalTokens)} tok` : a.id;
                 const testRec = testResults.get(a.id);
                 const isTesting = testingAgentId === a.id;
+                const testUsageStr = testRec?.usage ? ` · ${formatUsageInline(testRec.usage)}` : '';
                 const testBox = testRec
                   ? `<div class="msa-test-out${testRec.ok ? '' : ' is-err'}">` +
-                    `<div class="msa-test-meta">${testRec.ok ? `试跑通过 · ${(testRec.durationMs / 1000).toFixed(1)}s · ${esc(testRec.model || '')}` : `试跑失败 · ${esc(testRec.error || '')}`}</div>` +
+                    `<div class="msa-test-meta">${testRec.ok ? `试跑通过 · ${(testRec.durationMs / 1000).toFixed(1)}s · ${esc(testRec.model || '')}${esc(testUsageStr)}` : `试跑失败 · ${esc(testRec.error || '')}`}</div>` +
                     (testRec.output ? `<div class="msa-test-body">${esc(testRec.output.slice(0, 320))}</div>` : '') +
                     `</div>`
                   : '';
@@ -965,7 +999,7 @@
                   `</div></div>` +
                   `<div class="msa-card-desc">` +
                   `<span>${!a.ready && a.unavailableReason ? `<span class="msa-warn-txt">${esc(a.unavailableReason)}</span>` : esc(a.description || '在聊天里直接 @他 说话即可')}</span>` +
-                  `<span class="msa-id-hint">${esc(a.id)}</span>` +
+                  `<span class="msa-id-hint" title="外部子 Agent 独立消耗，不计入主 Agent 模型额度">${esc(statText)}</span>` +
                   `</div>` +
                   `${testBox}` +
                   `</div>`
@@ -1076,22 +1110,52 @@
 
       function renderAuditTab() {
         const audit = snapshot?.audit || [];
+        const sum = snapshot?.usageSummary || { totalCalls: 0, totalInputTokens: 0, totalOutputTokens: 0, totalTokens: 0 };
         if (!audit.length) {
           return `<div class="msa-empty">暂无调用记录 · 在输入框里 @ 任意助手直接跟他说话试试</div>`;
         }
+        const pre = sum.hasEstimated ? '~' : '';
+        const summaryHtml =
+          `<div class="msa-usage-grid">` +
+          `<div class="msa-usage-card">` +
+          `<span class="msa-usage-k">子 Agent 累计总消耗</span>` +
+          `<span class="msa-usage-v">${pre}${formatTok(sum.totalTokens)} tok</span>` +
+          `<span class="msa-usage-sub">输入 ${pre}${formatTok(sum.totalInputTokens)} · 输出 ${pre}${formatTok(sum.totalOutputTokens)}</span>` +
+          `</div>` +
+          `<div class="msa-usage-card">` +
+          `<span class="msa-usage-k">外援分担次数</span>` +
+          `<span class="msa-usage-v">${sum.totalCalls} 次</span>` +
+          `<span class="msa-usage-sub">近 ${audit.length} 条记录汇总</span>` +
+          `</div>` +
+          `<div class="msa-usage-card">` +
+          `<span class="msa-usage-k">额度归属</span>` +
+          `<span class="msa-usage-v is-ok">外部模型独立计费</span>` +
+          `<span class="msa-usage-sub">不计入 Antigravity 主模型额度</span>` +
+          `</div>` +
+          `</div>`;
+
         return (
+          `${summaryHtml}` +
           `<div class="msa-list-table">` +
           audit
-            .map(
-              (r) =>
+            .map((r) => {
+              const tokStr = Number(r.totalTokens) > 0
+                ? `${r.estimated ? '~' : ''}${formatTok(r.totalTokens)} tok (${formatTok(r.inputTokens || 0)}↑ / ${formatTok(r.outputTokens || 0)}↓)`
+                : r.ok
+                  ? '—'
+                  : r.error || '失败';
+              const spdStr = r.tokensPerSec ? `${r.tokensPerSec} tok/s` : '';
+              return (
                 `<div class="msa-audit-row">` +
                 `<span class="msa-dot ${r.ok ? 'is-ready' : 'is-err'}"></span>` +
-                `<strong>@${esc(r.agentName || r.agentId)}</strong>` +
+                `<strong class="msa-audit-who">@${esc(r.agentName || r.agentId)}</strong>` +
                 `<span class="msa-model-tag">${esc(r.model || r.engine)}</span>` +
-                `<span class="msa-audit-msg">${r.ok ? '成功' : esc(r.error || '失败')}</span>` +
+                `<span class="msa-audit-tok">${esc(tokStr)}</span>` +
+                (spdStr ? `<span class="msa-audit-spd">${esc(spdStr)}</span>` : '') +
                 `<span class="msa-audit-time">${(Number(r.durationMs || 0) / 1000).toFixed(1)}s</span>` +
                 `</div>`
-            )
+              );
+            })
             .join('') +
           `</div>`
         );

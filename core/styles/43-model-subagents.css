@@ -616,6 +616,86 @@ body.dark .msa-list-table {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-variant-numeric: tabular-nums;
   color: var(--isdou-fg-muted, #6C7384);
+  flex-shrink: 0;
+}
+
+.msa-audit-who {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.msa-audit-tok {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--isdou-fg-secondary, #4B5162);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msa-audit-spd {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--isdou-fg-subtle, #8B92A3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 调用记录顶部 3 格 Token 账单汇总卡 */
+.msa-usage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.msa-usage-card {
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: var(--isdou-code-bg, #F7F8FB);
+  border: 1px solid var(--isdou-code-border, rgba(15, 23, 42, 0.068));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+html[data-ag-theme-mode="dark"] .msa-usage-card,
+body.dark .msa-usage-card {
+  background: #1C1F28;
+  border-color: rgba(255, 255, 255, 0.075);
+}
+
+.msa-usage-k {
+  font-size: 11px;
+  color: var(--isdou-fg-muted, #6C7384);
+  font-weight: 500;
+}
+
+.msa-usage-v {
+  font-size: 15px;
+  font-weight: 650;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--isdou-fg-primary, #1B1D24);
+}
+
+.msa-usage-v.is-ok {
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+  font-size: 13.5px;
+  color: #059669;
+}
+
+html[data-ag-theme-mode="dark"] .msa-usage-v.is-ok,
+body.dark .msa-usage-v.is-ok {
+  color: #34D399;
+}
+
+.msa-usage-sub {
+  font-size: 11px;
+  color: var(--isdou-fg-subtle, #8B92A3);
+  font-variant-numeric: tabular-nums;
 }
 
 .msa-empty {

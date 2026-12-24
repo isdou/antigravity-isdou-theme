@@ -212,6 +212,19 @@ export function createModelSubagentsMcpHandler({ engine }) {
       };
     }
 
+    function formatUsageBadge(u) {
+      if (!u || !Number(u.totalTokens)) return '';
+      const prefix = u.estimated ? '~' : '';
+      const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+      const parts = [
+        `子Agent消耗 ${prefix}${fmt(u.totalTokens)} tok (输入 ${prefix}${fmt(u.inputTokens || 0)} / 输出 ${prefix}${fmt(u.outputTokens || 0)})`
+      ];
+      if (u.tokensPerSec) parts.push(`${u.tokensPerSec} tok/s`);
+      if (u.cachedTokens > 0) parts.push(`缓存 ${fmt(u.cachedTokens)}`);
+      parts.push('走外部模型，不计主Agent额度');
+      return ` · ${parts.join(' · ')}`;
+    }
+
     if (name === 'run_model_subagent') {
       const res = await engine.runSubagent({
         agent: args?.agent,
@@ -227,7 +240,7 @@ export function createModelSubagentsMcpHandler({ engine }) {
           structuredContent: res
         };
       }
-      const header = `[${res.agent} · ${res.engine}:${res.model} · ${(res.durationMs / 1000).toFixed(1)}s]`;
+      const header = `[${res.agent} · ${res.engine}:${res.model} · ${(res.durationMs / 1000).toFixed(1)}s${formatUsageBadge(res.usage)}]`;
       return {
         content: [{ type: 'text', text: `${header}\n\n${res.output}` }],
         structuredContent: res
@@ -244,7 +257,7 @@ export function createModelSubagentsMcpHandler({ engine }) {
         if (!r?.ok) {
           return `### #${i + 1} ${r?.agent || 'unknown'}（失败）\n${r?.error || '未知错误'}`;
         }
-        return `### #${i + 1} ${r.agent} (${r.engine}:${r.model} · ${(r.durationMs / 1000).toFixed(1)}s)\n${r.output}`;
+        return `### #${i + 1} ${r.agent} (${r.engine}:${r.model} · ${(r.durationMs / 1000).toFixed(1)}s${formatUsageBadge(r.usage)})\n${r.output}`;
       });
       return {
         isError: !res.ok,
