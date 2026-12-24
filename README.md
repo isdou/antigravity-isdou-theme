@@ -14,7 +14,7 @@
   <a href="README.en.md">English</a> ·
   <a href="https://isdou.github.io/antigravity-isdou-theme/"><strong>在线对比预览站</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>⭐ Star 支持</strong></a> ·
-  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">最新正式版 v1.0.0</a>
+  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">最新正式版 v1.0.1</a>
 </p>
 
 <p align="center">
