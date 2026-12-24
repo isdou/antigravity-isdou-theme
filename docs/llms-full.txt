@@ -45,6 +45,8 @@ Users can configure their own OpenAI-compatible HTTP gateways and local model ga
 Documentation: https://theme.isdou.dev/features/model-subagents/
 中文: https://theme.isdou.dev/zh-cn/features/model-subagents/
 Source skill: https://github.com/isdou/antigravity-isdou-theme/blob/main/plugins/model-subagents/skills/model-subagents/SKILL.md
+Practical Claude Code + Codex review guide: https://theme.isdou.dev/guides/claude-codex-second-opinion/
+中文实操指南: https://theme.isdou.dev/zh-cn/guides/claude-codex-second-opinion/
 
 ### Multi-project triage and background work
 
