@@ -1,6 +1,11 @@
 export const releases = [
   {
-    version: '1.0.2', date: '2026-12-24', status: 'source',
+    version: '1.0.3', date: '2026-12-24', status: 'source',
+    en: [['External subagent token usage visibility', 'Standardized input/output/cached token usage and tokens-per-second reporting across OpenAI/Magpie, Claude CLI, and Gemini CLI subagents, with audit summaries in Subagent Studio and per-call attribution in chat.'], ['Quota separation clarity', 'External subagent responses and audit cards explicitly note external model billing so users can distinguish subagent usage from the primary Antigravity model quota.']],
+    zh: [['外部子 Agent Token 消耗可视化', '统一解析 OpenAI/Magpie、Claude CLI 与 Gemini CLI 外部子 Agent 的输入/输出/缓存 Token 与生成速率，并在 Subagent 工坊调用记录、助手卡片、试跑结果及对话回复中透明展示。'], ['主/子模型额度清晰区分', '在外部子 Agent 回复头与账单汇总卡中明确标注外部模型独立计费、不计入 Antigravity 主模型额度。']]
+  },
+  {
+    version: '1.0.2', date: '2026-12-24', status: 'published',
     en: [['External subagent mentions', 'Added an @subagent mention bar above the native popup, a composer assistant picker with inline create/edit, and assistant-name lookup.'], ['Documentation status', 'The repository records v1.0.2. Consult GitHub Releases for the published distribution and its SHA-256-verified assets.']],
     zh: [['外部子 Agent 提及', '在原生弹窗上方增加 @subagent 提及条，支持输入区助手选择、就地创建与编辑，以及按助手名称查找。'], ['文档状态', '仓库记录版本为 v1.0.2；已发布分发包及 SHA-256 校验资产以 GitHub Releases 为准。']]
   },
