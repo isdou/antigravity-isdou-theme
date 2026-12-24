@@ -1,9 +1,10 @@
 /**
- * Part 63: 双引擎外部模型 Subagent 工坊（HTTP 兼容网关 + 官方 CLI 无头委派）
+ * Part 63: 双引擎外部模型 Subagent 工坊 & @子Agent 直呼交互
  *
- * - 快捷键 ⌥⇧S / Alt+Shift+S 或在「设置 → isdou 主题」一键打开
- * - 每张助手卡片内置「去对话用」蓝底主按钮：点击关闭弹窗并把调用指令直接填入 Antigravity 输入框
- * - 多助手启用时提供「并发问大家」一键召唤；模型来源页支持直接点选 Magpie 模型一键设为助手
+ * - 像 Antigravity 原生 @conversation 一样在对话里直接 @子Agent（如「@逻辑kimi 帮我查这段逻辑漏洞」）
+ * - 方式 ①：输入框敲 @ 自动在输入框上方浮出匹配的子 Agent 胶囊条，点一下替换成 @助手名（不抢官方 @ 键盘焦点）
+ * - 方式 ②：点输入框左下角小机器人按钮打开毛玻璃浮层，点击任意助手直接把 @助手名 插入当前光标处，或原地「+ 新建」并 @他
+ * - 快捷键 ⌥⇧S / Alt+Shift+S 或点「管理」可打开完整工坊管理来源、模板与调用记录
  */
   function filterSubagentListByTab(agents = [], filter = 'all') {
     const list = Array.isArray(agents) ? agents : [];
@@ -22,29 +23,74 @@
     return `agent-${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function buildInvokePrompt(agent) {
-    if (!agent) return '';
-    return `请调用「${agent.name}」(${agent.id}) 帮我处理以下任务：`;
+  function formatSubagentMentionToken(agent) {
+    const label = String(agent?.name || agent?.id || '')
+      .replace(/\s+/g, '')
+      .replace(/^@+/, '');
+    return label ? `@${label} ` : '';
   }
 
-  function buildParallelInvokePrompt(agents = []) {
-    const ready = agents.filter((a) => a && a.enabled && a.ready);
-    if (ready.length < 2) return ready[0] ? buildInvokePrompt(ready[0]) : '';
-    const labels = ready.slice(0, 4).map((a) => `「${a.name}」(${a.id})`).join('、');
-    return `请并发调用 ${labels} 从各自视角独立分析，最后汇总异同：`;
+  function parseSubagentMentionQuery(textBeforeCaret) {
+    const s = String(textBeforeCaret || '');
+    // 排除 @@（资产库专用）和邮箱 user@domain
+    const m = s.match(/(?:^|[\s,，。！？；;()（）])@([^\s@]{0,24})$/);
+    if (!m) return null;
+    return {
+      query: m[1] || '',
+      replaceLen: (m[1] || '').length + 1
+    };
+  }
+
+  function matchSubagentsByMentionQuery(agents = [], query = '') {
+    const ready = (Array.isArray(agents) ? agents : []).filter((a) => a && a.enabled && a.ready);
+    const q = String(query || '').trim().toLowerCase();
+    if (!q || q === 'sub' || q === 'subagent' || q === 'agent' || q === '助手') return ready;
+    return ready.filter((a) => {
+      const hay = `${a.name || ''} ${a.id || ''} ${a.model || ''} ${a.cliProvider || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
   }
 
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.modelSubagents !== false) {
     (() => {
       const BACKDROP_ID = 'isdou-subagents-backdrop';
       const MODAL_ID = 'isdou-subagents-modal';
+      const COMPOSER_BTN_ID = 'isdou-subagents-composer-btn';
+      const PICKER_ID = 'isdou-subagents-picker';
+      const MENTION_ID = 'isdou-subagents-mention';
       const TOAST_ID = 'isdou-drop-toast';
+      const BOT_SVG =
+        '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="3" y="5" width="18" height="12" rx="3.5"></rect>' +
+        '<path d="M12 2v3"></path><path d="M8 21h8"></path><path d="M12 17v4"></path>' +
+        '<circle cx="9" cy="11" r="1.1" fill="currentColor" stroke="none"></circle>' +
+        '<circle cx="15" cy="11" r="1.1" fill="currentColor" stroke="none"></circle>' +
+        '</svg>';
+      const EDIT_SVG =
+        '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>' +
+        '</svg>';
 
       let disposed = false;
       let isOpen = false;
+      let pickerOpen = false;
+      let pickerView = 'list'; // 'list' | 'quick-new' | 'quick-edit'
+      let pickerAnchorBtn = null;
+      let pendingMentionReplaceLen = 0;
+      let quickNewDraft = {
+        id: '',
+        engine: 'http',
+        providerId: 'magpie-local',
+        cliProvider: 'codex',
+        model: '',
+        name: '',
+        desc: '',
+        systemPrompt: ''
+      };
       let activeTab = 'agents'; // 'agents' | 'providers' | 'audit'
       let engineFilter = 'all'; // 'all' | 'http' | 'cli'
       let snapshot = null;
+      let lastSnapshotAt = 0;
       let loading = false;
       let editingAgent = null; // null | object
       let customModelInput = false;
@@ -57,6 +103,10 @@
 
       let backdropEl = null;
       let modalEl = null;
+      let pickerEl = null;
+      let syncTimer = 0;
+      let mentionRaf = 0;
+      let activeMentionState = null; // { matches, replaceLen, query }
 
       function esc(str) {
         return String(str == null ? '' : str)
@@ -80,55 +130,271 @@
         toast.textContent = text;
         toast.classList.add('is-visible');
         clearTimeout(toast.__msTimer);
-        toast.__msTimer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
+        toast.__msTimer = setTimeout(() => toast.classList.remove('is-visible'), 2400);
       }
 
-      /** 安全写入 Antigravity 输入框并聚焦；若已有草稿则复制到剪贴板绝不覆盖 */
-      async function fillComposerOrCopy(promptText) {
-        if (!promptText) return;
-        const editor = document.querySelector(
-          '.surface-composer [data-lexical-editor="true"], .surface-composer [contenteditable="true"]'
+      function nextFrame() {
+        return new Promise((r) => requestAnimationFrame(r));
+      }
+
+      function findActiveComposer() {
+        return (
+          document.querySelector('.surface-composer') ||
+          document.querySelector('#antigravity\\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]')
         );
-        const existing = (editor?.textContent || '').replace(/[\u200B-\u200D\uFEFF\n\r]/g, '').trim();
-        if (editor && !existing) {
+      }
+
+      function findComposerEditor(composer) {
+        if (!composer) return null;
+        return composer.querySelector('[data-lexical-editor="true"], [contenteditable="true"]');
+      }
+
+      function getTextBeforeCaretInEditor(editor) {
+        if (!editor) return null;
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return null;
+        const range = sel.getRangeAt(0);
+        if (!editor.contains(range.endContainer)) return null;
+        try {
+          const pre = document.createRange();
+          pre.selectNodeContents(editor);
+          pre.setEnd(range.endContainer, range.endOffset);
+          return pre.toString();
+        } catch {
+          return null;
+        }
+      }
+
+      /**
+       * 将 `@助手名 ` 精准插入到输入框当前光标处（或替换光标前正在输入的 `@关键词`）。
+       * 每步后等待下一帧核验 editor.textContent 变更，彻底避免重复插入。
+       */
+      async function insertMentionIntoComposer(agent, replaceLen = 0) {
+        const token = formatSubagentMentionToken(agent);
+        if (!token) return;
+        const composer = findActiveComposer();
+        const editor = findComposerEditor(composer);
+        if (!editor) {
           try {
-            editor.focus();
-            const range = document.createRange();
-            range.selectNodeContents(editor);
-            range.collapse(false);
-            const sel = window.getSelection();
-            sel?.removeAllRanges();
-            sel?.addRange(range);
-            const lex = editor.__lexicalEditor;
-            const cmd = Array.from(lex?._commands?.keys?.() || []).find(
-              (k) => k.type === 'CONTROLLED_TEXT_INSERTION_COMMAND'
-            );
-            if (cmd) {
-              lex.dispatchCommand(cmd, promptText);
-            } else {
-              const ev = new InputEvent('beforeinput', {
-                inputType: 'insertText',
-                data: promptText,
-                bubbles: true,
-                cancelable: true
-              });
-              editor.dispatchEvent(ev);
-              if (!(editor.textContent || '').trim()) {
-                document.execCommand('insertText', false, promptText);
-              }
-            }
-            if ((editor.textContent || '').trim()) {
-              showToast('已填入输入框，接着输入你的任务回车即可', 'ok');
+            await navigator.clipboard.writeText(token);
+            showToast(`已复制 ${token.trim()}，粘贴到输入框即可`, 'ok');
+          } catch {}
+          return;
+        }
+
+        const beforeText = editor.textContent || '';
+        editor.focus();
+
+        // 若光标不在 editor 内，默认落到末尾
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || !editor.contains(sel.getRangeAt(0).endContainer)) {
+          const r = document.createRange();
+          r.selectNodeContents(editor);
+          r.collapse(false);
+          sel?.removeAllRanges();
+          sel?.addRange(r);
+        }
+
+        // 若是替换刚敲的 `@关键词`，选中光标前 replaceLen 个字符
+        if (replaceLen > 0 && sel && sel.rangeCount > 0) {
+          const r = sel.getRangeAt(0);
+          if (r.endContainer.nodeType === 3 && r.endOffset >= replaceLen) {
+            const delRange = document.createRange();
+            delRange.setStart(r.endContainer, r.endOffset - replaceLen);
+            delRange.setEnd(r.endContainer, r.endOffset);
+            sel.removeAllRanges();
+            sel.addRange(delRange);
+          }
+        }
+
+        const expectedDelta = token.length - replaceLen;
+        const changed = () => {
+          const cur = editor.textContent || '';
+          return cur !== beforeText && (cur.includes(token.trim()) || cur.length >= beforeText.length + expectedDelta);
+        };
+
+        try {
+          const lex = editor.__lexicalEditor;
+          const cmd = Array.from(lex?._commands?.keys?.() || []).find(
+            (k) => k.type === 'CONTROLLED_TEXT_INSERTION_COMMAND'
+          );
+          if (cmd && replaceLen === 0) {
+            lex.dispatchCommand(cmd, token);
+            await nextFrame();
+            if (changed()) {
+              hideMentionBar();
               return;
             }
+          }
+
+          const ev = new InputEvent('beforeinput', {
+            inputType: 'insertText',
+            data: token,
+            bubbles: true,
+            cancelable: true
+          });
+          editor.dispatchEvent(ev);
+          await nextFrame();
+          if (changed()) {
+            hideMentionBar();
+            return;
+          }
+
+          if (!ev.defaultPrevented) {
+            document.execCommand('insertText', false, token);
+            await nextFrame();
+            if (changed()) {
+              hideMentionBar();
+              return;
+            }
+          }
+
+          const dt = new DataTransfer();
+          dt.setData('text/plain', token);
+          editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+          await nextFrame();
+        } catch {}
+        hideMentionBar();
+        // 顺手收起可能滞留的原生 @ 菜单（派发 Escape 仅在菜单仍存在时）
+        if (findNativeMentionMenu(composer)) {
+          try {
+            editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
           } catch {}
         }
-        try {
-          await navigator.clipboard.writeText(promptText);
-          showToast(existing ? '输入框已有草稿，调用口令已复制到剪贴板' : '已复制调用口令，直接粘贴到聊天框即可', 'ok');
-        } catch {
-          showToast('请在聊天框里直接输入：' + promptText, 'info');
+      }
+
+      function findNativeMentionMenu(composer) {
+        if (!composer) return null;
+        const compRect = composer.getBoundingClientRect();
+        const candidates = document.querySelectorAll(
+          '[role="listbox"], [role="menu"], [data-radix-popper-content-wrapper], [data-testid*="mention"], [class*="typeahead"]'
+        );
+        let best = null;
+        let bestTop = Infinity;
+        for (const el of candidates) {
+          if (!el || !el.isConnected) continue;
+          if (el.closest(`#${MENTION_ID}, #${PICKER_ID}, #${BACKDROP_ID}, #isdou-assetlib-mention`)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 120 || r.height < 36) continue;
+          // 必须位于输入框附近（横向重叠且底部靠近或高于输入框底边）
+          const horizOverlap = r.right > compRect.left - 40 && r.left < compRect.right + 40;
+          const aboveComposer = r.bottom <= compRect.bottom + 20 && r.top >= 16;
+          if (horizOverlap && aboveComposer && r.top < bestTop) {
+            bestTop = r.top;
+            best = r;
+          }
         }
+        return best;
+      }
+
+      function positionMentionBar(bar, composer) {
+        if (!bar || !composer) return;
+        const compRect = composer.getBoundingClientRect();
+        const nativeRect = findNativeMentionMenu(composer);
+        const anchorLeft = nativeRect ? nativeRect.left : compRect.left;
+        const anchorTop = nativeRect ? Math.min(nativeRect.top, compRect.top) : compRect.top;
+        const left = Math.max(12, Math.min(anchorLeft, window.innerWidth - 320));
+        const bottom = Math.max(12, window.innerHeight - anchorTop + 6);
+        bar.style.left = `${Math.round(left)}px`;
+        bar.style.bottom = `${Math.round(bottom)}px`;
+        bar.style.top = 'auto';
+      }
+
+      function hideMentionBar() {
+        activeMentionState = null;
+        document.getElementById(MENTION_ID)?.remove();
+      }
+
+      function scheduleSyncMentionBar() {
+        if (mentionRaf) cancelAnimationFrame(mentionRaf);
+        mentionRaf = requestAnimationFrame(() => {
+          mentionRaf = 0;
+          syncMentionBar();
+        });
+      }
+
+      function syncMentionBar() {
+        if (disposed || pickerOpen || isOpen) {
+          hideMentionBar();
+          return;
+        }
+        const composer = findActiveComposer();
+        const editor = findComposerEditor(composer);
+        if (!composer || !editor || (document.activeElement !== editor && !editor.contains(document.activeElement))) {
+          hideMentionBar();
+          return;
+        }
+        const preText = getTextBeforeCaretInEditor(editor);
+        const parsed = preText !== null ? parseSubagentMentionQuery(preText) : null;
+        if (!parsed) {
+          hideMentionBar();
+          return;
+        }
+
+        if (!snapshot && !loading) {
+          void refreshSnapshot(false);
+          return;
+        }
+        const matches = matchSubagentsByMentionQuery(snapshot?.agents || [], parsed.query);
+        if (matches.length === 0) {
+          hideMentionBar();
+          return;
+        }
+
+        activeMentionState = { matches, replaceLen: parsed.replaceLen, query: parsed.query };
+
+        let bar = document.getElementById(MENTION_ID);
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = MENTION_ID;
+          bar.setAttribute('data-ag-i18n-exclude', 'true');
+          document.body.appendChild(bar);
+        }
+        const sig = `${parsed.replaceLen}|${parsed.query ? 1 : 0}|` + matches.map((a) => `${a.id}:${a.name}`).join('|');
+        if (bar.dataset.sig !== sig) {
+          bar.dataset.sig = sig;
+          bar.innerHTML =
+            `<span class="msa-mn-label">子 Agent</span>` +
+            matches
+              .slice(0, 6)
+              .map((a, idx) => {
+                const shortModel = a.engine === 'cli' ? a.cliProvider : (a.model || '').split('/').pop();
+                return (
+                  `<button type="button" class="msa-mn-chip" data-mn-pick="${esc(a.id)}" title="${esc(a.description || a.model || '')}">` +
+                  `<span>@${esc(a.name)}</span>` +
+                  (shortModel ? `<small>${esc(shortModel)}</small>` : '') +
+                  (idx === 0 && parsed.query ? `<kbd class="msa-mn-kbd">Tab</kbd>` : '') +
+                  `</button>`
+                );
+              })
+              .join('') +
+            `<button type="button" class="msa-mn-new" data-mn-new="1">+ 新建</button>`;
+
+          bar.querySelectorAll('[data-mn-pick]').forEach((btn) => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const id = btn.getAttribute('data-mn-pick');
+              const hit = (snapshot?.agents || []).find((x) => x.id === id);
+              if (hit) void insertMentionIntoComposer(hit, activeMentionState?.replaceLen ?? parsed.replaceLen);
+            });
+          });
+          bar.querySelector('[data-mn-new]')?.addEventListener('mousedown', (e) => e.preventDefault());
+          bar.querySelector('[data-mn-new]')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            pendingMentionReplaceLen = activeMentionState?.replaceLen ?? parsed.replaceLen;
+            hideMentionBar();
+            openPicker(document.getElementById(COMPOSER_BTN_ID), 'quick-new');
+          });
+        }
+        positionMentionBar(bar, composer);
+        // 原生 @ 菜单可能在 50-120ms 后才挂载完成，补一次重定位吸附到它正上方
+        setTimeout(() => {
+          const liveBar = document.getElementById(MENTION_ID);
+          if (liveBar && !disposed) positionMentionBar(liveBar, findActiveComposer());
+        }, 90);
       }
 
       window.__ag_on_subagents_response = (reqId, payload) => {
@@ -189,21 +455,78 @@
         });
       }
 
+      function ensurePickerDom() {
+        if (pickerEl && pickerEl.isConnected) return;
+        if (!document.body) return;
+        document.getElementById(PICKER_ID)?.remove();
+        pickerEl = document.createElement('div');
+        pickerEl.id = PICKER_ID;
+        pickerEl.setAttribute('data-ag-i18n-exclude', 'true');
+        pickerEl.setAttribute('data-open', 'false');
+        pickerEl.setAttribute('role', 'dialog');
+        pickerEl.setAttribute('aria-label', '选择 @子Agent');
+        document.body.appendChild(pickerEl);
+      }
+
+      function positionPicker() {
+        if (!pickerEl || !pickerOpen) return;
+        const anchor =
+          (pickerAnchorBtn && pickerAnchorBtn.isConnected ? pickerAnchorBtn : null) ||
+          document.getElementById(COMPOSER_BTN_ID) ||
+          findActiveComposer();
+        if (!anchor) return;
+        const r = anchor.getBoundingClientRect();
+        const pw = Math.min(348, window.innerWidth - 24);
+        const left = Math.min(Math.max(12, r.left), Math.max(12, window.innerWidth - pw - 12));
+        const bottom = Math.max(12, window.innerHeight - r.top + 8);
+        pickerEl.style.left = `${Math.round(left)}px`;
+        pickerEl.style.bottom = `${Math.round(bottom)}px`;
+        pickerEl.style.top = 'auto';
+      }
+
       async function refreshSnapshot(probe = true) {
         loading = true;
-        renderModal();
+        if (isOpen) renderModal();
+        if (pickerOpen) renderPicker();
         const res = await callSubagents({ action: 'getSnapshot', probe }, 12000);
         loading = false;
         if (res?.ok) {
           snapshot = res;
-        } else if (res?.error) {
+          lastSnapshotAt = Date.now();
+        } else if (res?.error && (isOpen || pickerOpen)) {
           showToast(res.error, 'warn');
         }
-        renderModal();
+        if (isOpen) renderModal();
+        if (pickerOpen) renderPicker();
+      }
+
+      function openPicker(anchorBtn, view = 'list') {
+        if (disposed) return;
+        hideMentionBar();
+        ensurePickerDom();
+        if (!pickerEl) return;
+        pickerAnchorBtn = anchorBtn || document.getElementById(COMPOSER_BTN_ID);
+        pickerView = view;
+        pickerOpen = true;
+        pickerEl.setAttribute('data-open', 'true');
+        positionPicker();
+        renderPicker();
+        if (!snapshot || Date.now() - lastSnapshotAt > 15000) {
+          void refreshSnapshot(true);
+        }
+      }
+
+      function closePicker() {
+        pickerOpen = false;
+        pickerView = 'list';
+        pendingMentionReplaceLen = 0;
+        if (pickerEl) pickerEl.setAttribute('data-open', 'false');
       }
 
       function openModal() {
         if (disposed) return;
+        closePicker();
+        hideMentionBar();
         ensureModalDom();
         if (!backdropEl) return;
         isOpen = true;
@@ -239,6 +562,278 @@
         return html;
       }
 
+      /* ----------------------------------------------------------------------
+       * 输入框底部小机器人入口按钮 + 毛玻璃 @子Agent 选择/快速新建浮层
+       * ---------------------------------------------------------------------- */
+      function syncComposerButton() {
+        if (disposed || !document.body) return;
+        const boxes = document.querySelectorAll(
+          '#antigravity\\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer'
+        );
+        for (const box of boxes) {
+          const ctxBtn = box.querySelector(
+            'button[aria-label="添加上下文"], button[aria-label="添加内容"], button[aria-label*="上下文"], button[aria-label*="context" i]'
+          );
+          const host = ctxBtn?.parentElement;
+          if (!host) continue;
+          let btn = host.querySelector(`#${COMPOSER_BTN_ID}`);
+          if (!btn) {
+            btn = document.createElement('button');
+            btn.id = COMPOSER_BTN_ID;
+            btn.type = 'button';
+            btn.setAttribute('data-ag-i18n-exclude', 'true');
+            btn.setAttribute('aria-label', '@ 外部模型子 Agent');
+            btn.title = '点选或新建 @子Agent（输入框敲 @ 也可触发 · ⌥⇧S）';
+            btn.innerHTML = BOT_SVG;
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (pickerOpen && pickerAnchorBtn === btn) closePicker();
+              else openPicker(btn, 'list');
+            });
+            const assetBtn = host.querySelector('#isdou-assetlib-composer-btn');
+            const afterNode = assetBtn || ctxBtn;
+            if (afterNode.nextSibling) host.insertBefore(btn, afterNode.nextSibling);
+            else host.appendChild(btn);
+          }
+          btn.setAttribute('data-active', pickerOpen ? 'true' : 'false');
+        }
+      }
+
+      function renderPicker() {
+        if (!pickerEl || !pickerOpen) return;
+        positionPicker();
+
+        if (pickerView === 'quick-new' || pickerView === 'quick-edit') {
+          const isEditMode = pickerView === 'quick-edit';
+          const providers = snapshot?.providers || [];
+          const clis = snapshot?.clis || [];
+          const isCli = quickNewDraft.engine === 'cli';
+          const activeProv =
+            providers.find((p) => p.id === (quickNewDraft.providerId || 'magpie-local')) || providers[0] || null;
+          const models = activeProv?.models || [];
+
+          const provOptions = providers
+            .map(
+              (p) =>
+                `<option value="${esc(p.id)}"${p.id === (activeProv?.id || '') ? ' selected' : ''}>${esc(p.name)}${p.online ? ` (${p.models.length})` : ' (离线)'}</option>`
+            )
+            .join('');
+          const cliOptions = clis
+            .map(
+              (c) =>
+                `<option value="${esc(c.id)}"${c.id === quickNewDraft.cliProvider ? ' selected' : ''}>${esc(c.name)}${c.installed ? '' : ' (未安装)'}</option>`
+            )
+            .join('');
+
+          pickerEl.innerHTML =
+            `<div class="msa-pk-head">` +
+            `<span class="msa-pk-title">${isEditMode ? `编辑 @${esc(quickNewDraft.name || quickNewDraft.id)}` : '新建子 Agent'}</span>` +
+            `<div class="msa-pk-head-ops"><button type="button" class="msa-pk-link" data-pk-act="back">返回</button></div>` +
+            `</div>` +
+            `<div class="msa-pk-body"><div class="msa-pk-form">` +
+            `<div class="msa-seg">` +
+            `<button type="button" class="msa-seg-btn${!isCli ? ' is-active' : ''}" data-pk-eng="http">Magpie / API</button>` +
+            `<button type="button" class="msa-seg-btn${isCli ? ' is-active' : ''}" data-pk-eng="cli">本机 CLI</button>` +
+            `</div>` +
+            (isCli
+              ? `<label class="msa-pk-field"><span>选择 CLI</span><select id="msa-pk-cli">${cliOptions}</select></label>` +
+                `<label class="msa-pk-field"><span>指定模型（可选）</span><input type="text" id="msa-pk-model" value="${esc(quickNewDraft.model)}" placeholder="留空使用默认模型" /></label>`
+              : `<label class="msa-pk-field"><span>模型来源</span><select id="msa-pk-prov">${provOptions}</select></label>` +
+                `<label class="msa-pk-field"><span>选择模型</span>` +
+                (models.length > 0
+                  ? `<select id="msa-pk-model">${renderGroupedModelOptions(models, quickNewDraft.model)}</select>`
+                  : `<input type="text" id="msa-pk-model" value="${esc(quickNewDraft.model)}" placeholder="输入模型 ID" />`) +
+                `</label>`) +
+            `<label class="msa-pk-field"><span>称呼（即 @ 的名字）</span><input type="text" id="msa-pk-name" value="${esc(quickNewDraft.name)}" placeholder="如 逻辑kimi / GPT二审" /></label>` +
+            `<label class="msa-pk-field"><span>专属提示词（System Prompt）</span><textarea id="msa-pk-prompt" rows="3" placeholder="如：你专门负责逻辑挑刺和边界检查，直接列漏洞">${esc(quickNewDraft.systemPrompt || '')}</textarea></label>` +
+            `</div></div>` +
+            `<div class="msa-pk-foot">` +
+            `<button type="button" class="msa-pk-link" data-pk-act="open-studio">完整工坊…</button>` +
+            `<button type="button" class="msa-btn is-primary" data-pk-act="create-and-mention">${isEditMode ? '保存并 @他' : '创建并 @他'}</button>` +
+            `</div>`;
+
+          pickerEl.querySelector('[data-pk-act="back"]')?.addEventListener('click', () => {
+            pickerView = 'list';
+            renderPicker();
+          });
+          pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal());
+          pickerEl.querySelectorAll('[data-pk-eng]').forEach((b) => {
+            b.addEventListener('click', () => {
+              quickNewDraft.name = pickerEl.querySelector('#msa-pk-name')?.value || quickNewDraft.name;
+              quickNewDraft.systemPrompt = pickerEl.querySelector('#msa-pk-prompt')?.value || quickNewDraft.systemPrompt;
+              quickNewDraft.engine = b.getAttribute('data-pk-eng') === 'cli' ? 'cli' : 'http';
+              quickNewDraft.model = '';
+              renderPicker();
+            });
+          });
+          pickerEl.querySelector('#msa-pk-prov')?.addEventListener('change', (e) => {
+            quickNewDraft.providerId = e.target.value;
+            quickNewDraft.model = '';
+            renderPicker();
+          });
+          pickerEl.querySelector('#msa-pk-model')?.addEventListener('change', (e) => {
+            quickNewDraft.model = e.target.value;
+            const nameInput = pickerEl.querySelector('#msa-pk-name');
+            if (nameInput && !nameInput.value.trim() && quickNewDraft.model) {
+              const short = quickNewDraft.model.includes('/') ? quickNewDraft.model.split('/').pop() : quickNewDraft.model;
+              nameInput.value = short;
+              quickNewDraft.name = short;
+            }
+          });
+          pickerEl.querySelector('[data-pk-act="create-and-mention"]')?.addEventListener('click', async () => {
+            const isCliNow = quickNewDraft.engine === 'cli';
+            const model = (pickerEl.querySelector('#msa-pk-model')?.value || '').trim();
+            const cliProvider = pickerEl.querySelector('#msa-pk-cli')?.value || quickNewDraft.cliProvider || 'codex';
+            const providerId = pickerEl.querySelector('#msa-pk-prov')?.value || quickNewDraft.providerId || 'magpie-local';
+            if (!isCliNow && !model) {
+              showToast('请先选择一个模型', 'warn');
+              return;
+            }
+            const rawName = (pickerEl.querySelector('#msa-pk-name')?.value || '').trim().replace(/^@+/, '');
+            const fallbackName = isCliNow
+              ? `${cliProvider.toUpperCase()}助手`
+              : model.includes('/') ? model.split('/').pop() : model;
+            const name = rawName || fallbackName;
+            const systemPrompt =
+              (pickerEl.querySelector('#msa-pk-prompt')?.value || '').trim() ||
+              '请作为独立技术顾问直接分析问题与给定上下文，给出清晰结论、风险与可执行建议。';
+            const desc = quickNewDraft.desc || systemPrompt.slice(0, 48);
+            const id = isEditMode && quickNewDraft.id ? quickNewDraft.id : suggestAgentIdFromModelOrName(model || cliProvider, name);
+            const res = await callSubagents({
+              action: 'upsertAgent',
+              agent: {
+                id,
+                name,
+                description: desc,
+                engine: isCliNow ? 'cli' : 'http',
+                providerId,
+                cliProvider,
+                model,
+                permissionMode: 'read-only',
+                timeoutSec: 120,
+                systemPrompt,
+                enabled: true
+              }
+            });
+            if (res?.ok) {
+              snapshot = res;
+              lastSnapshotAt = Date.now();
+              const saved = (res.agents || []).find((a) => a.id === id) || { id, name };
+              const replaceLen = pendingMentionReplaceLen;
+              quickNewDraft = {
+                id: '',
+                engine: 'http',
+                providerId: 'magpie-local',
+                cliProvider: 'codex',
+                model: '',
+                name: '',
+                desc: '',
+                systemPrompt: ''
+              };
+              closePicker();
+              await insertMentionIntoComposer(saved, replaceLen);
+            } else {
+              showToast(res?.error || '保存失败', 'warn');
+            }
+          });
+          return;
+        }
+
+        // 列表点选模式：点击即往输入框光标处插入 `@助手名 `
+        const allAgents = snapshot?.agents || [];
+        const rowsHtml =
+          loading && !snapshot
+            ? `<div class="msa-pk-empty">正在读取可用子 Agent…</div>`
+            : allAgents.length
+              ? allAgents
+                  .map((a) => {
+                    const disabled = !a.enabled || !a.ready;
+                    const provLabel = a.providerId === 'magpie-local' ? 'Magpie' : a.providerId;
+                    const sub =
+                      a.engine === 'cli'
+                        ? `${a.cliProvider.toUpperCase()} CLI${a.model ? ` · ${a.model}` : ''}`
+                        : `${provLabel} · ${a.model || '未选模型'}`;
+                    return (
+                      `<div class="msa-pk-row">` +
+                      `<button type="button" class="msa-pk-item" data-pk-pick="${esc(a.id)}"${disabled ? ' disabled' : ''}>` +
+                      `<span class="msa-dot ${disabled ? 'is-warn' : 'is-ready'}"></span>` +
+                      `<span class="msa-pk-info">` +
+                      `<span class="msa-pk-name-row"><span class="msa-pk-name">@${esc(a.name)}</span></span>` +
+                      `<span class="msa-pk-sub">${disabled && a.unavailableReason ? esc(a.unavailableReason) : esc(sub)}</span>` +
+                      `</span>` +
+                      `</button>` +
+                      `<button type="button" class="msa-pk-edit-btn" data-pk-edit="${esc(a.id)}" title="编辑名称、模型与专属提示词">${EDIT_SVG}</button>` +
+                      `</div>`
+                    );
+                  })
+                  .join('')
+              : `<div class="msa-pk-empty">还没有子 Agent，点右上「+ 新建」挑个 Magpie 模型或 CLI，之后随时 @他 说话。</div>`;
+
+        pickerEl.innerHTML =
+          `<div class="msa-pk-head">` +
+          `<span class="msa-pk-title">@ 子 Agent</span>` +
+          `<div class="msa-pk-head-ops">` +
+          `<button type="button" class="msa-pk-link is-accent" data-pk-act="quick-new">+ 新建</button>` +
+          `<button type="button" class="msa-pk-link" data-pk-act="open-studio">管理</button>` +
+          `</div></div>` +
+          `<div class="msa-pk-body">${rowsHtml}</div>` +
+          `<div class="msa-pk-foot">` +
+          `<span>点选即插入 @名字 · 后面直接跟它说话即可</span>` +
+          `</div>`;
+
+        pickerEl.querySelector('[data-pk-act="quick-new"]')?.addEventListener('click', () => {
+          quickNewDraft = {
+            id: '',
+            engine: 'http',
+            providerId: 'magpie-local',
+            cliProvider: 'codex',
+            model: '',
+            name: '',
+            desc: '',
+            systemPrompt: ''
+          };
+          pickerView = 'quick-new';
+          renderPicker();
+        });
+        pickerEl.querySelectorAll('[data-pk-edit]').forEach((b) => {
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = b.getAttribute('data-pk-edit');
+            const hit = (snapshot?.agents || []).find((x) => x.id === id);
+            if (!hit) return;
+            quickNewDraft = {
+              id: hit.id,
+              engine: hit.engine || 'http',
+              providerId: hit.providerId || 'magpie-local',
+              cliProvider: hit.cliProvider || 'codex',
+              model: hit.model || '',
+              name: hit.name || '',
+              desc: hit.description || '',
+              systemPrompt: hit.systemPrompt || ''
+            };
+            pickerView = 'quick-edit';
+            renderPicker();
+          });
+        });
+        pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal());
+        pickerEl.querySelectorAll('[data-pk-pick]').forEach((b) => {
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', () => {
+            const id = b.getAttribute('data-pk-pick');
+            const hit = (snapshot?.agents || []).find((x) => x.id === id);
+            if (!hit) return;
+            const replaceLen = pendingMentionReplaceLen;
+            closePicker();
+            void insertMentionIntoComposer(hit, replaceLen);
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+       * 完整工坊模态弹窗（⌥⇧S 或浮层点「管理」）
+       * ---------------------------------------------------------------------- */
       function renderAgentEditor() {
         const a = editingAgent;
         const providers = snapshot?.providers || [];
@@ -267,7 +862,7 @@
           `<div class="msa-editor-head"><span>${a._isNew ? '新建外部模型助手' : `编辑助手 · ${esc(a.name)}`}</span>` +
           `<button type="button" class="msa-btn is-ghost" data-msa-act="cancel-agent">返回列表</button></div>` +
           `<div class="msa-form-grid">` +
-          `<label class="msa-field"><span>助手名称</span><input type="text" id="msa-f-name" value="${esc(a.name || '')}" placeholder="如 GPT 代码二审官 / Grok 毒舌顾问" /></label>` +
+          `<label class="msa-field"><span>助手称呼（用于 @ 呼出）</span><input type="text" id="msa-f-name" value="${esc(a.name || '')}" placeholder="如 逻辑kimi / GPT二审" /></label>` +
           `<label class="msa-field"><span>英文 ID（留空自动生成）</span><input type="text" id="msa-f-id" value="${esc(a.id || '')}" placeholder="如 gpt-reviewer" ${a._isNew ? '' : 'readonly'} /></label>` +
           `<div class="msa-field"><span>接入方式</span>` +
           `<div class="msa-seg"><button type="button" class="msa-seg-btn${!isCli ? ' is-active' : ''}" data-msa-engine="http">Magpie / API 网关</button>` +
@@ -333,7 +928,6 @@
       function renderAgentsTab() {
         if (editingAgent) return renderAgentEditor();
         const allAgents = snapshot?.agents || [];
-        const readyAgents = allAgents.filter((a) => a.enabled && a.ready);
         const agents = filterSubagentListByTab(allAgents, engineFilter);
         const presets = snapshot?.presets || [];
 
@@ -358,27 +952,27 @@
                   `<div class="msa-card-top">` +
                   `<div class="msa-card-identity">` +
                   `<span class="msa-dot ${a.ready ? 'is-ready' : 'is-warn'}" title="${esc(a.ready ? '就绪' : a.unavailableReason || '未就绪')}"></span>` +
-                  `<span class="msa-card-name">${esc(a.name)}</span>` +
+                  `<span class="msa-card-name">@${esc(a.name)}</span>` +
                   `<span class="msa-model-tag" title="${esc(modelChip)}">${esc(modelChip)}</span>` +
                   (a.permissionMode === 'workspace-write' ? `<span class="msa-badge is-write">可写</span>` : '') +
                   `</div>` +
                   `<div class="msa-card-ops">` +
-                  `<button type="button" class="msa-btn is-primary" data-msa-use="${esc(a.id)}"${!a.enabled || !a.ready ? ' disabled' : ''} title="关闭弹窗并填入对话输入框">去对话用</button>` +
+                  `<button type="button" class="msa-btn is-primary" data-msa-use="${esc(a.id)}"${!a.enabled || !a.ready ? ' disabled' : ''}>去 @他</button>` +
                   `<button type="button" class="msa-btn is-ghost" data-msa-test="${esc(a.id)}"${isTesting || !a.enabled ? ' disabled' : ''}>${isTesting ? '试跑中…' : '试跑'}</button>` +
                   `<button type="button" class="msa-btn is-ghost" data-msa-edit="${esc(a.id)}">编辑</button>` +
                   `<button type="button" class="msa-btn is-ghost" data-msa-toggle="${esc(a.id)}">${a.enabled ? '停用' : '启用'}</button>` +
                   `<button type="button" class="msa-btn is-danger-ghost" data-msa-del="${esc(a.id)}" aria-label="删除" title="删除">×</button>` +
                   `</div></div>` +
                   `<div class="msa-card-desc">` +
-                  `<span>${!a.ready && a.unavailableReason ? `<span class="msa-warn-txt">${esc(a.unavailableReason)}</span>` : esc(a.description || '在聊天中点名即可委派任务')}</span>` +
-                  `<span class="msa-id-hint">@${esc(a.id)}</span>` +
+                  `<span>${!a.ready && a.unavailableReason ? `<span class="msa-warn-txt">${esc(a.unavailableReason)}</span>` : esc(a.description || '在聊天里直接 @他 说话即可')}</span>` +
+                  `<span class="msa-id-hint">${esc(a.id)}</span>` +
                   `</div>` +
                   `${testBox}` +
                   `</div>`
                 );
               })
               .join('')
-          : `<div class="msa-empty">还没有外部模型助手 · 点下方模板或切到「模型来源」直接挑一个 Magpie 模型一键添加</div>`;
+          : `<div class="msa-empty">还没有外部模型助手 · 点下方模板或切到「模型来源」挑个 Magpie 模型一键添加</div>`;
 
         const presetsHtml = presets
           .map(
@@ -398,9 +992,6 @@
           `<button type="button" class="msa-seg-btn${engineFilter === 'cli' ? ' is-active' : ''}" data-msa-filter="cli">CLI</button>` +
           `</div>` +
           `<div class="msa-toolbar-right">` +
-          (readyAgents.length >= 2
-            ? `<button type="button" class="msa-btn" data-msa-act="use-parallel" title="把所有就绪助手拼成一句并发指令填入输入框">并发问大家 (${readyAgents.length})</button>`
-            : '') +
           `<button type="button" class="msa-btn is-ghost" data-msa-act="refresh">${loading ? '探测中…' : '刷新'}</button>` +
           `<button type="button" class="msa-btn is-primary" data-msa-act="new-agent">+ 新建助手</button>` +
           `</div></div>` +
@@ -486,7 +1077,7 @@
       function renderAuditTab() {
         const audit = snapshot?.audit || [];
         if (!audit.length) {
-          return `<div class="msa-empty">暂无调用记录 · 在「我的助手」点任意助手的「去对话用」试试</div>`;
+          return `<div class="msa-empty">暂无调用记录 · 在输入框里 @ 任意助手直接跟他说话试试</div>`;
         }
         return (
           `<div class="msa-list-table">` +
@@ -495,7 +1086,7 @@
               (r) =>
                 `<div class="msa-audit-row">` +
                 `<span class="msa-dot ${r.ok ? 'is-ready' : 'is-err'}"></span>` +
-                `<strong>${esc(r.agentName || r.agentId)}</strong>` +
+                `<strong>@${esc(r.agentName || r.agentId)}</strong>` +
                 `<span class="msa-model-tag">${esc(r.model || r.engine)}</span>` +
                 `<span class="msa-audit-msg">${r.ok ? '成功' : esc(r.error || '失败')}</span>` +
                 `<span class="msa-audit-time">${(Number(r.durationMs || 0) / 1000).toFixed(1)}s</span>` +
@@ -543,11 +1134,6 @@
           };
           renderModal();
         });
-        modalEl.querySelector('[data-msa-act="use-parallel"]')?.addEventListener('click', () => {
-          const text = buildParallelInvokePrompt(snapshot?.agents || []);
-          closeModal();
-          void fillComposerOrCopy(text);
-        });
         modalEl.querySelector('[data-msa-act="new-provider"]')?.addEventListener('click', () => {
           editingProvider = {
             _isNew: true,
@@ -560,14 +1146,14 @@
           renderModal();
         });
 
-        // 预设一键添加
         modalEl.querySelectorAll('[data-msa-preset]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const presetId = btn.getAttribute('data-msa-preset');
             const res = await callSubagents({ action: 'addPreset', presetId });
             if (res?.ok) {
               snapshot = res;
-              showToast('已添加助手，点「去对话用」即可召唤', 'ok');
+              lastSnapshotAt = Date.now();
+              showToast('已添加助手，聊天里随时 @他 即可', 'ok');
               renderModal();
             } else {
               showToast(res?.error || '添加失败', 'warn');
@@ -575,7 +1161,6 @@
           });
         });
 
-        // 模型来源页：点任意 Magpie 模型直接预填设为助手
         modalEl.querySelectorAll('[data-msa-quick-model]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const modelId = btn.getAttribute('data-msa-quick-model') || '';
@@ -586,8 +1171,8 @@
             editingAgent = {
               _isNew: true,
               id: suggestAgentIdFromModelOrName(modelId, shortName),
-              name: `${shortName} 顾问`,
-              description: `使用 ${modelId} 提供独立第二视角分析与评审`,
+              name: shortName,
+              description: `使用 ${modelId} 提供独立视角分析与评审`,
               engine: 'http',
               providerId,
               cliProvider: 'codex',
@@ -609,15 +1194,13 @@
           });
         });
 
-        // 助手卡片操作
         modalEl.querySelectorAll('[data-msa-use]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-msa-use');
             const hit = (snapshot?.agents || []).find((a) => a.id === id);
             if (!hit) return;
-            const text = buildInvokePrompt(hit);
             closeModal();
-            void fillComposerOrCopy(text);
+            void insertMentionIntoComposer(hit, 0);
           });
         });
         modalEl.querySelectorAll('[data-msa-edit]').forEach((btn) => {
@@ -665,7 +1248,6 @@
           });
         });
 
-        // 编辑器事件
         modalEl.querySelectorAll('[data-msa-engine]').forEach((btn) => {
           btn.addEventListener('click', () => {
             if (!editingAgent) return;
@@ -695,7 +1277,7 @@
           renderModal();
         });
         modalEl.querySelector('[data-msa-act="save-agent"]')?.addEventListener('click', async () => {
-          const name = (modalEl.querySelector('#msa-f-name')?.value || '').trim();
+          const name = (modalEl.querySelector('#msa-f-name')?.value || '').trim().replace(/^@+/, '');
           const model = (modalEl.querySelector('#msa-f-model')?.value || '').trim();
           const rawId = (modalEl.querySelector('#msa-f-id')?.value || '').trim();
           const id = rawId || suggestAgentIdFromModelOrName(model, name);
@@ -716,16 +1298,16 @@
           const res = await callSubagents({ action: 'upsertAgent', agent: payload });
           if (res?.ok) {
             snapshot = res;
+            lastSnapshotAt = Date.now();
             editingAgent = null;
             customModelInput = false;
-            showToast('助手已保存，点「去对话用」立即召唤', 'ok');
+            showToast(`已保存，聊天里直接 @${payload.name} 说话即可`, 'ok');
             renderModal();
           } else {
             showToast(res?.error || '保存失败', 'warn');
           }
         });
 
-        // 来源操作
         modalEl.querySelectorAll('[data-msa-probe]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const id = btn.getAttribute('data-msa-probe');
@@ -790,10 +1372,6 @@
 
       function renderModal() {
         if (!modalEl || !isOpen) return;
-        const iconSvg =
-          `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` +
-          `<rect x="3" y="4" width="18" height="12" rx="3"/><path d="M8 20h8"/><path d="M12 16v4"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/>` +
-          `</svg>`;
         const bodyHtml =
           activeTab === 'providers'
             ? renderProvidersTab()
@@ -803,7 +1381,7 @@
 
         modalEl.innerHTML =
           `<div class="msa-header">` +
-          `<div class="msa-title-row"><span class="msa-title-icon">${iconSvg}</span><span class="msa-title-text">外部模型 Subagent</span><kbd>⌥⇧S</kbd></div>` +
+          `<div class="msa-title-row"><span class="msa-title-icon">${BOT_SVG}</span><span class="msa-title-text">外部模型 Subagent</span><kbd>⌥⇧S</kbd></div>` +
           `<div class="msa-tabs">` +
           `<button type="button" class="msa-tab${activeTab === 'agents' ? ' is-active' : ''}" data-msa-tab="agents">我的助手</button>` +
           `<button type="button" class="msa-tab${activeTab === 'providers' ? ' is-active' : ''}" data-msa-tab="providers">模型来源</button>` +
@@ -816,28 +1394,103 @@
         wireModalEvents();
       }
 
+      /* ----------------------------------------------------------------------
+       * 全局键盘、@ 输入监听与点击关闭
+       * ---------------------------------------------------------------------- */
       const onKeyDown = (e) => {
         if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyS') {
           e.preventDefault();
           if (isOpen) closeModal();
           else openModal();
-        } else if (e.key === 'Escape' && isOpen) {
+          return;
+        }
+        // 已敲 @关键词 并匹配到子 Agent 时，按 Tab 一键上屏第一个匹配项
+        if (
+          e.key === 'Tab' &&
+          !e.shiftKey &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          !e.isComposing &&
+          activeMentionState &&
+          activeMentionState.query &&
+          activeMentionState.matches?.length > 0
+        ) {
           e.preventDefault();
-          closeModal();
+          e.stopPropagation();
+          const first = activeMentionState.matches[0];
+          const replaceLen = activeMentionState.replaceLen;
+          void insertMentionIntoComposer(first, replaceLen);
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (pickerOpen) {
+            e.preventDefault();
+            closePicker();
+            return;
+          }
+          if (isOpen) {
+            e.preventDefault();
+            closeModal();
+            return;
+          }
+          hideMentionBar();
         }
       };
 
+      const onInputOrCaret = () => {
+        scheduleSyncMentionBar();
+      };
+
+      const onDocClickCapture = (e) => {
+        if (pickerOpen && pickerEl && !pickerEl.contains(e.target) && !e.target?.closest?.(`#${COMPOSER_BTN_ID}`)) {
+          closePicker();
+        }
+        if (document.getElementById(MENTION_ID) && !e.target?.closest?.(`#${MENTION_ID}, .surface-composer`)) {
+          hideMentionBar();
+        }
+      };
+
+      const onResize = () => {
+        if (pickerOpen) positionPicker();
+        const liveBar = document.getElementById(MENTION_ID);
+        if (liveBar) positionMentionBar(liveBar, findActiveComposer());
+      };
+
       document.addEventListener('keydown', onKeyDown, true);
+      document.addEventListener('input', onInputOrCaret, true);
+      document.addEventListener('keyup', onInputOrCaret, true);
+      document.addEventListener('selectionchange', onInputOrCaret);
+      document.addEventListener('click', onDocClickCapture, true);
+      window.addEventListener('resize', onResize);
+
+      syncTimer = setInterval(syncComposerButton, 1400);
+      setTimeout(() => {
+        syncComposerButton();
+        void refreshSnapshot(false);
+      }, 650);
 
       window.__isdouModelSubagents = {
         open: openModal,
         close: closeModal,
+        openPicker: (view) => openPicker(document.getElementById(COMPOSER_BTN_ID), view || 'list'),
+        closePicker,
         isOpen: () => isOpen
       };
 
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
+        if (syncTimer) clearInterval(syncTimer);
+        if (mentionRaf) cancelAnimationFrame(mentionRaf);
         document.removeEventListener('keydown', onKeyDown, true);
+        document.removeEventListener('input', onInputOrCaret, true);
+        document.removeEventListener('keyup', onInputOrCaret, true);
+        document.removeEventListener('selectionchange', onInputOrCaret);
+        document.removeEventListener('click', onDocClickCapture, true);
+        window.removeEventListener('resize', onResize);
+        document.querySelectorAll(`#${COMPOSER_BTN_ID}`).forEach((el) => el.remove());
+        hideMentionBar();
+        document.getElementById(PICKER_ID)?.remove();
         document.getElementById(BACKDROP_ID)?.remove();
         delete window.__ag_on_subagents_response;
         delete window.__isdouModelSubagents;

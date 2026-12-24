@@ -1075,19 +1075,24 @@ export function createModelSubagentsEngine({
     });
   }
 
-  async function runSubagent({ agent: agentId, task, cwd = '', files = [], timeoutSec } = {}) {
-    const cleanId = normalizeAgentId(agentId);
+  async function runSubagent({ agent: agentRef, task, cwd = '', files = [], timeoutSec } = {}) {
+    const rawRef = String(agentRef || '').trim().replace(/^@+/, '').trim();
+    const cleanId = normalizeAgentId(rawRef);
     const cleanTask = String(task || '').trim();
-    if (!cleanId) return { ok: false, error: '缺少有效的 Subagent ID' };
+    if (!rawRef) return { ok: false, error: '缺少有效的 Subagent 名称或 ID' };
     if (!cleanTask) return { ok: false, error: 'task 不能为空' };
 
     const cfg = readConfig();
-    const agent = cfg.agents.find((a) => a.id === cleanId);
+    const lowerRef = rawRef.toLowerCase();
+    const agent =
+      (cleanId && cfg.agents.find((a) => a.id === cleanId)) ||
+      cfg.agents.find((a) => String(a.name || '').trim().toLowerCase() === lowerRef) ||
+      null;
     if (!agent) {
-      return { ok: false, agent: cleanId, error: `未找到 Subagent 角色: ${cleanId}` };
+      return { ok: false, agent: cleanId || rawRef, error: `未找到 Subagent 角色: ${rawRef}` };
     }
     if (!agent.enabled) {
-      return { ok: false, agent: cleanId, error: `Subagent 角色「${agent.name}」当前已禁用` };
+      return { ok: false, agent: agent.id, error: `Subagent 角色「${agent.name}」当前已禁用` };
     }
 
     let result;

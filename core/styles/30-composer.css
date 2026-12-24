@@ -220,7 +220,7 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
 }
 
 /* 纯图标辅助按钮（添加上下文 +、语音输入、开启语音模式）：26×26 柔和圆角按钮 */
-.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh) {
+.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh):not(#isdou-subagents-composer-btn) {
   width: 26px !important;
   height: 26px !important;
   min-width: 26px !important;
@@ -236,7 +236,7 @@ button[data-testid="model-selector-trigger"] [data-isdou-effort-hidden="true"] {
   transition: background-color 120ms ease, color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
-.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh):hover:not(:disabled) {
+.agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not(.isdou-effort-btn):not(.isdou-usage-badge):not(.isdou-usage-refresh):not(#isdou-subagents-composer-btn):hover:not(:disabled) {
   background-color: var(--isdou-sidebar-hover) !important;
   color: var(--isdou-fg-primary) !important;
 }

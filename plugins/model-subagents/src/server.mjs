@@ -81,7 +81,7 @@ export function buildToolDefinitions() {
       name: 'run_model_subagent',
       title: 'Delegate Task to External Model Subagent',
       description:
-        'Delegate a scoped task to a named external model subagent configured in the Subagent Studio (HTTP gateway or headless official CLI). HTTP agents are strictly read-only; CLI agents default to read-only sandbox unless explicitly granted write access in Studio settings.',
+        'Delegate a scoped task to a named external model subagent configured in the Subagent Studio (HTTP gateway or headless official CLI). When the user addresses a configured subagent with @Name or @id (e.g. "@逻辑kimi 帮我查这段逻辑"), treat the message directed after @Name as the task for that subagent. HTTP agents are strictly read-only; CLI agents default to read-only sandbox unless explicitly granted write access in Studio settings.',
       annotations: {
         title: 'Delegate Task to External Model Subagent',
         readOnlyHint: false,
@@ -94,7 +94,7 @@ export function buildToolDefinitions() {
         properties: {
           agent: {
             type: 'string',
-            description: 'Configured subagent ID (e.g., codex-reviewer, magpie-critic). Call list_model_subagents first if unsure.'
+            description: 'Configured subagent ID or display name (e.g., codex-reviewer, 逻辑kimi). Call list_model_subagents first if unsure.'
           },
           task: {
             type: 'string',

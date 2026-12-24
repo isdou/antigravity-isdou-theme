@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "1.0.1",
-  "programHash": "d99b6479066f5fab01c65bd6e227f43af76adc34a472d040885f2ae4c3dfbad2",
+  "programHash": "053c31b5e45e134428e2d6131ed2b4155737aa24a8ecc66181dc2840636c711d",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -62,8 +62,8 @@
       "bytes": 2123
     },
     "daemon/model-subagents.mjs": {
-      "sha256": "0bb7ec7d7d4623c0ed31b5a6635df529d64eadf02c36774922a31f90a9faf01e",
-      "bytes": 44856
+      "sha256": "d772a2472701e287afea581a79f3dccf59b15e39adee26286242de833141e85f",
+      "bytes": 45115
     },
     "daemon/module-config.mjs": {
       "sha256": "d7a05a5da91afb86f6dd778b02ba156a91b2216afb99357ecff6b2dbf9548198",
@@ -150,8 +150,8 @@
       "bytes": 22586
     },
     "runtime/00-head.js": {
-      "sha256": "9dfbbad3e99dfa5a2b9d205f36b1041c2572aa82f014e64dcd310a1f6b8f41e8",
-      "bytes": 19803
+      "sha256": "b86d5e022b5dc4fcb68f6a278c3632bf1592338f12e599be1a84b40931cb4e86",
+      "bytes": 19970
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
@@ -214,8 +214,8 @@
       "bytes": 28491
     },
     "runtime/63-model-subagents.js": {
-      "sha256": "cd64126e4505d00ef7512bbf2eff64878c5fc4f11d76169f0ee21b2e5b47384c",
-      "bytes": 41644
+      "sha256": "eaa1009887bad74b6bf65b2469db92c708f9dcd6fc30e736e175acbc4ccdbc28",
+      "bytes": 70953
     },
     "runtime/64-file-preview.js": {
       "sha256": "665e4fa9fab1bd2f3502c4f87886441274c12b10335af8e2a79e7c0cd778e201",
@@ -278,8 +278,8 @@
       "bytes": 17014
     },
     "styles/30-composer.css": {
-      "sha256": "09dfa76c116353a203e2c96f39d47e99b599dd2862cc9cf0610c05f200e4ea34",
-      "bytes": 14595
+      "sha256": "6cc003b096fce4ce2740b1616bbf27b5ab334280377fbd957d1a078a1eab7a53",
+      "bytes": 14665
     },
     "styles/31-composer-bar.css": {
       "sha256": "07fa7bc8fa6dc1f6db2a8e19d5212f52c3304daddd83a134d7e15c84bd413f21",
@@ -310,8 +310,8 @@
       "bytes": 14611
     },
     "styles/43-model-subagents.css": {
-      "sha256": "f4677f1b5d10342a183fc38f96a84bec60405970a3a178894c97573b767f6607",
-      "bytes": 16731
+      "sha256": "95f7d66fd5cd4d4973036a6e3dcb3b3491950df635f67a378e79661039da3187",
+      "bytes": 28357
     },
     "styles/44-module-manager.css": {
       "sha256": "fa8c08fd8ce0c8a756b789382f499c58bb96a364a137198574ae6ef4abdc7c88",

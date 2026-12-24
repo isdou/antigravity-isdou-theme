@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -261,5 +262,73 @@ test('bundle controller strips 43-model-subagents.css when modelSubagents module
     assert.ok(!ctrl.getState().cachedInjectScript.includes('#isdou-subagents-modal {'));
   } finally {
     fs.rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test('composer @subagent mention parser, token formatter, and name-based lookup work cleanly', async () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/63-model-subagents.js'), 'utf8');
+  const helperCode = src.slice(0, src.indexOf('if (!IS_SWARM_PLUGIN_FRAME'));
+  const ctx = {};
+  vm.runInNewContext(
+    helperCode +
+      '\nthis.parse = parseSubagentMentionQuery; this.match = matchSubagentsByMentionQuery; this.fmt = formatSubagentMentionToken; this.suggest = suggestAgentIdFromModelOrName;',
+    ctx
+  );
+
+  assert.deepEqual({ ...ctx.parse('@') }, { query: '', replaceLen: 1 });
+  assert.deepEqual({ ...ctx.parse('帮我看看 @逻辑') }, { query: '逻辑', replaceLen: 3 });
+  assert.equal(ctx.parse('email@domain.com'), null);
+  assert.equal(ctx.parse('@@asset'), null);
+  assert.equal(ctx.fmt({ id: 'workbuddy-kimi-k3-1-pro', name: '逻辑kimi' }), '@逻辑kimi ');
+  assert.equal(ctx.suggest('codex/gpt-6.3-astra', ''), 'codex-gpt-6-3-astra');
+
+  const agents = [
+    { id: 'workbuddy-kimi-k3-1-pro', name: '逻辑kimi', model: 'workbuddy/kimi-k3.1-pro', enabled: true, ready: true },
+    { id: 'grok', name: 'Grok顾问', model: 'grok/grok-4.7', enabled: true, ready: true }
+  ];
+  assert.equal(ctx.match(agents, '').length, 2);
+  assert.equal(ctx.match(agents, '逻辑').length, 1);
+  assert.equal(ctx.match(agents, '逻辑')[0].id, 'workbuddy-kimi-k3-1-pro');
+
+  const headSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/00-head.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/styles/43-model-subagents.css'), 'utf8');
+  assert.match(headSrc, /#isdou-subagents-composer-btn/);
+  assert.match(headSrc, /#isdou-subagents-picker/);
+  assert.match(headSrc, /#isdou-subagents-mention/);
+  assert.match(cssSrc, /#isdou-subagents-picker\s*\{/);
+  assert.match(cssSrc, /#isdou-subagents-mention\s*\{/);
+
+  // 确认后端 runSubagent 支持直接按显示名或 @显示名 命中
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-msa-name-'));
+  try {
+    const engine = createModelSubagentsEngine({
+      userDir: path.join(tmpRoot, 'user'),
+      stateDir: path.join(tmpRoot, 'state'),
+      fetchImpl: async (url) => {
+        if (String(url).endsWith('/models')) {
+          return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ id: 'workbuddy/kimi-k3.1-pro' }] }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ model: 'workbuddy/kimi-k3.1-pro', choices: [{ message: { content: 'Kimi OK' } }] })
+        };
+      }
+    });
+    await engine.handleAction({
+      action: 'upsertAgent',
+      agent: {
+        id: 'workbuddy-kimi-k3-1-pro',
+        name: '逻辑kimi',
+        engine: 'http',
+        providerId: 'magpie-local',
+        model: 'workbuddy/kimi-k3.1-pro'
+      }
+    });
+    const res = await engine.runSubagent({ agent: '@逻辑kimi', task: '检查逻辑' });
+    assert.equal(res.ok, true);
+    assert.equal(res.output, 'Kimi OK');
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });

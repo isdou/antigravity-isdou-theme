@@ -713,3 +713,447 @@ body.dark .msa-field textarea {
 }
 
 .msa-model-row > :first-child { flex: 1; }
+
+/* ============================================================================
+ * 输入框随手可视化 Subagent 选择器（工具栏按钮 + 挂载药丸条 + 毛玻璃选人/新建浮层）
+ * ============================================================================ */
+
+#isdou-subagents-composer-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted, #6C7384) !important;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
+  font-size: 11.5px !important;
+  font-weight: 560 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 100ms ease !important;
+}
+
+#isdou-subagents-composer-btn svg {
+  width: 14.5px !important;
+  height: 14.5px !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+
+#isdou-subagents-composer-btn:hover {
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.055)) !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+}
+
+#isdou-subagents-composer-btn:active {
+  transform: scale(0.95) !important;
+}
+
+#isdou-subagents-composer-btn[data-active="true"] {
+  width: auto !important;
+  padding: 0 8px 0 7px !important;
+  background: var(--isdou-accent-soft, rgba(59, 110, 246, 0.12)) !important;
+  border-color: color-mix(in srgb, var(--isdou-accent, #3B6EF6) 32%, transparent) !important;
+  color: var(--isdou-accent, #3B6EF6) !important;
+}
+
+#isdou-subagents-composer-btn .msa-cbtn-count {
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* 输入框敲 @ 时浮出的轻盈子 Agent 匹配条（fixed 置顶，自动吸附在原生 @ 弹窗正上方，绝不被遮挡） */
+#isdou-subagents-mention {
+  position: fixed !important;
+  z-index: 2147483155 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  max-width: min(560px, calc(100vw - 24px)) !important;
+  padding: 5px 8px 5px 10px !important;
+  border-radius: var(--isdou-radius-md, 12px) !important;
+  border: 1px solid var(--isdou-glass-border, rgba(15, 23, 42, 0.1)) !important;
+  background: var(--isdou-glass-surface, rgba(255, 255, 255, 0.95)) !important;
+  backdrop-filter: var(--isdou-glass-blur, blur(20px) saturate(165%)) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur, blur(20px) saturate(165%)) !important;
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
+  font-size: 11.5px !important;
+  overflow-x: auto !important;
+}
+
+.msa-mn-kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px;
+  color: var(--isdou-fg-subtle, #8B92A3);
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.05));
+  flex-shrink: 0;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-subagents-mention,
+body.dark #isdou-subagents-mention {
+  background: rgba(24, 27, 36, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.5) !important;
+}
+
+.msa-mn-label {
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--isdou-fg-muted, #6C7384);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.msa-mn-chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--isdou-accent, #3B6EF6) 28%, transparent);
+  background: var(--isdou-accent-soft, rgba(59, 110, 246, 0.1));
+  color: var(--isdou-accent, #3B6EF6);
+  font-size: 11.5px;
+  font-weight: 560;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: filter 110ms ease, transform 100ms ease;
+}
+
+.msa-mn-chip:hover {
+  filter: brightness(0.95);
+}
+
+.msa-mn-chip:active {
+  transform: scale(0.97);
+}
+
+.msa-mn-chip small {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px;
+  opacity: 0.72;
+}
+
+.msa-mn-new {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--isdou-chip-border, rgba(15, 23, 42, 0.18));
+  background: transparent;
+  color: var(--isdou-fg-secondary, #4B5162);
+  font-size: 11px;
+  font-weight: 520;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.msa-mn-new:hover {
+  border-style: solid;
+  border-color: var(--isdou-accent, #3B6EF6);
+  color: var(--isdou-accent, #3B6EF6);
+}
+
+/* 毛玻璃浮动选择面板（紧贴输入框按钮上方） */
+#isdou-subagents-picker {
+  position: fixed;
+  z-index: 2147483145;
+  width: 348px;
+  max-width: calc(100vw - 24px);
+  max-height: min(440px, calc(100vh - 110px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: var(--isdou-glass-surface, rgba(255, 255, 255, 0.94));
+  backdrop-filter: var(--isdou-glass-blur, blur(22px) saturate(165%));
+  -webkit-backdrop-filter: var(--isdou-glass-blur, blur(22px) saturate(165%));
+  border: 1px solid var(--isdou-glass-border, rgba(15, 23, 42, 0.09));
+  box-shadow: 0 18px 46px -10px rgba(15, 23, 42, 0.2), 0 2px 8px rgba(15, 23, 42, 0.06), var(--isdou-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.8));
+  color: var(--isdou-fg-primary, #1B1D24);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+  font-size: 12.5px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px) scale(0.985);
+  transition: opacity 130ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 130ms ease;
+}
+
+#isdou-subagents-picker[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+html[data-ag-theme-mode="dark"] #isdou-subagents-picker,
+body.dark #isdou-subagents-picker {
+  background: rgba(24, 27, 36, 0.94);
+  color: #F1F3F8;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.msa-pk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+}
+
+.msa-pk-title {
+  font-size: 12.5px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.msa-pk-head-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.msa-pk-link {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--isdou-fg-secondary, #4B5162);
+  font-size: 11.5px;
+  font-weight: 520;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.msa-pk-link:hover {
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.055));
+  color: var(--isdou-fg-primary, #1B1D24);
+}
+
+.msa-pk-link.is-accent {
+  color: var(--isdou-accent, #3B6EF6);
+  background: var(--isdou-accent-soft, rgba(59, 110, 246, 0.1));
+}
+
+.msa-pk-link.is-accent:hover {
+  filter: brightness(0.96);
+}
+
+.msa-pk-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.msa-pk-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease;
+}
+
+.msa-pk-item:hover:not(:disabled) {
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.045));
+}
+
+.msa-pk-item.is-selected {
+  background: var(--isdou-accent-soft, rgba(59, 110, 246, 0.1));
+  border-color: color-mix(in srgb, var(--isdou-accent, #3B6EF6) 28%, transparent);
+}
+
+.msa-pk-item:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.msa-pk-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid var(--isdou-chip-border, rgba(15, 23, 42, 0.22));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFFFFF;
+  transition: background-color 110ms ease, border-color 110ms ease;
+}
+
+.msa-pk-item.is-selected .msa-pk-check {
+  background: var(--isdou-accent, #3B6EF6);
+  border-color: var(--isdou-accent, #3B6EF6);
+}
+
+.msa-pk-info {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.msa-pk-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.msa-pk-name {
+  font-size: 12.5px;
+  font-weight: 580;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msa-pk-sub {
+  font-size: 11px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color: var(--isdou-fg-muted, #6C7384);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msa-pk-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+/* 浮层内联快速新建表单 */
+.msa-pk-form {
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.msa-pk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--isdou-fg-secondary, #4B5162);
+  font-weight: 520;
+}
+
+.msa-pk-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.msa-pk-row .msa-pk-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.msa-pk-edit-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--isdou-fg-subtle, #8B92A3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+
+.msa-pk-edit-btn:hover {
+  opacity: 1;
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.06));
+  color: var(--isdou-fg-primary, #1B1D24);
+}
+
+.msa-pk-field input,
+.msa-pk-field select,
+.msa-pk-field textarea {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--isdou-composer-border, rgba(15, 23, 42, 0.13));
+  background: var(--isdou-canvas-bg, #FFFFFF);
+  color: var(--isdou-fg-primary, #1B1D24);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.msa-pk-field input,
+.msa-pk-field select {
+  height: 30px;
+  padding: 0 9px;
+}
+
+.msa-pk-field textarea {
+  resize: vertical;
+  line-height: 1.45;
+  min-height: 58px;
+}
+
+html[data-ag-theme-mode="dark"] .msa-pk-field input,
+html[data-ag-theme-mode="dark"] .msa-pk-field select,
+html[data-ag-theme-mode="dark"] .msa-pk-field textarea,
+body.dark .msa-pk-field input,
+body.dark .msa-pk-field select,
+body.dark .msa-pk-field textarea {
+  background: #14161D;
+  color: #F1F3F8;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.msa-pk-field input:focus,
+.msa-pk-field select:focus,
+.msa-pk-field textarea:focus {
+  border-color: var(--isdou-accent, #3B6EF6);
+  box-shadow: 0 0 0 2px var(--isdou-composer-focus-ring, rgba(59, 110, 246, 0.14));
+}
+
+.msa-pk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+  font-size: 11px;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
