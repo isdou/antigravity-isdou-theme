@@ -13,13 +13,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extractReleaseNoteTitles, upsertReleaseNote } from './sync-release-notes.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_ROOT = path.resolve(__dirname, '..');
 const MAIN_REPO = 'isdou/antigravity-isdou-theme';
 const TAP_REPO = 'isdou/homebrew-tap';
-const HOMEPAGE_URL = 'https://isdou.github.io/antigravity-isdou-theme/';
+const HOMEPAGE_URL = 'https://theme.isdou.dev/';
 const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export function compareSemver(a, b) {
@@ -297,12 +298,23 @@ async function main() {
   const rollbackTargetFiles = ['package.json', 'README.md', 'README.en.md', 'core/manifest.json'];
   let committed = false;
   try {
+    const subject = run('git', ['log', '-1', '--format=%s'], { capture: true }).stdout.trim();
+    const titles = extractReleaseNoteTitles(subject);
+    upsertReleaseNote(DEFAULT_ROOT, {
+      version: nextVersion,
+      date: new Date().toISOString().slice(0, 10),
+      titles
+    });
     applyVersionUpdates(DEFAULT_ROOT, nextVersion);
+    run(process.execPath, ['docs/build-site.mjs']);
+    run('npm', ['run', 'site:check']);
     run(process.execPath, ['install.mjs', 'build-manifest']);
     run('npm', ['run', 'check']);
     run(process.execPath, ['--test', 'tests/*.test.mjs']);
     run(process.execPath, ['install.mjs', 'pack']);
 
+    // Include only the versioned documentation produced for this release.
+    run('git', ['add', 'docs/releases-data.mjs', `docs/changelog/v${nextVersion}`, `docs/zh-cn/changelog/v${nextVersion}`, 'docs/sitemap.xml']);
     const filesToStage = rollbackTargetFiles.filter((f) => fs.existsSync(path.join(DEFAULT_ROOT, f)));
     run('git', ['add', ...filesToStage]);
     run('git', ['commit', '-m', `chore(release): release ${tagName}`]);
@@ -351,6 +363,7 @@ async function main() {
   if (!opts.skipBrew) console.log(`  - Homebrew Tap:   https://github.com/${TAP_REPO}`);
   if (!opts.skipNpm) console.log(`  - npm Registry:   https://www.npmjs.com/package/antigravity-isdou-theme`);
   console.log(`  - Pages Showcase: ${HOMEPAGE_URL}`);
+  console.log(`  - Release Notes:  ${HOMEPAGE_URL}changelog/v${nextVersion}/`);
 
   if (failures.length > 0) {
     console.error('\n[release] 部分渠道需要手动补全:');

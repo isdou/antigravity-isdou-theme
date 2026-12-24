@@ -1,11 +1,11 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "1.0.2",
-  "description": "Minimalist UI theme, pluggable module workbench, dual-window quota HUD, project asset library, and localization for Google Antigravity.",
+  "description": "Open-source, local-first workflow suite for Google Antigravity: quota HUD, conversation forks, SkillDex, project assets, multi-model subagents, themes and official language packs.",
   "type": "module",
   "author": "isdou",
   "license": "MIT",
-  "homepage": "https://isdou.github.io/antigravity-isdou-theme/",
+  "homepage": "https://theme.isdou.dev/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/isdou/antigravity-isdou-theme.git"
@@ -21,7 +21,14 @@
     "chinese",
     "quota-hud",
     "cdp",
-    "developer-tools"
+    "developer-tools",
+    "conversation-fork",
+    "skilldex",
+    "ui-asset-library",
+    "multi-model",
+    "subagents",
+    "git-worktree",
+    "project-management"
   ],
   "bin": {
     "antigravity-isdou-theme": "install.mjs"
@@ -70,6 +77,8 @@
   },
   "scripts": {
     "check": "node -e \"import('node:fs').then(fs => { import('node:child_process').then(({execFileSync}) => { const walk = d => fs.existsSync(d) ? fs.readdirSync(d, {withFileTypes:true}).flatMap(e => e.isDirectory() ? walk(d+'/'+e.name) : (/\\.mjs$/.test(e.name) ? [d+'/'+e.name] : [])) : []; for (const f of ['install.mjs', ...walk('core'), ...walk('scripts')]) execFileSync(process.execPath, ['--check', f], {stdio:'inherit'}); const rt = fs.readdirSync('core/runtime').filter(n => n.endsWith('.js')).sort().map(n => fs.readFileSync('core/runtime/'+n, 'utf8')).join('\\n'); execFileSync(process.execPath, ['--input-type=commonjs', '--check'], {input: 'const __AG_BOOT_PAYLOAD__ = {};\\n' + rt, stdio:['pipe','inherit','inherit']}); }); })\"",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "site:build": "node docs/build-site.mjs",
+    "site:check": "node --test tests/site.test.mjs"
   }
 }

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="README.md"><strong>简体中文</strong></a> ·
   <a href="README.en.md">English</a> ·
-  <a href="https://isdou.github.io/antigravity-isdou-theme/"><strong>在线对比预览站</strong></a> ·
+  <a href="https://theme.isdou.dev/zh-cn/"><strong>官网与完整指南</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>⭐ Star 支持</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">最新正式版 v1.0.2</a>
 </p>
@@ -51,6 +51,8 @@
 ---
 
 ## ✨ 安装前后一眼对比
+
+**按问题查找功能：** [额度、切号与续跑](https://theme.isdou.dev/zh-cn/features/quota-hud/) · [历史对话分叉](https://theme.isdou.dev/zh-cn/features/conversation-fork/) · [SkillDex 技能与上下文审计](https://theme.isdou.dev/zh-cn/features/skilldex/) · [UI 资产库与 @@ 复用](https://theme.isdou.dev/zh-cn/features/ui-asset-library/) · [多模型 Subagent](https://theme.isdou.dev/zh-cn/features/model-subagents/) · [全部实用指南](https://theme.isdou.dev/zh-cn/guides/)
 
 ![Before and After 效果对比](docs/images/00-before-after.png)
 
@@ -182,6 +184,8 @@
 安装时可通过 `--ref <来源>` 标记渠道（如 `--ref awesome`、`--ref readme`、`--ref npm`、`--ref brew`、`--ref agent`），该标识仅保存一个渠道名并随匿名心跳上报，用于看板中的安装来源分布；不包含任何个人信息。
 
 渠道分发也可直接使用 `https://updates.isdou.dev/antigravity-theme/install.sh?ref=<来源>`，脚本会自动带上对应 `--ref`。
+
+[完整隐私、渠道归因与可验证指标说明](https://theme.isdou.dev/zh-cn/privacy/) · [版本永久说明页](https://theme.isdou.dev/zh-cn/changelog/)
 
 ---
 

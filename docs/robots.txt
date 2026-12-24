@@ -29,3 +29,7 @@ User-agent: Bytespider
 Allow: /
 
 Sitemap: https://theme.isdou.dev/sitemap.xml
+
+# Machine-readable product and feature documentation
+# https://theme.isdou.dev/llms.txt
+# https://theme.isdou.dev/llms-full.txt

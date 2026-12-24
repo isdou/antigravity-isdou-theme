@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkillDex：Antigravity 技能使用排行与常驻 Token 审计 | antigravity-isdou-theme</title>
+  <meta name="description" content="按真实使用频率整理 Antigravity 本地技能，一键填入触发口令，检查 always-on 规则和重复技能，并可恢复收纳内容。">
+  <link rel="canonical" href="https://theme.isdou.dev/zh-cn/features/skilldex/">
+  <link rel="alternate" hreflang="en" href="https://theme.isdou.dev/features/skilldex/">
+  <link rel="alternate" hreflang="zh-CN" href="https://theme.isdou.dev/zh-cn/features/skilldex/">
+  <link rel="alternate" hreflang="x-default" href="https://theme.isdou.dev/features/skilldex/">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="icon" type="image/png" href="https://theme.isdou.dev/images/logo.png">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="SkillDex：Antigravity 技能使用排行与常驻 Token 审计">
+  <meta property="og:description" content="按真实使用频率整理 Antigravity 本地技能，一键填入触发口令，检查 always-on 规则和重复技能，并可恢复收纳内容。">
+  <meta property="og:url" content="https://theme.isdou.dev/zh-cn/features/skilldex/">
+  <meta property="og:site_name" content="antigravity-isdou-theme">
+  <meta property="og:image" content="https://theme.isdou.dev/images/promo/05-skilldex-audit.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://theme.isdou.dev/#website","name":"antigravity-isdou-theme","url":"https://theme.isdou.dev/"},{"@context":"https://schema.org","@type":"Person","@id":"https://isdou.com/#chaselyn","name":"Chaselyn","alternateName":"isdou","url":"https://isdou.com/"},{"@context":"https://schema.org","@type":"Organization","@id":"https://isdou.com/#isdou","name":"isdou","url":"https://isdou.com/"},{"@context":"https://schema.org","@type":"TechArticle","@id":"https://theme.isdou.dev/zh-cn/features/skilldex/#article","headline":"SkillDex：Antigravity 技能使用排行与常驻 Token 审计","description":"按真实使用频率整理 Antigravity 本地技能，一键填入触发口令，检查 always-on 规则和重复技能，并可恢复收纳内容。","inLanguage":"zh-CN","datePublished":"2026-12-24","dateModified":"2026-12-24","mainEntityOfPage":"https://theme.isdou.dev/zh-cn/features/skilldex/","image":"https://theme.isdou.dev/images/promo/05-skilldex-audit.png","author":{"@id":"https://isdou.com/#chaselyn"},"publisher":{"@id":"https://isdou.com/#isdou"},"isPartOf":{"@id":"https://theme.isdou.dev/#software"},"about":["Google Antigravity","AI coding agents","Developer tools"]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"antigravity-isdou-theme","item":"https://theme.isdou.dev/zh-cn/"},{"@type":"ListItem","position":2,"name":"功能","item":"https://theme.isdou.dev/zh-cn/features/"},{"@type":"ListItem","position":3,"name":"SkillDex：Antigravity 技能使用排行与常驻 Token 审计","item":"https://theme.isdou.dev/zh-cn/features/skilldex/"}]},{"@context":"https://schema.org","@type":"FAQPage","@id":"https://theme.isdou.dev/zh-cn/features/skilldex/#faq","mainEntity":[{"@type":"Question","name":"SkillDex 会删除不用的技能吗？","acceptedAnswer":{"@type":"Answer","text":"它采用可恢复的收纳方式，而不是不可逆删除。操作前仍应检查选中的来源。"}},{"@type":"Question","name":"SkillDex 显示的是精确模型账单吗？","acceptedAnswer":{"@type":"Answer","text":"不是。它展示本地技能使用与上下文开销信号；精确计费和 Token 统计取决于模型及服务商。"}},{"@type":"Question","name":"工作台会永久注入 MCP 工具 Schema 吗？","acceptedAnswer":{"@type":"Answer","text":"套件的内置工作台由本地守护进程驱动，不永久注入 MCP 工具 Schema。单独提供的可选插件应以各自清单为准。"}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="https://theme.isdou.dev/zh-cn/"><img src="https://theme.isdou.dev/images/logo.png" alt="" width="28" height="28"><span>antigravity-isdou-theme</span></a>
+  <nav class="nav-links" aria-label="本页内容"><a href="https://theme.isdou.dev/zh-cn/features/">功能</a><a href="https://theme.isdou.dev/zh-cn/guides/">指南</a><a href="https://theme.isdou.dev/zh-cn/compare/antigravity-workspace/">对比</a><a href="https://theme.isdou.dev/zh-cn/changelog/">版本</a></nav>
+  <a class="lang" href="https://theme.isdou.dev/features/skilldex/" hreflang="en" lang="en">English</a>
+</div></header>
+<main id="main" class="wrap"><article>
+<header class="hero"><p class="eyebrow">技能图鉴与上下文损耗</p><h1>常用的技能找得到，白花的上下文看得见。</h1><p class="answer">SkillDex 是 Google Antigravity 的本地技能工作台：按分类和真实调用频率整理已安装技能，同时检查可能在每轮对话中增加提示词开销的 always-on 规则与重复技能。不用的内容可移入收纳箱，之后恢复。</p><div class="byline"><span>最后核对: <time datetime="2026-12-24">2026-12-24</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">安装增强套件</a><a class="button secondary" href="https://github.com/isdou/antigravity-isdou-theme">GitHub</a></div></header>
+<section class="install" id="install"><h2>安装增强套件</h2><div class="command-row"><code id="install-command">curl -fsSL https://theme.isdou.dev/install.sh | bash -s -- --ref skilldex</code><button class="copy" type="button" data-copy="复制" data-copied="已复制">复制</button></div><p>需要 Node.js 22.13+。添加 --without i18n 可保留英文界面；可通过安装器的 uninstall 命令还原 Antigravity。 <a href="https://github.com/isdou/antigravity-isdou-theme#-手动安装与卸载备用">查看源码</a></p></section>
+<script>document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(button.parentElement.querySelector('code').textContent);button.textContent=button.dataset.copied;setTimeout(()=>button.textContent=button.dataset.copy,1600)}catch{button.textContent='Select and copy the command'}}));</script>
+<figure class="screenshot"><img src="https://theme.isdou.dev/images/promo/05-skilldex-audit.png" alt="SkillDex 对 Antigravity 常驻规则与重复技能的审计界面" width="1120" height="700"><figcaption>SkillDex 对 Antigravity 常驻规则与重复技能的审计界面</figcaption></figure>
+<div class="layout"><div class="content">
+<section id="problem"><h2>为什么需要这个工作流</h2><p class="lead">技能装得越多，不代表越记得住、越会调用；always-on 指令和重复定义还可能被反复加载。SkillDex 同时解决技能发现与上下文整理，而不是默认每个已安装技能都有同等价值。</p></section>
+<section id="how"><h2>怎样使用</h2><div class="step"><h3><span>1</span>打开 SkillDex</h3><p>macOS 使用 ⌘⇧K，Windows / Linux 使用 Ctrl+Shift+K。</p></div><div class="step"><h3><span>2</span>按真实使用找技能</h3><p>浏览分类和本地调用频率排行，点击技能即可把触发口令填入输入区。</p></div><div class="step"><h3><span>3</span>检查常驻规则和重复项</h3><p>修改前核对来源与重复关系。审计用于发现问题，不是无条件节省 Token 的承诺。</p></div><div class="step"><h3><span>4</span>收纳，而不是盲目删除</h3><p>把不用的项目移入收纳箱，需要时恢复；项目专用指令应先确认用途再处理。</p></div></section>
+<section id="facts"><h2>能力速览</h2><dl class="facts"><div><dt>技能排行</dt><dd>本地调用历史</dd></div><div><dt>审计对象</dt><dd>always-on 规则与重复技能定义</dd></div><div><dt>快速调用</dt><dd>一键填入触发口令</dd></div><div><dt>清理方式</dt><dd>可恢复收纳，不强制删除</dd></div></dl></section>
+<section id="faq" class="faq"><h2>常见问题</h2><details><summary>SkillDex 会删除不用的技能吗？</summary><p>它采用可恢复的收纳方式，而不是不可逆删除。操作前仍应检查选中的来源。</p></details><details><summary>SkillDex 显示的是精确模型账单吗？</summary><p>不是。它展示本地技能使用与上下文开销信号；精确计费和 Token 统计取决于模型及服务商。</p></details><details><summary>工作台会永久注入 MCP 工具 Schema 吗？</summary><p>套件的内置工作台由本地守护进程驱动，不永久注入 MCP 工具 Schema。单独提供的可选插件应以各自清单为准。</p></details></section>
+</div><aside class="toc"><strong>本页内容</strong><a href="#problem">为什么需要这个工作流</a><a href="#how">怎样使用</a><a href="#facts">能力速览</a><a href="#faq">常见问题</a><a href="https://theme.isdou.dev/zh-cn/features/">全部功能</a></aside></div>
+</article><section class="related"><h2>继续阅读</h2><div class="related-grid"><a href="https://theme.isdou.dev/zh-cn/features/quota-hud/"><strong>在 Antigravity 额度耗尽前，就看见余量。</strong><span>在 Antigravity 输入区查看 5 小时和本周额度、恢复时间与账号余量快照；额度恢复或切号后继续中断任务，尽量保留草稿和附件。</span></a><a href="https://theme.isdou.dev/zh-cn/features/conversation-fork/"><strong>另一种方案，不必以推翻当前方案为代价。</strong><span>从 Antigravity 任意历史 AI 回答创建对话分支，保留当前方案，可配合独立 Git Worktree 探索，并双栏比较不同方向。</span></a><a href="https://theme.isdou.dev/zh-cn/features/ui-asset-library/"><strong>生成过的素材，不该只用一次。</strong><span>按项目收藏 Antigravity 对话中的图片、SVG、HTML 原型、文档和代码，通过 @@ 搜索并插入参考素材，不再翻旧聊天。</span></a><a href="https://theme.isdou.dev/zh-cn/features/model-subagents/"><strong>不必离开项目，就能认真问问另一个模型。</strong><span>把 OpenAI 兼容接口、本地模型网关和 Codex、Claude Code、Gemini 官方 CLI 配成 Antigravity 子 Agent，@点名或并发获取二审。</span></a></div></section></main>
+<footer><div class="wrap"><span>© isdou · MIT</span><a href="https://github.com/isdou/antigravity-isdou-theme">GitHub</a><a href="https://github.com/isdou/antigravity-isdou-theme/releases">Releases</a><a href="https://github.com/isdou/antigravity-isdou-theme/issues">Issues</a><a href="https://theme.isdou.dev/zh-cn/privacy/">隐私与渠道归因</a><span>独立开源项目，与 Google 没有隶属关系。</span></div></footer>
+</body>
+</html>

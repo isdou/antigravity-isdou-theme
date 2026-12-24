@@ -12,7 +12,7 @@
 <p align="center">
   <a href="README.md">简体中文</a> ·
   <a href="README.en.md"><strong>English</strong></a> ·
-  <a href="https://isdou.github.io/antigravity-isdou-theme/"><strong>Interactive Showcase</strong></a> ·
+  <a href="https://theme.isdou.dev/"><strong>Official Website & Guides</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>⭐ Star on GitHub</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">Latest Release v1.0.2</a>
 </p>
@@ -51,6 +51,8 @@ You can also customize or manage it in plain language anytime:
 ---
 
 ## ✨ Before vs After
+
+**Explore by task:** [Quota, accounts & resume](https://theme.isdou.dev/features/quota-hud/) · [Conversation Fork](https://theme.isdou.dev/features/conversation-fork/) · [SkillDex & context audits](https://theme.isdou.dev/features/skilldex/) · [UI Asset Library & @@](https://theme.isdou.dev/features/ui-asset-library/) · [External model subagents](https://theme.isdou.dev/features/model-subagents/) · [All practical guides](https://theme.isdou.dev/guides/)
 
 ![Before and After Comparison](docs/images/00-before-after-en.png)
 
@@ -146,6 +148,8 @@ You can turn off "Anonymous install stats" under **Settings → isdou theme → 
 Pass `--ref <source>` during install (for example `--ref awesome`, `--ref readme`, `--ref npm`, `--ref brew`, `--ref agent`) to tag the channel. Only that channel name is stored and sent with the anonymous heartbeat for the install-source breakdown; no personal data is included.
 
 Channel links can also use `https://updates.isdou.dev/antigravity-theme/install.sh?ref=<source>` so the script adds `--ref` automatically.
+
+[Full privacy, attribution, and measurement boundaries](https://theme.isdou.dev/privacy/) · [Permanent release notes](https://theme.isdou.dev/changelog/)
 
 ---
 

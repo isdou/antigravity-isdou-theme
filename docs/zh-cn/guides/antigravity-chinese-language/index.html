@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Antigravity 中文汉化：启用官方语言包，不改写代码 | antigravity-isdou-theme</title>
+  <meta name="description" content="启用 Antigravity 自带简体中文及其他官方语言包，解锁原生语言选择器；需要时随时保留或切回英文。">
+  <link rel="canonical" href="https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/">
+  <link rel="alternate" hreflang="en" href="https://theme.isdou.dev/guides/antigravity-chinese-language/">
+  <link rel="alternate" hreflang="zh-CN" href="https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/">
+  <link rel="alternate" hreflang="x-default" href="https://theme.isdou.dev/guides/antigravity-chinese-language/">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="icon" type="image/png" href="https://theme.isdou.dev/images/logo.png">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Antigravity 中文汉化：启用官方语言包，不改写代码">
+  <meta property="og:description" content="启用 Antigravity 自带简体中文及其他官方语言包，解锁原生语言选择器；需要时随时保留或切回英文。">
+  <meta property="og:url" content="https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/">
+  <meta property="og:site_name" content="antigravity-isdou-theme">
+  <meta property="og:image" content="https://theme.isdou.dev/images/00-before-after-en.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://theme.isdou.dev/#website","name":"antigravity-isdou-theme","url":"https://theme.isdou.dev/"},{"@context":"https://schema.org","@type":"Person","@id":"https://isdou.com/#chaselyn","name":"Chaselyn","alternateName":"isdou","url":"https://isdou.com/"},{"@context":"https://schema.org","@type":"Organization","@id":"https://isdou.com/#isdou","name":"isdou","url":"https://isdou.com/"},{"@context":"https://schema.org","@type":"TechArticle","@id":"https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/#article","headline":"Antigravity 中文汉化：启用官方语言包，不改写代码","description":"启用 Antigravity 自带简体中文及其他官方语言包，解锁原生语言选择器；需要时随时保留或切回英文。","inLanguage":"zh-CN","datePublished":"2026-12-24","dateModified":"2026-12-24","mainEntityOfPage":"https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/","image":"https://theme.isdou.dev/images/00-before-after-en.png","author":{"@id":"https://isdou.com/#chaselyn"},"publisher":{"@id":"https://isdou.com/#isdou"},"isPartOf":{"@id":"https://theme.isdou.dev/#software"},"about":["Google Antigravity","AI coding agents","Developer tools"]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"antigravity-isdou-theme","item":"https://theme.isdou.dev/zh-cn/"},{"@type":"ListItem","position":2,"name":"指南","item":"https://theme.isdou.dev/zh-cn/guides/"},{"@type":"ListItem","position":3,"name":"Antigravity 中文汉化：启用官方语言包，不改写代码","item":"https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/"}]},{"@context":"https://schema.org","@type":"FAQPage","@id":"https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/#faq","mainEntity":[{"@type":"Question","name":"这是第三方自研中文词典吗？","acceptedAnswer":{"@type":"Answer","text":"不是。它启用 Antigravity 内置语言目录并开放原生选择器。"}},{"@type":"Question","name":"怎样保留英文界面？","acceptedAnswer":{"@type":"Answer","text":"安装时添加 --without i18n，或在「设置 → 外观 → 语言」中选择 English。"}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="https://theme.isdou.dev/zh-cn/"><img src="https://theme.isdou.dev/images/logo.png" alt="" width="28" height="28"><span>antigravity-isdou-theme</span></a>
+  <nav class="nav-links" aria-label="本页内容"><a href="https://theme.isdou.dev/zh-cn/features/">功能</a><a href="https://theme.isdou.dev/zh-cn/guides/">指南</a><a href="https://theme.isdou.dev/zh-cn/compare/antigravity-workspace/">对比</a><a href="https://theme.isdou.dev/zh-cn/changelog/">版本</a></nav>
+  <a class="lang" href="https://theme.isdou.dev/guides/antigravity-chinese-language/" hreflang="en" lang="en">English</a>
+</div></header>
+<main id="main" class="wrap"><article><header class="hero"><p class="eyebrow">指南</p><h1>界面可以中文，代码和输入保持原样。</h1><p class="answer">antigravity-isdou-theme 启用 Antigravity 客户端自带的官方语言目录，并解锁「设置 → 外观 → 语言」原生选择器。它不通过改写 DOM 文本来翻译源码、终端、Markdown 文档或用户输入。使用 --without i18n 可保留英文。</p><div class="byline"><span>最后核对: <time datetime="2026-12-24">2026-12-24</time></span><span>独立开源项目，与 Google 没有隶属关系。</span></div></header>
+
+<div class="layout"><div class="content"><section id="section-1"><h2>安装时启用语言包</h2><p>标准安装默认启用简体中文，也可在原生外观设置中选择客户端内置的其他官方语言。</p></section><section id="section-2"><h2>把界面与代码内容分开</h2><p>这是宿主提供的界面本地化，不是用自研词典重写对话或代码文本。</p></section><section id="section-3"><h2>切回英文</h2><p>在原生语言选择器选择 English，或安装时添加 --without i18n 关闭本地化。</p></section><section id="section-4"><h2>检查宿主版本兼容性</h2><p>可用语言和界面行为取决于安装的 Antigravity 版本；上游尚未翻译的字符串应作为兼容问题反馈。</p></section><section id="faq" class="faq"><h2>常见问题</h2><details><summary>这是第三方自研中文词典吗？</summary><p>不是。它启用 Antigravity 内置语言目录并开放原生选择器。</p></details><details><summary>怎样保留英文界面？</summary><p>安装时添加 --without i18n，或在「设置 → 外观 → 语言」中选择 English。</p></details></section></div><aside class="toc"><strong>本页内容</strong><a href="#section-1">安装时启用语言包</a><a href="#section-2">把界面与代码内容分开</a><a href="#section-3">切回英文</a><a href="#section-4">检查宿主版本兼容性</a><a href="#faq">常见问题</a></aside></div></article>
+<section class="install" id="install"><h2>安装增强套件</h2><div class="command-row"><code id="install-command">curl -fsSL https://theme.isdou.dev/install.sh | bash -s -- --ref guide-chinese</code><button class="copy" type="button" data-copy="复制" data-copied="已复制">复制</button></div><p>需要 Node.js 22.13+。添加 --without i18n 可保留英文界面；可通过安装器的 uninstall 命令还原 Antigravity。 <a href="https://github.com/isdou/antigravity-isdou-theme#-手动安装与卸载备用">查看源码</a></p></section>
+<script>document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(button.parentElement.querySelector('code').textContent);button.textContent=button.dataset.copied;setTimeout(()=>button.textContent=button.dataset.copy,1600)}catch{button.textContent='Select and copy the command'}}));</script><section class="related"><h2>继续阅读</h2><div class="related-grid"><a href="https://theme.isdou.dev/zh-cn/features/quota-hud/"><strong>在 Antigravity 额度耗尽前，就看见余量。</strong><span>在 Antigravity 输入区查看 5 小时和本周额度、恢复时间与账号余量快照；额度恢复或切号后继续中断任务，尽量保留草稿和附件。</span></a><a href="https://theme.isdou.dev/zh-cn/features/conversation-fork/"><strong>另一种方案，不必以推翻当前方案为代价。</strong><span>从 Antigravity 任意历史 AI 回答创建对话分支，保留当前方案，可配合独立 Git Worktree 探索，并双栏比较不同方向。</span></a><a href="https://theme.isdou.dev/zh-cn/features/skilldex/"><strong>常用的技能找得到，白花的上下文看得见。</strong><span>按真实使用频率整理 Antigravity 本地技能，一键填入触发口令，检查 always-on 规则和重复技能，并可恢复收纳内容。</span></a><a href="https://theme.isdou.dev/zh-cn/features/ui-asset-library/"><strong>生成过的素材，不该只用一次。</strong><span>按项目收藏 Antigravity 对话中的图片、SVG、HTML 原型、文档和代码，通过 @@ 搜索并插入参考素材，不再翻旧聊天。</span></a></div></section></main>
+<footer><div class="wrap"><span>© isdou · MIT</span><a href="https://github.com/isdou/antigravity-isdou-theme">GitHub</a><a href="https://github.com/isdou/antigravity-isdou-theme/releases">Releases</a><a href="https://github.com/isdou/antigravity-isdou-theme/issues">Issues</a><a href="https://theme.isdou.dev/zh-cn/privacy/">隐私与渠道归因</a><span>独立开源项目，与 Google 没有隶属关系。</span></div></footer>
+</body>
+</html>
