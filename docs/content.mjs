@@ -6,7 +6,7 @@ export const contentDate = '2026-12-24';
 
 export const pages = [
   {
-    path: 'features/quota-hud', ref: 'quota', image: 'promo/07-quota-accounts-resume.png',
+    path: 'features/quota-hud', ref: 'quota', image: 'workspace/quota-detail.webp',
     en: {
       title: 'Google Antigravity Quota HUD: See 5-Hour and Weekly Limits',
       description: 'See Google Antigravity 5-hour and weekly quota in the composer, compare account snapshots, and resume interrupted work with drafts and attachments where possible.',
@@ -51,7 +51,7 @@ export const pages = [
     }
   },
   {
-    path: 'features/conversation-fork', ref: 'fork', image: 'promo/03-conversation-fork.png',
+    path: 'features/conversation-fork', ref: 'fork', image: 'workspace/fork-detail.webp',
     en: {
       title: 'How to Fork a Google Antigravity Conversation from Any Turn',
       description: 'Branch a Google Antigravity conversation from an earlier AI response, preserve the current direction, explore in a Git worktree, and compare branches side by side.',
@@ -96,7 +96,7 @@ export const pages = [
     }
   },
   {
-    path: 'features/skilldex', ref: 'skilldex', image: 'promo/05-skilldex-audit.png',
+    path: 'features/skilldex', ref: 'skilldex', image: 'workspace/real-05b-skilldex-audit.webp',
     en: {
       title: 'SkillDex: Audit Antigravity Skills and Always-On Token Overhead',
       description: 'Rank local Antigravity skills by actual use, insert trigger phrases, audit always-on rules and duplicate skills, and restore archived items when needed.',
@@ -244,7 +244,7 @@ export const guides = [
     zh: { title: '如何减少 Antigravity 技能与常驻规则的上下文开销', headline: '安全瘦身，应该从证据开始，而不是从删除开始。', description: '实用 Antigravity 上下文审计：盘点技能、识别重复常驻规则、可恢复收纳，并验证整理后的工作流程。', answer: '先盘点技能与 always-on 规则，再识别重复项和长期未用内容。优先收纳而非删除，完成后运行代表性任务验证。SkillDex 可辅助本地发现和审计，但不保证特定的 Token 或费用降幅。', sections: [['盘点真实安装内容', '列出全局与工作区技能、自定义指令和 always-on 规则。很少调用的技能仍可能有用，每轮都加载的规则则值得仔细检查。'], ['区分重复与有意差异', '名称相似不足以证明重复。收纳前比较源路径与实际指令，避免误删工作区专用配置。'], ['执行可逆修改', '用 SkillDex 查看本地调用历史，把不用的项目移入可恢复收纳，并记录本次改动。'], ['验证整理结果', '运行一条代表性指令，确认需要的技能仍会触发。费用结论应以服务商用量为准，不把静态估算当精确账单。']], faqs: [['应该删除所有不常用技能吗？', '不应该。使用频率只是一个信号，应保留必要的项目指令并测试整理后的流程。'], ['SkillDex 能算出精确节省金额吗？', '不能。它用于发现上下文开销候选，精确 Token 与费用以模型服务商数据为准。']] }
   },
   {
-    path: 'guides/clean-ai-worktrees-safely', ref: 'guide-worktrees', related: null, image: 'promo/06-worktree-cleaner.png',
+    path: 'guides/clean-ai-worktrees-safely', ref: 'guide-worktrees', related: null, image: 'workspace/real-06a-worktree-cleaner.webp',
     en: { title: 'How to Clean AI Coding Agent Git Worktrees Safely', headline: 'Reclaim disk space without deleting unrecorded work.', description: 'Inspect Antigravity, Claude Code, Codex and Cursor worktrees, check uncommitted and unpushed work, protect secrets, and use Worktree Cleaner safely.', answer: 'Before removing an AI-created Git worktree, inspect uncommitted changes, unpushed commits, and local configuration. Preview diffs and back up required secrets separately. Worktree Cleaner collects these checks across supported agent tools and moves confirmed items to the system Trash.', sections: [['Do not equate temporary with disposable', 'An agent-created directory may contain the only copy of an experiment. Check its Git status, branch, and unpushed commits before cleanup.'], ['Inspect the diff and local files', 'Preview actual changes and separately identify .env files, credentials, and other untracked data. Never assume Git preserves untracked secrets.'], ['Separate caches from checkouts', 'Large node_modules or build directories may be reclaimable without removing the whole worktree. Evaluate them independently from source changes.'], ['Use a reversible final step', 'After explicit confirmation, move selected worktrees to the system Trash. Keep backups where the tool identifies important configuration.']], faqs: [['Which agent tools can it inspect?', 'The suite supports worktrees associated with Antigravity, Claude Code, Codex, and Cursor.'], ['Is moving to Trash a substitute for a backup?', 'No. Preserve valuable commits, branches, and configuration separately before destructive cleanup.']] },
     zh: { title: '如何安全清理 AI 编程工具留下的 Git Worktree', headline: '回收磁盘空间，不等于丢掉尚未记录的工作。', description: '检查 Antigravity、Claude Code、Codex、Cursor 工作树中的未提交、未推送修改，保护配置与密钥，再安全清理。', answer: '删除 AI 创建的 Git Worktree 前，先检查未提交修改、未推送提交和本地配置。预览 Diff，并单独备份需要的密钥。Worktree Cleaner 集中展示这些检查，确认后把选中项目移入系统废纸篓。', sections: [['临时目录不等于可丢弃目录', 'Agent 创建的目录可能保存着某次实验的唯一副本。清理前检查 Git 状态、分支与未推送提交。'], ['检查 Diff 与本地文件', '预览实际修改，单独识别 .env、凭据和其他未跟踪文件。不要认为 Git 会保存未跟踪的密钥。'], ['把缓存与工作区分开', 'node_modules 或大型构建目录也许可以单独回收，不必删除整个工作树；缓存与源码修改应分别判断。'], ['最后一步仍然可逆', '明确确认后，把选中的工作区移入系统废纸篓；工具识别到重要配置时保留备份。']], faqs: [['支持检查哪些 Agent 工具？', '套件支持 Antigravity、Claude Code、Codex 和 Cursor 相关的 Git Worktree。'], ['移入废纸篓能替代备份吗？', '不能。重要提交、分支与配置应在破坏性清理前另行保存。']] }
   },

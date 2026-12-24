@@ -11,14 +11,14 @@ This file records observed launch-day evidence, not projected rankings or citati
 - Live homepage title includes Antigravity, quota, Claude Code, Codex and multi-project workflows.
 - Live Chinese homepage has its own canonical and statically rendered Chinese H1.
 - Product video returns HTTP 200 with `video/mp4`, 1280×720 and approximately 70 seconds.
-- Sitemap contains 46 bilingual feature, guide, comparison, privacy and release URLs.
+- Sitemap contains 48 bilingual feature, guide, comparison, privacy and release URLs.
 - Full project test suite passed 153/153 after the independent subagent release updates.
 
 ## Search Console / Bing
 
 | Platform | Observed state | Next action |
 |---|---|---|
-| Google Search Console | Existing account is signed in, but no property for `theme.isdou.dev` was visible. The add-website action was not completed under the current action permission. | Owner adds `theme.isdou.dev`, verifies it, then submits `https://theme.isdou.dev/sitemap.xml`. |
+| Google Search Console | **Verified** `https://theme.isdou.dev/` using an HTML file deployed at `/google6ba3941d4be10d58.html`. Submitted `/sitemap.xml` successfully; Search Console displayed **48 discovered pages**, success status, and a 2026-12-24 read date. | Keep the verification file. Inspect URL coverage as indexing progresses; sitemap discovery is not proof of indexing. |
 | Google search | A logged-in browser query for `site:theme.isdou.dev` returned no matching indexed result on 2026-12-24. This is a manual observation, not a substitute for Search Console coverage. | Inspect the property after verification; request indexing for the two homepages and core feature pages after deployment. |
 | Bing Webmaster Tools | The browser navigation to the entry failed with an HTTP response error. No account or site was added. | Owner opens https://www.bing.com/webmasters/ and verifies the site or imports the verified Search Console property. |
 | Perplexity | Cloudflare presented a human verification page. No answer was collected and the challenge was not bypassed. | Repeat the question in a normal interactive session after the owner completes verification. |

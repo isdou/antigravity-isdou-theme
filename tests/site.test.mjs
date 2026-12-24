@@ -44,11 +44,13 @@ test('homepages have independent language, canonical, hreflang and static locali
   assert.ok(zh.includes('<html lang="zh-CN">'));
   assert.ok(zh.includes('实际工作里遇到的问题，这里有答案'));
   assert.ok(zh.includes('这套增强能做什么，不能做什么'));
-  assert.ok(zh.includes('一个 Antigravity 工作台，装下多个项目、额度和第二意见。'));
+  assert.ok(zh.includes('项目多起来，Antigravity 也该有个工作台。'));
   assert.ok(en.includes('Claude Code, Codex or Gemini CLI'));
   assert.ok(en.includes('Clean up after Claude Code, Codex, Cursor and Antigravity.'));
-  assert.ok(en.includes('./images/x-real/real-01a-overview.png'));
-  assert.ok(zh.includes('../images/x-real/real-01a-overview.png'));
+  assert.ok(en.includes('./images/workspace/workspace-overview.webp'));
+  assert.ok(zh.includes('../images/workspace/workspace-overview.webp'));
+  assert.ok(!en.includes('<section class="gallery">'));
+  assert.ok(!en.includes('images/promo/'));
   assert.ok(!zh.includes('let lang = \'en\';'));
   assert.ok(zh.includes("let lang = 'zh';"));
   assert.ok(zh.includes('poster="../images/00-before-after-en.png"'));
