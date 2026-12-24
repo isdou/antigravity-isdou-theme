@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Worktree 清理：检查 Claude Code、Codex、Cursor 与 Antigravity 工作区 | antigravity-isdou-theme</title>
+  <meta name="description" content="集中检查 AI 编程工具 Git Worktree，预览 Diff、检查未提交与未推送修改、备份重要配置，再安全清理。">
+  <link rel="canonical" href="https://theme.isdou.dev/zh-cn/features/worktree-cleaner/">
+  <link rel="alternate" hreflang="en" href="https://theme.isdou.dev/features/worktree-cleaner/">
+  <link rel="alternate" hreflang="zh-CN" href="https://theme.isdou.dev/zh-cn/features/worktree-cleaner/">
+  <link rel="alternate" hreflang="x-default" href="https://theme.isdou.dev/features/worktree-cleaner/">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="icon" type="image/png" href="https://theme.isdou.dev/images/logo.png">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Worktree 清理：检查 Claude Code、Codex、Cursor 与 Antigravity 工作区">
+  <meta property="og:description" content="集中检查 AI 编程工具 Git Worktree，预览 Diff、检查未提交与未推送修改、备份重要配置，再安全清理。">
+  <meta property="og:url" content="https://theme.isdou.dev/zh-cn/features/worktree-cleaner/">
+  <meta property="og:site_name" content="antigravity-isdou-theme">
+  <meta property="og:image" content="https://theme.isdou.dev/images/promo/06-worktree-cleaner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://theme.isdou.dev/#website","name":"antigravity-isdou-theme","url":"https://theme.isdou.dev/"},{"@context":"https://schema.org","@type":"Person","@id":"https://isdou.com/#chaselyn","name":"Chaselyn","alternateName":"isdou","url":"https://isdou.com/"},{"@context":"https://schema.org","@type":"Organization","@id":"https://isdou.com/#isdou","name":"isdou","url":"https://isdou.com/"},{"@context":"https://schema.org","@type":"TechArticle","@id":"https://theme.isdou.dev/zh-cn/features/worktree-cleaner/#article","headline":"Worktree 清理：检查 Claude Code、Codex、Cursor 与 Antigravity 工作区","description":"集中检查 AI 编程工具 Git Worktree，预览 Diff、检查未提交与未推送修改、备份重要配置，再安全清理。","inLanguage":"zh-CN","datePublished":"2026-12-24","dateModified":"2026-12-24","mainEntityOfPage":"https://theme.isdou.dev/zh-cn/features/worktree-cleaner/","image":"https://theme.isdou.dev/images/promo/06-worktree-cleaner.png","author":{"@id":"https://isdou.com/#chaselyn"},"publisher":{"@id":"https://isdou.com/#isdou"},"isPartOf":{"@id":"https://theme.isdou.dev/#software"},"about":["Google Antigravity","AI coding agents","Developer tools"]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"antigravity-isdou-theme","item":"https://theme.isdou.dev/zh-cn/"},{"@type":"ListItem","position":2,"name":"功能","item":"https://theme.isdou.dev/zh-cn/features/"},{"@type":"ListItem","position":3,"name":"Worktree 清理：检查 Claude Code、Codex、Cursor 与 Antigravity 工作区","item":"https://theme.isdou.dev/zh-cn/features/worktree-cleaner/"}]},{"@context":"https://schema.org","@type":"FAQPage","@id":"https://theme.isdou.dev/zh-cn/features/worktree-cleaner/#faq","mainEntity":[{"@type":"Question","name":"有未提交文件的工作区能直接删除吗？","acceptedAnswer":{"@type":"Answer","text":"默认不能。先检查并保存有价值的修改；清理器展示这些信号，而不是把所有临时目录视为可丢弃。"}},{"@type":"Question","name":"能只清缓存、保留工作区吗？","acceptedAnswer":{"@type":"Answer","text":"可以。缓存与工作区清理是独立决定。"}},{"@type":"Question","name":"移入废纸篓就足以保护密钥吗？","acceptedAnswer":{"@type":"Answer","text":"不够。需要的密钥与配置应单独备份，并按你的安全策略处理。"}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="https://theme.isdou.dev/zh-cn/"><img src="https://theme.isdou.dev/images/logo.png" alt="" width="28" height="28"><span>antigravity-isdou-theme</span></a>
+  <nav class="nav-links" aria-label="本页内容"><a href="https://theme.isdou.dev/zh-cn/features/">功能</a><a href="https://theme.isdou.dev/zh-cn/guides/">指南</a><a href="https://theme.isdou.dev/zh-cn/compare/antigravity-workspace/">对比</a><a href="https://theme.isdou.dev/zh-cn/changelog/">版本</a></nav>
+  <a class="lang" href="https://theme.isdou.dev/features/worktree-cleaner/" hreflang="en" lang="en">English</a>
+</div></header>
+<main id="main" class="wrap"><article>
+<header class="hero"><p class="eyebrow">Worktree 清理工作台</p><h1>清理 AI 留下的工作区，不弄丢那次实验。</h1><p class="answer">Worktree Cleaner 检查 Antigravity、Claude Code、Codex 和 Cursor 留下的 Git Worktree，展示未提交与未推送修改、预览 Diff、识别需要单独备份的本地配置、区分大型构建缓存，确认后移入系统废纸篓。</p><div class="byline"><span>最后核对: <time datetime="2026-12-24">2026-12-24</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">安装增强套件</a><a class="button secondary" href="https://github.com/isdou/antigravity-isdou-theme">GitHub</a></div></header>
+<section class="install" id="install"><h2>安装增强套件</h2><div class="command-row"><code id="install-command">curl -fsSL https://theme.isdou.dev/install.sh | bash -s -- --ref worktrees</code><button class="copy" type="button" data-copy="复制" data-copied="已复制">复制</button></div><p>需要 Node.js 22.13+。添加 --without i18n 可保留英文界面；可通过安装器的 uninstall 命令还原 Antigravity。 <a href="https://github.com/isdou/antigravity-isdou-theme#-手动安装与卸载备用">查看源码</a></p></section>
+<script>document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(button.parentElement.querySelector('code').textContent);button.textContent=button.dataset.copied;setTimeout(()=>button.textContent=button.dataset.copy,1600)}catch{button.textContent='Select and copy the command'}}));</script>
+<figure class="screenshot"><img src="https://theme.isdou.dev/images/promo/06-worktree-cleaner.png" alt="Worktree 清理工作台的 Diff、配置备份与缓存清理" width="1120" height="700"><figcaption>Worktree 清理工作台的 Diff、配置备份与缓存清理</figcaption></figure>
+<div class="layout"><div class="content">
+<section id="problem"><h2>为什么需要这个工作流</h2><p class="lead">不同 AI 工具把工作树散落在多处。有些保存着实验的唯一副本或本地配置，有些主要是可重建缓存；清理前必须分别检查。</p></section>
+<section id="how"><h2>怎样使用</h2><div class="step"><h3><span>1</span>扫描支持的 Agent 工作区</h3><p>macOS 使用 ⌥⇧W，Windows / Linux 使用 Alt+Shift+W，集中检查不同工具留下的工作区。</p></div><div class="step"><h3><span>2</span>检查 Git 尚未保存的工作</h3><p>核对未提交文件、未推送提交和未跟踪配置，考虑删除前先预览 Diff。</p></div><div class="step"><h3><span>3</span>把缓存与源码分开</h3><p>需要保留工作区时，可单独瘦身 node_modules 或大型构建缓存。</p></div><div class="step"><h3><span>4</span>确认后移入废纸篓</h3><p>单独备份需要的 .env 或其他配置，再对明确选中的工作区执行清理。</p></div></section>
+<section id="facts"><h2>能力速览</h2><dl class="facts"><div><dt>支持来源</dt><dd>Antigravity、Claude Code、Codex、Cursor</dd></div><div><dt>检查内容</dt><dd>未提交、未推送与 Diff 预览</dd></div><div><dt>重要配置</dt><dd>单独备份本地文件</dd></div><div><dt>最终操作</dt><dd>明确确认后移入系统废纸篓</dd></div></dl></section>
+<section id="faq" class="faq"><h2>常见问题</h2><details><summary>有未提交文件的工作区能直接删除吗？</summary><p>默认不能。先检查并保存有价值的修改；清理器展示这些信号，而不是把所有临时目录视为可丢弃。</p></details><details><summary>能只清缓存、保留工作区吗？</summary><p>可以。缓存与工作区清理是独立决定。</p></details><details><summary>移入废纸篓就足以保护密钥吗？</summary><p>不够。需要的密钥与配置应单独备份，并按你的安全策略处理。</p></details></section>
+</div><aside class="toc"><strong>本页内容</strong><a href="#problem">为什么需要这个工作流</a><a href="#how">怎样使用</a><a href="#facts">能力速览</a><a href="#faq">常见问题</a><a href="https://theme.isdou.dev/zh-cn/features/">全部功能</a></aside></div>
+</article><section class="related"><h2>继续阅读</h2><div class="related-grid"><a href="https://theme.isdou.dev/zh-cn/features/quota-hud/"><strong>在 Antigravity 额度耗尽前，就看见余量。</strong><span>在 Antigravity 输入区查看 5 小时和本周额度、恢复时间与账号余量快照；额度恢复或切号后继续中断任务，尽量保留草稿和附件。</span></a><a href="https://theme.isdou.dev/zh-cn/features/conversation-fork/"><strong>另一种方案，不必以推翻当前方案为代价。</strong><span>从 Antigravity 任意历史 AI 回答创建对话分支，保留当前方案，可配合独立 Git Worktree 探索，并双栏比较不同方向。</span></a><a href="https://theme.isdou.dev/zh-cn/features/skilldex/"><strong>常用的技能找得到，白花的上下文看得见。</strong><span>按真实使用频率整理 Antigravity 本地技能，一键填入触发口令，检查 always-on 规则和重复技能，并可恢复收纳内容。</span></a><a href="https://theme.isdou.dev/zh-cn/features/ui-asset-library/"><strong>生成过的素材，不该只用一次。</strong><span>按项目收藏 Antigravity 对话中的图片、SVG、HTML 原型、文档和代码，通过 @@ 搜索并插入参考素材，不再翻旧聊天。</span></a></div></section></main>
+<footer><div class="wrap"><span>© isdou · MIT</span><a href="https://github.com/isdou/antigravity-isdou-theme">GitHub</a><a href="https://github.com/isdou/antigravity-isdou-theme/releases">Releases</a><a href="https://github.com/isdou/antigravity-isdou-theme/issues">Issues</a><a href="https://theme.isdou.dev/zh-cn/privacy/">隐私与渠道归因</a><span>独立开源项目，与 Google 没有隶属关系。</span></div></footer>
+</body>
+</html>

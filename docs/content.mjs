@@ -1,3 +1,5 @@
+import { additionalFeatures } from './features-extra.mjs';
+
 export const site = 'https://theme.isdou.dev';
 export const repository = 'https://github.com/isdou/antigravity-isdou-theme';
 export const contentDate = '2026-12-24';
@@ -260,3 +262,5 @@ export const comparisons = [
     zh: { title: 'Antigravity 原生版与 isdou 增强套件：到底改变了什么？', headline: '还是 Antigravity，只是更多项目状态触手可及。', description: '客观对比 Antigravity 宿主能力与 isdou 可选增强：额度、多项目、素材、技能、Worktree、对话分叉与多模型审阅。', answer: 'antigravity-isdou-theme 是第三方开源 Google Antigravity 增强套件，不是替代 IDE 或独立 Agent 引擎。宿主仍负责对话、模型访问和权限；套件增加本地优先的项目管理、额度显示、素材复用、技能审计、Worktree 安全清理、对话分叉与外部模型二审。', sections: [['哪些保持原生', 'Antigravity 仍是应用与执行环境。账号、对话、模型访问、权限提示和项目导航继续由宿主负责。'], ['套件增加什么', '可选模块展示后台状态与额度、管理项目资料、复用生成产物、审计本地技能开销，并支持对话分叉与外部模型委派。'], ['不作哪些承诺', '它不是 Google 官方产品，不会增加模型额度，也不会让外部模型回答自动变正确；功能可用性可能受 Antigravity 版本影响。'], ['为什么强调可逆', '主要模块可以独立开关，安装器提供保留个人配置与项目数据的卸载路径。安装前应查看源码与当前文档。']], faqs: [['这是 Google 官方产品吗？', '不是。它是由 isdou 开发的独立开源项目。'], ['必须开启所有模块吗？', '不必。主要模块可以在原生设置集成中独立开关。']] }
   }
 ];
+
+pages.push(...additionalFeatures);

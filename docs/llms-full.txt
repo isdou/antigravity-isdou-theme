@@ -64,6 +64,17 @@ The suite activates official language catalogs already bundled with Antigravity 
 Guide: https://theme.isdou.dev/guides/antigravity-chinese-language/
 中文: https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/
 
+### Additional feature pages
+
+- Multi-project activity, approvals, Kanban and reversible hiding: https://theme.isdou.dev/features/multi-project-workspace/
+- 中文多项目工作台: https://theme.isdou.dev/zh-cn/features/multi-project-workspace/
+- Worktree Cleaner for Claude Code, Codex, Cursor and Antigravity: https://theme.isdou.dev/features/worktree-cleaner/
+- 中文 Worktree 清理: https://theme.isdou.dev/zh-cn/features/worktree-cleaner/
+- Official Chinese and bundled language packs: https://theme.isdou.dev/features/official-language-packs/
+- 中文官方语言包: https://theme.isdou.dev/zh-cn/features/official-language-packs/
+- Xiaodou companion and cross-conversation status: https://theme.isdou.dev/features/xiaodou-companion/
+- 中文小豆伴侣: https://theme.isdou.dev/zh-cn/features/xiaodou-companion/
+
 ### Article Studio and extensions
 
 Article Studio is an optional left-chat/right-canvas writing plugin that reuses the current conversation's model, project, and local skills. It supports source-aware drafting, annotations, localized patches, version history, bilingual editing, and export formats. The extension directory supports user-provided style.css, runtime.js, and daemon.mjs files. Review any third-party extension before installing it; do not treat extensions as sandboxed by default.

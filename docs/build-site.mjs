@@ -184,12 +184,13 @@ function renderChineseHome() {
   let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   html = html.replace('<html lang="en">', '<html lang="zh-CN">')
     .replace('<link rel="canonical" href="https://theme.isdou.dev/" />', '<link rel="canonical" href="https://theme.isdou.dev/zh-cn/" />')
-    .replace(/<title>[^<]+<\/title>/, '<title>Antigravity 中文增强套件 · 双额度、项目工作台与多模型 Subagent</title>')
-    .replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="Google Antigravity 开源中文增强套件：官方语言包、双额度与续跑、对话分叉、SkillDex、项目 UI 资产库和多模型 Subagent。" />')
-    .replace(/(<h1 data-i18n="heroTitle">)[^<]+/, '$1不只是换主题，让 Antigravity 真正成为你的工作台')
-    .replace(/(<p class="subtitle" data-i18n="heroSub">)[\s\S]*?(<\/p>)/, '$1项目、对话、额度与素材，都整理到伸手可及的地方。从后台任务提醒，到项目管理、设计资产复用，再到一只会陪你工作的「小豆」，让每一次创作更专注、更从容。$2')
-    .replace(/(<div class="pill" data-i18n="pill">)[^<]+/, '$1零改签名程序 · 本地 CDP 热注入 · 随时一行无损卸载')
-    .replace(/(property="og:(?:title|description|url)" content=")[^"]*(")/g, (_, start) => `${start}${start.includes('url') ? 'https://theme.isdou.dev/zh-cn/' : 'Google Antigravity 中文增强套件与多项目工作台'}${'"'}`)
+    .replace(/<title>[^<]+<\/title>/, '<title>Antigravity 效率工作台：多项目、Claude Code、Codex 与额度管理</title>')
+    .replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="开源 Antigravity 中文工作台：多项目后台提醒、双额度与续跑、对话分叉、UI 素材复用、SkillDex、Claude Code / Codex / Gemini 多模型二审和 AI Worktree 清理。" />')
+    .replace(/(<h1 data-i18n="heroTitle">)[^<]+/, '$1一个 Antigravity 工作台，装下多个项目、额度和第二意见。')
+    .replace(/(<p class="subtitle" data-i18n="heroSub">)[\s\S]*?(<\/p>)/, '$1跨项目追踪后台任务，直看 5 小时与本周额度，分叉对话、复用 UI 素材、审计技能上下文、清理 AI Worktree；也能在 Antigravity 里调用你自己的 Claude Code、Codex 或 Gemini CLI 做多模型二审。$2')
+    .replace(/(<div class="pill" data-i18n="pill">)[^<]+/, '$1开源 · 本地优先 · 随时可逆')
+    .replace('Built for the work between prompts', '为提示词之间的工作而建')
+    .replace(/(property="og:(?:title|description|url)" content=")[^"]*(")/g, (_, start) => `${start}${start.includes('url') ? 'https://theme.isdou.dev/zh-cn/' : 'Antigravity 效率工作台：多项目、多模型二审与额度管理'}${'"'}`)
     .replace('href="#"', 'href="./"')
     .replace(/(href|src|poster)="\.\//g, `$1="../`)
     .replace(/href="\/(features|guides)(\/[^"]*)?"/g, 'href="/zh-cn/$1$2"')
@@ -213,7 +214,11 @@ export function buildSite(outputRoot = root) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
   };
-  for (const page of pages) for (const lang of ['en', 'zh']) write(page.path, lang, renderFeature(page, lang));
+  for (const page of pages) for (const lang of ['en', 'zh']) {
+    const text = page[lang];
+    const html = text.steps ? renderFeature(page, lang) : renderGuide(page, lang);
+    write(page.path, lang, html);
+  }
   for (const page of [...guides, ...comparisons]) for (const lang of ['en', 'zh']) write(page.path, lang, renderGuide(page, lang));
   for (const kind of ['features', 'guides']) for (const lang of ['en', 'zh']) write(kind, lang, renderDirectory(kind, lang));
   for (const lang of ['en', 'zh']) {
