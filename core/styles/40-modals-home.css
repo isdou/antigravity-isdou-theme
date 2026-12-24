@@ -108,7 +108,7 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
 }
 
 /* 弹窗内的输入框、下拉框与普通操作按钮统一 6px 圆角（跳过自带完整控件体系的 isdou 工作台弹窗） */
-:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal)) :is(
+:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal):not(#isdou-nodescan-modal):not(#isdou-subagents-modal)) :is(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.al-raw-input),
   textarea,
   select
@@ -122,7 +122,7 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   box-shadow: none !important;
 }
 
-:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal)) :is(
+:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal):not(#isdou-nodescan-modal):not(#isdou-subagents-modal)) :is(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.al-raw-input),
   textarea,
   select
@@ -131,7 +131,7 @@ html[data-ag-theme-mode="dark"] .settings-modal-backdrop {
   box-shadow: 0 0 0 2px var(--isdou-composer-focus-ring) !important;
 }
 
-:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal)) button:not([role="switch"]):not(.agy-button-icon) {
+:is(.settings-modal-container, [role="dialog"]:not(#isdou-assetlib-modal):not(#isdou-modmgr-modal):not(#isdou-skilldex-modal):not(#isdou-wtc-modal):not(#isdou-nodescan-modal):not(#isdou-subagents-modal)) button:not([role="switch"]):not(.agy-button-icon) {
   border-radius: var(--isdou-radius-sm) !important;
   font-size: 12.5px !important;
 }

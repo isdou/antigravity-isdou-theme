@@ -90,6 +90,9 @@
         projectHider: 'eyeOff',
         accountSwitcher: 'users',
         folderDrop: 'folder',
+        approvalBar: 'check',
+        modelSubagents: 'plug',
+        nodeScanner: 'globe',
         quotaResume: 'rotate',
         deadlockHealer: 'zap',
         zoomShortcuts: 'search',
@@ -199,6 +202,9 @@
           { id: 'projectHider', group: 'productivity', label: '侧栏项目隐藏', shortcut: '' },
           { id: 'accountSwitcher', group: 'productivity', label: '原生一键切号', shortcut: '' },
           { id: 'folderDrop', group: 'productivity', label: '拖放文件夹打开项目', shortcut: '' },
+          { id: 'approvalBar', group: 'productivity', label: '后台审批悬浮条与返航', shortcut: '⌥⇧←' },
+          { id: 'modelSubagents', group: 'productivity', label: '外部模型 Subagent 工坊', shortcut: '⌥⇧S' },
+          { id: 'nodeScanner', group: 'productivity', label: 'AI 节点送中体检台', shortcut: '⌥⇧G' },
           { id: 'quotaResume', group: 'productivity', label: '配额恢复自动续跑', shortcut: '' },
           { id: 'deadlockHealer', group: 'system', label: '设置防卡死修复', shortcut: '' },
           { id: 'zoomShortcuts', group: 'system', label: '缩放快捷键', shortcut: '⌘ +/-/0' },
@@ -273,6 +279,10 @@
             `<select class="mm-select" data-mm-pref-select="promptSuggestionModel" aria-label="联想模型">` +
             opts.map((m) => `<option value="${esc(m)}" ${m === curModel ? 'selected' : ''}>${esc(m)}</option>`).join('') +
             `</select>`;
+        } else if (item.id === 'modelSubagents' && checked) {
+          extraCtrl = `<button type="button" class="mm-btn" data-mm-open-subagents="1">打开工坊</button>`;
+        } else if (item.id === 'nodeScanner' && checked) {
+          extraCtrl = `<button type="button" class="mm-btn" data-mm-open-nodescan="1">打开体检台</button>`;
         }
         return (
           `<div class="mm-row">` +
@@ -732,6 +742,12 @@
             const nextRoam = btn.getAttribute('data-mm-pet-roam') === 'true';
             void applyMutation({ action: 'setPreference', key: 'companionRoaming', value: nextRoam });
           });
+        });
+        container.querySelector('[data-mm-open-subagents="1"]')?.addEventListener('click', () => {
+          window.__isdouModelSubagents?.open?.();
+        });
+        container.querySelector('[data-mm-open-nodescan="1"]')?.addEventListener('click', () => {
+          window.__isdouNodeScanner?.open?.({ autoCheckCurrent: true });
         });
         hydrateSpriteThumbs(container);
       }

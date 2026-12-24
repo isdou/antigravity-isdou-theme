@@ -308,6 +308,13 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     const hasAccountSwitcherFile = fs.existsSync(path.join(RUNTIME_DIR, '62-account-switcher.js'));
     const hasConversationForkFile = fs.existsSync(path.join(RUNTIME_DIR, '68-conversation-fork.js'));
     const hasFolderDropFile = fs.existsSync(path.join(RUNTIME_DIR, '80-folder-drop.js'));
+    const hasApprovalBarFile = fs.existsSync(path.join(RUNTIME_DIR, '67-approval-bar.js'));
+    const hasModelSubagentsFiles =
+      fs.existsSync(path.join(RUNTIME_DIR, '63-model-subagents.js')) &&
+      fs.existsSync(path.join(CORE_DIR, 'daemon', 'model-subagents.mjs'));
+    const hasNodeScannerFiles =
+      fs.existsSync(path.join(RUNTIME_DIR, '69-node-scanner.js')) &&
+      fs.existsSync(path.join(CORE_DIR, 'daemon', 'node-scanner.mjs'));
     const hasQuotaResumeFile = fs.existsSync(path.join(RUNTIME_DIR, '85-quota-resume.js'));
     if (!hasThemeFiles) modules.theme = false;
     if (!hasComposerBarFiles) modules.composerBar = false;
@@ -324,6 +331,9 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     if (!hasAccountSwitcherFile) modules.accountSwitcher = false;
     if (!hasConversationForkFile) modules.conversationFork = false;
     if (!hasFolderDropFile) modules.folderDrop = false;
+    if (!hasApprovalBarFile) modules.approvalBar = false;
+    if (!hasModelSubagentsFiles) modules.modelSubagents = false;
+    if (!hasNodeScannerFiles) modules.nodeScanner = false;
     if (!hasQuotaResumeFile) modules.quotaResume = false;
     if (!hasGuardsFile) {
       modules.deadlockHealer = false;
@@ -417,7 +427,10 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         if (name === '31-composer-bar.css') return modules.composerBar !== false;
         if (name === '32-prompt-suggestions.css') return modules.promptSuggestions !== false;
         if (name === '33-companion.css') return modules.companion !== false;
+        if (name === '34-approval-bar.css') return modules.approvalBar !== false;
+        if (name === '41-node-scanner.css') return modules.nodeScanner !== false;
         if (name === '42-file-preview.css') return modules.filePreview !== false;
+        if (name === '43-model-subagents.css') return modules.modelSubagents !== false;
         if (name === '44-module-manager.css') return true;
         if (name === '45-skilldex.css') return modules.skillDex !== false;
         if (name === '46-worktree-cleaner.css') return modules.worktreeCleaner !== false;

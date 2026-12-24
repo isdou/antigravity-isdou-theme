@@ -42,6 +42,8 @@ const forkLineageMod = await loadOptionalModule('daemon/fork-lineage.mjs');
 const assetLibraryMod = await loadOptionalModule('daemon/asset-library.mjs');
 const projectBoardMod = await loadOptionalModule('daemon/project-board.mjs');
 const filePreviewMod = await loadOptionalModule('daemon/file-preview.mjs');
+const modelSubagentsMod = await loadOptionalModule('daemon/model-subagents.mjs');
+const nodeScannerMod = await loadOptionalModule('daemon/node-scanner.mjs');
 
 const parseProto = protoMod?.parseProto || null;
 const parseGenMetadataRow = protoMod?.parseGenMetadataRow || null;
@@ -103,6 +105,12 @@ const projectBoardEngine = projectBoardMod
 const filePreviewEngine = filePreviewMod
   ? filePreviewMod.createFilePreviewEngine()
   : null;
+const modelSubagentsEngine = modelSubagentsMod
+  ? modelSubagentsMod.createModelSubagentsEngine({ userDir: USER_DIR })
+  : null;
+const nodeScannerEngine = nodeScannerMod
+  ? nodeScannerMod.createNodeScannerEngine({ userDir: USER_DIR })
+  : null;
 
 const extensionEngines = cliOpts.safeMode || cliOpts.runOnce ? null :
   createExtensionRegistry(path.join(USER_DIR, 'extensions'));
@@ -117,6 +125,8 @@ const cdpManager = createCdpManager({
   assetLibraryEngine,
   projectBoardEngine,
   filePreviewEngine,
+  modelSubagentsEngine,
+  nodeScannerEngine,
   extensionEngines,
   hasSqlite: () => Boolean(DatabaseSync && sqliteMetricsMod),
   runOnce: cliOpts.runOnce,
@@ -148,6 +158,11 @@ export async function startDaemon() {
     process.on('exit', () => promptSuggester.stop());
     process.on('SIGINT', () => promptSuggester.stop());
     process.on('SIGTERM', () => promptSuggester.stop());
+  }
+  if (nodeScannerEngine && typeof nodeScannerEngine.stop === 'function') {
+    process.on('exit', () => nodeScannerEngine.stop());
+    process.on('SIGINT', () => nodeScannerEngine.stop());
+    process.on('SIGTERM', () => nodeScannerEngine.stop());
   }
   trimDaemonLogsIfNeeded(cliOpts.runOnce);
   bundleCtrl.rebuildBundleIfNeeded();

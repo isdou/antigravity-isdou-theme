@@ -55,6 +55,12 @@
     "plugins/asset-library/assets/",
     "plugins/asset-library/skills/",
     "plugins/asset-library/src/",
+    "plugins/model-subagents/plugin.json",
+    "plugins/model-subagents/mcp_config.json",
+    "plugins/model-subagents/README.md",
+    "plugins/model-subagents/assets/",
+    "plugins/model-subagents/skills/",
+    "plugins/model-subagents/src/",
     "README.md",
     "README.en.md",
     "LICENSE"

@@ -341,6 +341,14 @@
   background: #10b981;
 }
 
+.isdou-pet-pill[data-tone="hydration"] .isdou-pet-pill-dot {
+  background: #d97706;
+}
+
+.isdou-pet-pill[data-tone="hydration"] {
+  max-width: 248px;
+}
+
 /* 右键快捷换装迷你浮窗 */
 #isdou-companion-menu {
   position: fixed;

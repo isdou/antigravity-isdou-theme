@@ -1,0 +1,18 @@
+{
+  "name": "model-subagents",
+  "displayName": "外部模型 Subagent 工坊",
+  "version": "1.0.0",
+  "description": "将本机 Magpie / OpenAI 兼容网关模型及官方 CLI（Codex / Claude Code / Gemini CLI）封装为可复用的命名 Subagent，支持只读沙箱单路委派与多模型背靠背并发评审。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "列出我已配置的外部模型 Subagent 角色与就绪状态",
+    "派 codex-reviewer 审查我当前项目的最新代码改动",
+    "并发调用我的外部模型 Subagent 对这个技术方案做交叉评审"
+  ],
+  "author": {
+    "name": "isdou",
+    "url": "https://isdou.com"
+  },
+  "homepage": "https://github.com/isdou/antigravity-isdou-theme",
+  "repository": "https://github.com/isdou/antigravity-isdou-theme"
+}

@@ -122,6 +122,8 @@ export function createCdpManager({
   assetLibraryEngine = null,
   projectBoardEngine = null,
   filePreviewEngine = null,
+  modelSubagentsEngine = null,
+  nodeScannerEngine = null,
   extensionEngines = null,
   verifyEndpoint = ownsWorkbenchEndpoint,
   hasSqlite,
@@ -460,7 +462,7 @@ export function createCdpManager({
             const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
               '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
               '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agFilePreviewRequest', '__agHiddenProjectsRequest',
-              '__agAccountSnapshotsRequest', '__agMagpieQuotaRequest'];
+              '__agAccountSnapshotsRequest', '__agMagpieQuotaRequest', '__agSubagentsRequest', '__agNodeScannerRequest'];
             const added = await Promise.all(bindings.map(name =>
               send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
             if (added.some(result => !result || result.error)) { revokeDocument(); return; }
@@ -673,6 +675,80 @@ export function createCdpManager({
                   try {
                     await send('Runtime.evaluate', {
                       expression: `if (typeof window.__ag_on_skilldex_response === 'function') { window.__ag_on_skilldex_response(${JSON.stringify(reqId)}, ${payloadJson}); }`,
+                      returnByValue: false
+                    });
+                  } catch {}
+                }
+              })();
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agNodeScannerRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (
+                isSwarmIframe ||
+                !hostConfirmed ||
+                !nodeScannerEngine ||
+                !activeConfig.enabled ||
+                activeConfig.modules.nodeScanner === false
+              ) {
+                return;
+              }
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              void (async () => {
+                let out;
+                try {
+                  out = await nodeScannerEngine.handleAction(req);
+                } catch (err) {
+                  out = { ok: false, error: err?.message || String(err || 'Node Scanner error') };
+                }
+                if (ws.readyState === WebSocket.OPEN) {
+                  const payloadJson = JSON.stringify(out)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  try {
+                    await send('Runtime.evaluate', {
+                      expression: `window.__ag_on_node_scanner_response?.(${JSON.stringify(reqId)}, ${payloadJson})`,
+                      returnByValue: false
+                    });
+                  } catch {}
+                }
+              })();
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSubagentsRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (
+                isSwarmIframe ||
+                !hostConfirmed ||
+                !modelSubagentsEngine ||
+                !activeConfig.enabled ||
+                activeConfig.modules.modelSubagents === false
+              ) {
+                return;
+              }
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              void (async () => {
+                let out;
+                try {
+                  out = await modelSubagentsEngine.handleAction(req);
+                } catch (err) {
+                  out = { ok: false, error: err?.message || String(err || 'Model Subagents error') };
+                }
+                if (ws.readyState === WebSocket.OPEN) {
+                  const payloadJson = JSON.stringify(out)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  try {
+                    await send('Runtime.evaluate', {
+                      expression: `window.__ag_on_subagents_response?.(${JSON.stringify(reqId)}, ${payloadJson})`,
                       returnByValue: false
                     });
                   } catch {}

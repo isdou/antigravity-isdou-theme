@@ -1,0 +1,393 @@
+#!/usr/bin/env node
+/**
+ * plugins/model-subagents/src/server.mjs
+ * 双引擎外部模型 Subagent 工坊标准 MCP stdio 服务器（零外部运行时依赖）
+ *
+ * - 完整实现 MCP JSON-RPC 2.0 over stdio（同时兼容 NDJSON 与 Content-Length 帧）
+ * - 仅暴露 3 个精炼工具，不按角色数量膨胀主对话上下文：
+ *   1. list_model_subagents
+ *   2. run_model_subagent
+ *   3. run_model_subagents_parallel
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const SERVER_VERSION = '1.0.0';
+const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function parseCliArgs(argv) {
+  const opts = { userDir: '', stateDir: '' };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg.startsWith('--user_dir=')) opts.userDir = arg.slice('--user_dir='.length).trim();
+    else if (arg === '--user_dir' && argv[i + 1]) opts.userDir = argv[++i].trim();
+    else if (arg.startsWith('--state_dir=')) opts.stateDir = arg.slice('--state_dir='.length).trim();
+    else if (arg === '--state_dir' && argv[i + 1]) opts.stateDir = argv[++i].trim();
+  }
+  return opts;
+}
+
+export async function loadSubagentsEngineModule(customPath = '') {
+  const candidates = [
+    customPath,
+    process.env.ISDOU_SUBAGENTS_ENGINE || '',
+    path.resolve(__dirname, '../../../core/daemon/model-subagents.mjs'),
+    path.join(os.homedir(), '.gemini', 'antigravity', 'isdou-theme', 'core', 'daemon', 'model-subagents.mjs')
+  ].filter(Boolean);
+
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return await import(pathToFileURL(p).href);
+    }
+  }
+  throw new Error('无法找到 model-subagents 核心引擎模块，请确认已安装 antigravity-isdou-theme');
+}
+
+export function buildToolDefinitions() {
+  return [
+    {
+      name: 'list_model_subagents',
+      title: 'List External Model Subagents',
+      description:
+        'List all user-configured external model subagents (powered by Magpie / OpenAI-compatible HTTP gateways or local official CLIs like codex, claude, gemini) along with their readiness status and permission mode.',
+      annotations: {
+        title: 'List External Model Subagents',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          includeDisabled: {
+            type: 'boolean',
+            default: false,
+            description: 'Include disabled subagent profiles in the list.'
+          },
+          probe: {
+            type: 'boolean',
+            default: true,
+            description: 'Probe local HTTP gateways and CLIs for live readiness (default true).'
+          }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'run_model_subagent',
+      title: 'Delegate Task to External Model Subagent',
+      description:
+        'Delegate a scoped task to a named external model subagent configured in the Subagent Studio (HTTP gateway or headless official CLI). HTTP agents are strictly read-only; CLI agents default to read-only sandbox unless explicitly granted write access in Studio settings.',
+      annotations: {
+        title: 'Delegate Task to External Model Subagent',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          agent: {
+            type: 'string',
+            description: 'Configured subagent ID (e.g., codex-reviewer, magpie-critic). Call list_model_subagents first if unsure.'
+          },
+          task: {
+            type: 'string',
+            description: 'Clear, self-contained task instruction and expected output format for the subagent.'
+          },
+          cwd: {
+            type: 'string',
+            description: 'Absolute path to the active workspace root directory.'
+          },
+          files: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Optional relative or absolute file paths within cwd to pack safely as read-only context.'
+          },
+          timeoutSec: {
+            type: 'number',
+            description: 'Optional timeout in seconds (15 to 300).'
+          }
+        },
+        required: ['agent', 'task'],
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'run_model_subagents_parallel',
+      title: 'Run Multiple External Model Subagents in Parallel',
+      description:
+        'Dispatch multiple independent tasks to configured external model subagents concurrently (up to 4 in parallel), ideal for cross-model code reviews, architecture critiques, or independent second opinions.',
+      annotations: {
+        title: 'Run Multiple External Model Subagents in Parallel',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          tasks: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                agent: { type: 'string', description: 'Configured subagent ID.' },
+                task: { type: 'string', description: 'Task prompt for this subagent.' },
+                cwd: { type: 'string', description: 'Optional workspace root override.' },
+                files: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: 'Optional context files within cwd.'
+                },
+                timeoutSec: { type: 'number', description: 'Optional timeout override (15-300s).' }
+              },
+              required: ['agent', 'task'],
+              additionalProperties: false
+            },
+            description: 'List of subagent tasks to execute concurrently.'
+          },
+          cwd: {
+            type: 'string',
+            description: 'Default workspace root directory applied to tasks without an explicit cwd.'
+          },
+          timeoutSec: {
+            type: 'number',
+            description: 'Default timeout in seconds for each task (15 to 300).'
+          }
+        },
+        required: ['tasks'],
+        additionalProperties: false
+      }
+    }
+  ];
+}
+
+function formatAgentsListText(agents, providers, clis) {
+  if (!agents.length) {
+    const cliReady = clis.filter((c) => c.installed).map((c) => c.id).join(', ') || '无';
+    const httpOnline = providers.filter((p) => p.online).map((p) => `${p.name}(${p.models.length}个模型)`).join(', ') || '无';
+    return (
+      '尚未配置任何外部模型 Subagent 角色。\n' +
+      `本机已探测到 CLI: ${cliReady}；在线 HTTP 网关: ${httpOnline}。\n` +
+      '提示：用户可在 Antigravity 中按 ⌥⇧S 打开「Subagent 工坊」可视化添加预设或自定义角色。'
+    );
+  }
+  const lines = [`已配置 ${agents.length} 个外部模型 Subagent：`];
+  for (const a of agents) {
+    const target = a.engine === 'cli' ? `CLI:${a.cliProvider}${a.model ? ` (${a.model})` : ''}` : `HTTP:${a.providerId}/${a.model || '(未选模型)'}`;
+    const state = a.ready ? '就绪' : `不可用: ${a.unavailableReason || '未就绪'}`;
+    lines.push(`- ${a.id}（${a.name}）| ${target} | ${a.permissionMode} | ${state}${a.description ? ` — ${a.description}` : ''}`);
+  }
+  return lines.join('\n');
+}
+
+export function createModelSubagentsMcpHandler({ engine }) {
+  const tools = buildToolDefinitions();
+
+  async function callTool(name, args = {}) {
+    if (name === 'list_model_subagents') {
+      const snap = await engine.buildSnapshot({ probe: args?.probe !== false });
+      const includeDisabled = Boolean(args?.includeDisabled);
+      const list = includeDisabled ? snap.agents : snap.agents.filter((a) => a.enabled);
+      return {
+        content: [{ type: 'text', text: formatAgentsListText(list, snap.providers, snap.clis) }],
+        structuredContent: {
+          agents: list,
+          providers: snap.providers.map((p) => ({
+            id: p.id,
+            name: p.name,
+            online: p.online,
+            modelCount: p.models.length,
+            blockedLoopbackCount: p.blockedLoopbackCount
+          })),
+          clis: snap.clis
+        }
+      };
+    }
+
+    if (name === 'run_model_subagent') {
+      const res = await engine.runSubagent({
+        agent: args?.agent,
+        task: args?.task,
+        cwd: args?.cwd || '',
+        files: Array.isArray(args?.files) ? args.files : [],
+        timeoutSec: args?.timeoutSec
+      });
+      if (!res.ok) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: `[${res.agent || args?.agent || 'subagent'}] 执行失败：${res.error || '未知错误'}` }],
+          structuredContent: res
+        };
+      }
+      const header = `[${res.agent} · ${res.engine}:${res.model} · ${(res.durationMs / 1000).toFixed(1)}s]`;
+      return {
+        content: [{ type: 'text', text: `${header}\n\n${res.output}` }],
+        structuredContent: res
+      };
+    }
+
+    if (name === 'run_model_subagents_parallel') {
+      const res = await engine.runSubagentsParallel({
+        tasks: Array.isArray(args?.tasks) ? args.tasks : [],
+        cwd: args?.cwd || '',
+        timeoutSec: args?.timeoutSec
+      });
+      const blocks = (res.results || []).map((r, i) => {
+        if (!r?.ok) {
+          return `### #${i + 1} ${r?.agent || 'unknown'}（失败）\n${r?.error || '未知错误'}`;
+        }
+        return `### #${i + 1} ${r.agent} (${r.engine}:${r.model} · ${(r.durationMs / 1000).toFixed(1)}s)\n${r.output}`;
+      });
+      return {
+        isError: !res.ok,
+        content: [{ type: 'text', text: `并行完成 ${res.succeeded || 0}/${res.total || 0} 项：\n\n${blocks.join('\n\n---\n\n')}` }],
+        structuredContent: res
+      };
+    }
+
+    return {
+      isError: true,
+      content: [{ type: 'text', text: `Unknown tool: ${name}` }]
+    };
+  }
+
+  async function handleJsonRpc(msg) {
+    if (!msg || typeof msg !== 'object') return null;
+    const { id, method, params } = msg;
+    const isNotification = id === undefined || id === null;
+
+    if (method === 'initialize') {
+      const clientVer = String(params?.protocolVersion || '');
+      const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(clientVer)
+        ? clientVer
+        : SUPPORTED_PROTOCOL_VERSIONS[0];
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          protocolVersion,
+          capabilities: { tools: {} },
+          serverInfo: {
+            name: 'model-subagents',
+            version: SERVER_VERSION
+          }
+        }
+      };
+    }
+
+    if (method === 'notifications/initialized') return null;
+
+    if (method === 'ping') {
+      return { jsonrpc: '2.0', id, result: {} };
+    }
+
+    if (method === 'tools/list') {
+      return { jsonrpc: '2.0', id, result: { tools } };
+    }
+
+    if (method === 'tools/call') {
+      const result = await callTool(String(params?.name || ''), params?.arguments || {});
+      return { jsonrpc: '2.0', id, result };
+    }
+
+    if (isNotification) return null;
+    return {
+      jsonrpc: '2.0',
+      id,
+      error: { code: -32601, message: `Method not found: ${method}` }
+    };
+  }
+
+  return { handleJsonRpc, callTool };
+}
+
+async function startStdioServer(opts) {
+  const mod = await loadSubagentsEngineModule();
+  const engine = mod.createModelSubagentsEngine({
+    userDir: opts.userDir || undefined,
+    stateDir: opts.stateDir || undefined
+  });
+  const handler = createModelSubagentsMcpHandler({ engine });
+
+  let framingMode = 'ndjson';
+  let buffer = Buffer.alloc(0);
+
+  function send(payload) {
+    if (!payload) return;
+    const json = JSON.stringify(payload);
+    if (framingMode === 'content-length') {
+      const len = Buffer.byteLength(json, 'utf8');
+      process.stdout.write(`Content-Length: ${len}\r\n\r\n${json}`);
+    } else {
+      process.stdout.write(json + '\n');
+    }
+  }
+
+  async function processMessage(raw) {
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    try {
+      const response = await handler.handleJsonRpc(parsed);
+      if (response) send(response);
+    } catch (err) {
+      if (parsed && parsed.id !== undefined && parsed.id !== null) {
+        send({
+          jsonrpc: '2.0',
+          id: parsed.id,
+          error: { code: -32603, message: err?.message || 'Internal error' }
+        });
+      }
+    }
+  }
+
+  let queue = Promise.resolve();
+  const enqueue = (raw) => {
+    queue = queue.then(() => processMessage(raw));
+  };
+
+  process.stdin.on('data', (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.length > 0) {
+      const head = buffer.subarray(0, Math.min(buffer.length, 64)).toString('utf8');
+      if (/^Content-Length:/i.test(head)) {
+        framingMode = 'content-length';
+        const sepIdx = buffer.indexOf('\r\n\r\n');
+        if (sepIdx === -1) break;
+        const header = buffer.subarray(0, sepIdx).toString('utf8');
+        const match = header.match(/Content-Length:\s*(\d+)/i);
+        if (!match) {
+          buffer = buffer.subarray(sepIdx + 4);
+          continue;
+        }
+        const len = Number(match[1]);
+        const bodyStart = sepIdx + 4;
+        if (buffer.length < bodyStart + len) break;
+        const body = buffer.subarray(bodyStart, bodyStart + len).toString('utf8');
+        buffer = buffer.subarray(bodyStart + len);
+        enqueue(body);
+      } else {
+        const nlIdx = buffer.indexOf('\n');
+        if (nlIdx === -1) break;
+        const line = buffer.subarray(0, nlIdx).toString('utf8').trim();
+        buffer = buffer.subarray(nlIdx + 1);
+        if (line) enqueue(line);
+      }
+    }
+  });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  void startStdioServer(parseCliArgs(process.argv.slice(2)));
+}

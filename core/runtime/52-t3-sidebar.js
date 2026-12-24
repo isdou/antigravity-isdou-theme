@@ -2916,13 +2916,55 @@
         injectIconItemsIntoOpenMenus();
 
         const snap = buildMetadataSnapshot();
-        const firstApproval = snap.feedModel.attentionItems.find(
+        const bgApprovals = snap.feedModel.attentionItems.filter(
           (it) => !it.isSelected && (it.state === 'approval' || it.state === 'input')
-        ) || null;
+        );
+        const firstApproval = bgApprovals[0] || null;
+        const activeFeedItem = snap.feedModel.allItems.find((it) => it.isSelected) || null;
+        const activeIconRec = activeFeedItem
+          ? getCustomIconForProject(activeFeedItem.projectId || activeFeedItem.project?.id || '', activeFeedItem.project?.name || '')
+          : null;
         window.__isdouSidebarAttention = {
           approvalCount: snap.feedModel.approvalCount,
+          bgApprovalCount: bgApprovals.length,
           unreadDoneCount: snap.feedModel.unreadDoneCount,
           bgWorkingCount: snap.feedModel.bgWorkingCount,
+          activeSession: snap.activeCid
+            ? {
+                cid: snap.activeCid,
+                projectId: activeFeedItem?.projectId || getActiveUrlProjectId() || '',
+                title: activeFeedItem?.title || '刚才的对话',
+                projectName: activeFeedItem?.project?.name || '',
+                projectMono: activeFeedItem?.project?.mono || '',
+                projectTone: activeFeedItem?.project?.tone || 'blue',
+                projectIconUrl: activeIconRec?.dataUrl || ''
+              }
+            : null,
+          approvals: bgApprovals.map((it) => {
+            const rawSum = snap.sums?.[it.cid] || null;
+            const pid = it.projectId || it.project?.id || '';
+            const iconRec = it.project ? getCustomIconForProject(pid, it.project.name || '') : null;
+            return {
+              cid: it.cid,
+              projectId: it.projectId || '',
+              title: it.title || '待确认对话',
+              state: it.state,
+              updatedAtMs: it.updatedAtMs || 0,
+              openCardCount: Number(rawSum?.openCardCount || 0),
+              waitingSteps: Array.isArray(rawSum?.waitingSteps) ? rawSum.waitingSteps : [],
+              trajectoryId: String(rawSum?.trajectoryId || it.cid || ''),
+              project: it.project
+                ? {
+                    id: it.project.id || pid,
+                    name: it.project.name || '',
+                    mono: it.project.mono || '',
+                    cjk: Boolean(it.project.cjk),
+                    tone: it.project.tone || 'blue',
+                    iconUrl: iconRec?.dataUrl || ''
+                  }
+                : null
+            };
+          }),
           firstApproval: firstApproval
             ? {
                 cid: firstApproval.cid,
@@ -2930,8 +2972,15 @@
                 title: firstApproval.title || '待确认对话'
               }
             : null,
+          getSummary: (cid) => (cid && snap.sums ? snap.sums[cid] || null : null),
+          getHandles: () => resolveAppHandles(),
           navigate: navigateToFeedConversation
         };
+        if (typeof window.__isdouApprovalBar?.sync === 'function') {
+          try {
+            window.__isdouApprovalBar.sync();
+          } catch {}
+        }
         syncHeaderFeedButton(snap);
         syncFeedPanel(sidebarEl, snap);
 

@@ -110,7 +110,7 @@ export const FEATURE_GROUPS = Object.freeze({
   fixes: {
     id: 'fixes',
     label: '设置死锁修复、侧栏项目隐藏、UI 资产库、项目进度看板、SkillDex 图鉴、Worktree 清理、对话开分支、原生一键切号、拖拽打开文件夹、配额恢复续跑与缩放快捷键',
-    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'filePreview', 'projectBoard', 'skillDex', 'worktreeCleaner', 'articleStudio', 'conversationFork', 'accountSwitcher', 'folderDrop', 'quotaResume'],
+    configKeys: ['deadlockHealer', 'zoomShortcuts', 'projectHider', 'assetLibrary', 'filePreview', 'projectBoard', 'skillDex', 'worktreeCleaner', 'articleStudio', 'conversationFork', 'accountSwitcher', 'folderDrop', 'approvalBar', 'modelSubagents', 'nodeScanner', 'quotaResume'],
     sparsePaths: [
       '/core/runtime/10-guards.js',
       '/core/runtime/55-project-hider.js',
@@ -137,6 +137,14 @@ export const FEATURE_GROUPS = Object.freeze({
       '/core/runtime/68-conversation-fork.js',
       '/core/styles/48-conversation-fork.css',
       '/core/daemon/fork-lineage.mjs',
+      '/core/runtime/63-model-subagents.js',
+      '/core/styles/43-model-subagents.css',
+      '/core/daemon/model-subagents.mjs',
+      '/core/runtime/67-approval-bar.js',
+      '/core/styles/34-approval-bar.css',
+      '/core/runtime/69-node-scanner.js',
+      '/core/styles/41-node-scanner.css',
+      '/core/daemon/node-scanner.mjs',
       '/core/runtime/80-folder-drop.js',
       '/core/runtime/85-quota-resume.js'
     ],
@@ -162,10 +170,18 @@ export const FEATURE_GROUPS = Object.freeze({
       'runtime/68-conversation-fork.js',
       'styles/48-conversation-fork.css',
       'daemon/fork-lineage.mjs',
+      'runtime/63-model-subagents.js',
+      'styles/43-model-subagents.css',
+      'daemon/model-subagents.mjs',
+      'runtime/67-approval-bar.js',
+      'styles/34-approval-bar.css',
+      'runtime/69-node-scanner.js',
+      'styles/41-node-scanner.css',
+      'daemon/node-scanner.mjs',
       'runtime/80-folder-drop.js',
       'runtime/85-quota-resume.js'
     ],
-    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'board', 'projectboard', 'kanban', 'asset', 'assets', 'assetlibrary', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'resume']
+    aliases: ['fixes', 'fix', 'guards', 'deadlock', 'deadlockhealer', 'zoom', 'zoomshortcuts', 'hide', 'project', 'board', 'projectboard', 'kanban', 'asset', 'assets', 'assetlibrary', 'skilldex', 'worktree', 'worktreecleaner', 'fork', 'branch', 'conversationfork', 'account', 'switch', 'drop', 'approval', 'approvalbar', 'subagents', 'modelsubagents', 'nodescanner', 'proxy', 'resume']
   }
 });
 

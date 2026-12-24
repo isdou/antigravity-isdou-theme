@@ -3,8 +3,11 @@
  *
  * - 几何贴合主工作区输入框顶沿，零侵入 .surface-composer 内部结构与 Lexical 编辑器
  * - 实时联动会话状态机、跨会话待确认直达、推理档位与 OpenCode 5h 配额液位
+ * - 仅针对默认像素小豆 (xiaodou-claude-code) 提供动态像素彩蛋层：高推理眼镜、快模型闪电、报错救火灭火器、长任务烟花、久坐喝水茶杯及深夜/圣诞微饰
  * - 空闲 35s 或后台隐藏自动进入 sleep 静态帧，彻底停表实现 0fps 零耗电
  */
+  const PIXEL_XIAODOU_ID = 'xiaodou-claude-code';
+
   function resolveCompanionPoseState({
     documentHidden = false,
     sessionState = 'idle',
@@ -30,6 +33,56 @@
     return 'idle';
   }
 
+  function resolvePixelXiaodouOverlays({
+    petId = '',
+    poseState = 'idle',
+    sessionState = 'idle',
+    highEffort = false,
+    fastModel = false,
+    fireworksUntilMs = 0,
+    hydrationActive = false,
+    now = Date.now(),
+    localDate = null
+  } = {}) {
+    if (petId !== PIXEL_XIAODOU_ID) {
+      return {
+        glasses: false,
+        bolt: false,
+        extinguisher: false,
+        fireworks: false,
+        teacup: false,
+        nightMoon: false,
+        holiday: '',
+        needsAnim: false
+      };
+    }
+    const dt = localDate && typeof localDate.getMonth === 'function' ? localDate : new Date(now);
+    const month = dt.getMonth() + 1;
+    const day = dt.getDate();
+    const hour = dt.getHours();
+    const minute = dt.getMinutes();
+
+    const glasses = Boolean((poseState === 'running' || poseState === 'review') && highEffort);
+    const bolt = Boolean(poseState === 'running' && !highEffort && fastModel);
+    const extinguisher = Boolean(poseState === 'failed' || sessionState === 'error');
+    const fireworks = Boolean(fireworksUntilMs > now && poseState !== 'sleep' && poseState !== 'failed');
+    const teacup = Boolean(hydrationActive && (poseState === 'idle' || poseState === 'waving'));
+    const holiday = month === 12 && day >= 24 && day <= 25 ? 'christmas' : '';
+    const nightMoon = Boolean(((hour === 23 && minute >= 30) || hour < 5) && poseState !== 'failed');
+    const needsAnim = Boolean(fireworks || teacup);
+
+    return {
+      glasses,
+      bolt,
+      extinguisher,
+      fireworks,
+      teacup,
+      nightMoon,
+      holiday,
+      needsAnim
+    };
+  }
+
   function clampCompanionRatio(val, fallback = 0.88) {
     const n = Number(val);
     if (!Number.isFinite(n)) return fallback;
@@ -41,6 +94,15 @@
       const LAYER_ID = 'isdou-companion-layer';
       const MENU_ID = 'isdou-companion-menu';
       const SLEEP_AFTER_MS = 35000;
+      const LONG_TASK_FIREWORKS_MS = 12000;
+      const HYDRATION_THRESHOLD_MS = 90 * 60 * 1000;
+      const HYDRATION_RESET_GAP_MS = 10 * 60 * 1000;
+      const HYDRATION_SHOW_MS = 12000;
+      const HYDRATION_LINES = [
+        '连肝 90m 啦，喝口水伸个懒腰～',
+        '小豆都快烤熟了，喝口水歇两分钟呀',
+        '代码写不完的，先喝口水护护眼～'
+      ];
       const ACTOR_W = 44;
       const ACTOR_H = 48;
 
@@ -70,8 +132,19 @@
       let hoverTimer = 0;
 
       let lastActivityMs = Date.now();
+      let lastFocusTickMs = Date.now();
+      let activeFocusAccumMs = 0;
       let prevSessionState = 'idle';
+      let runningStartedAtMs = 0;
       let celebrateUntilMs = 0;
+      let fireworksStartMs = 0;
+      let fireworksUntilMs = 0;
+      let hydrationUntilMs = 0;
+      let hydrationText = HYDRATION_LINES[0];
+      let hydrationPromptIdx = 0;
+      let previewOverrideKind = '';
+      let previewOverrideUntilMs = 0;
+      let latestOverlays = resolvePixelXiaodouOverlays({});
       let interactKind = '';
       let interactUntilMs = 0;
       let clickStreak = 0;
@@ -198,13 +271,24 @@
         }
 
         let highEffort = false;
+        let lowEffort = false;
         const activeEff = document.querySelector('.isdou-effort-seg button.is-active, .isdou-effort-seg [aria-pressed="true"]');
         if (activeEff) {
           const txt = String(activeEff.textContent || '').trim();
           highEffort = txt === '高' || txt === '极高' || /high/i.test(txt);
+          lowEffort = txt === '低' || /^low$/i.test(txt);
         }
 
-        return { sessionState, approvalCount, firstApproval, quotaPct, highEffort };
+        const modelLabel =
+          (typeof getSelectedModelLabel === 'function' ? getSelectedModelLabel() : '') ||
+          (window.__ag_pane_states?.main?.lastModelLabel || '');
+        if (!highEffort && /\b(?:xhigh|extra|opus|pro)\b/i.test(modelLabel)) {
+          // 仅在未显式选低档位时将重模型/高推理视为深度思考态
+          if (!lowEffort && /\b(?:xhigh|extra|opus)\b/i.test(modelLabel)) highEffort = true;
+        }
+        const fastModel = Boolean(!highEffort && (lowEffort || /\b(?:flash|lite|haiku|mini|fast)\b/i.test(modelLabel)));
+
+        return { sessionState, approvalCount, firstApproval, quotaPct, highEffort, fastModel, modelLabel };
       }
 
       function ensureLayerDom() {
@@ -314,6 +398,191 @@
         return anims.idle || { row: 0, frames: 6, fps: 6 };
       }
 
+      function drawPixelXiaodouOverlays(ctx, cw, ch, ov, phase, nowMs) {
+        if (!ov) return;
+        const sx = cw / 84;
+        const sy = ch / 91;
+        const rect = (x, y, w, h, color) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(Math.round(x * sx), Math.round(y * sy), Math.max(1, Math.round(w * sx)), Math.max(1, Math.round(h * sy)));
+        };
+
+        const OUTLINE = '#3E1701';
+
+        // 1. 深夜摸黑小弯月（左上角天空）
+        if (ov.nightMoon) {
+          const twinkle = phase % 2 === 0;
+          rect(8, 6, 4, 2, '#FDE68A');
+          rect(6, 8, 2, 6, '#FDE68A');
+          rect(8, 14, 4, 2, '#FDE68A');
+          rect(8, 8, 2, 2, '#FEF9C3');
+          if (twinkle) {
+            rect(16, 8, 2, 2, '#FEF08A');
+          }
+        }
+
+        // 2. 圣诞限定斜戴像素圣诞帽（12/24–12/25，26 号自动摘下，斜扣在右虎耳上，完整露出左虎耳与额头「王」字）
+        if (ov.holiday === 'christmas') {
+          const dy =
+            curState === 'running' || curState === 'running-right' || curState === 'running-left'
+              ? (phase % 2 === 0 ? -1 : 0)
+              : curState === 'jumping'
+                ? -2
+                : 0;
+          const RED = '#E83434';
+          const RED_HI = '#FC7272';
+          const RED_SH = '#BA1C24';
+          const FUR = '#FFFCF6';
+          const FUR_SH = '#E8E0D6';
+
+          // 外轮廓深棕像素描边（左高右低斜扣右耳）
+          rect(49, 7 + dy, 12, 4, OUTLINE);
+          rect(46, 9 + dy, 19, 5, OUTLINE);
+          rect(44, 13 + dy, 24, 5, OUTLINE);
+          rect(42, 17 + dy, 27, 6, OUTLINE);
+          rect(65, 15 + dy, 8, 6, OUTLINE);
+          rect(67, 19 + dy, 9, 9, OUTLINE);
+          rect(40, 20 + dy, 12, 7, OUTLINE);
+          rect(48, 22 + dy, 12, 7, OUTLINE);
+          rect(56, 24 + dy, 14, 7, OUTLINE);
+
+          // 圣诞红帽身与右垂帽尾
+          rect(50, 9 + dy, 10, 3, RED);
+          rect(48, 11 + dy, 16, 4, RED);
+          rect(46, 15 + dy, 20, 4, RED);
+          rect(44, 18 + dy, 23, 4, RED);
+          rect(52, 21 + dy, 15, 3, RED);
+          rect(64, 17 + dy, 7, 3, RED);
+
+          // 像素立体高光与暗影
+          rect(50, 10 + dy, 5, 2, RED_HI);
+          rect(48, 13 + dy, 4, 3, RED_HI);
+          rect(46, 17 + dy, 3, 2, RED_HI);
+          rect(61, 18 + dy, 5, 4, RED_SH);
+          rect(65, 18 + dy, 4, 2, RED_SH);
+
+          // 斜向阶梯蓬松奶白帽檐（稳扣右虎耳）
+          rect(42, 22 + dy, 10, 3, FUR);
+          rect(42, 25 + dy, 8, 1, FUR_SH);
+          rect(50, 24 + dy, 10, 3, FUR);
+          rect(50, 27 + dy, 8, 1, FUR_SH);
+          rect(58, 26 + dy, 10, 3, FUR);
+          rect(58, 29 + dy, 10, 1, FUR_SH);
+
+          // 右耳外侧垂落小白绒球
+          rect(69, 21 + dy, 5, 5, FUR);
+          rect(68, 22 + dy, 7, 3, FUR);
+          rect(70, 25 + dy, 4, 1, FUR_SH);
+        }
+
+        // 3. 高推理像素黑框眼镜（清透镜片保留豆豆眼，带镜片斜反光）
+        if (ov.glasses) {
+          const dy = curState === 'running' ? (phase % 2 === 0 ? -1 : 1) : 0;
+          const gy = 52 + dy;
+          // 镜腿与鼻梁桥
+          rect(17, gy + 4, 4, 2, '#2B1408');
+          rect(63, gy + 4, 4, 2, '#2B1408');
+          rect(37, gy + 4, 10, 2, '#2B1408');
+          // 左右黑框 + 清透冷蓝镜片
+          for (const gx of [21, 47]) {
+            rect(gx, gy, 16, 2, '#2B1408');
+            rect(gx, gy + 10, 16, 2, '#2B1408');
+            rect(gx, gy, 2, 12, '#2B1408');
+            rect(gx + 14, gy, 2, 12, '#2B1408');
+            rect(gx + 2, gy + 2, 12, 8, 'rgba(186, 230, 253, 0.22)');
+            // 镜片白色像素斜反光
+            const glintStep = phase % 4;
+            if (glintStep === 0 || glintStep === 1) {
+              rect(gx + 3 + glintStep * 2, gy + 3, 2, 2, 'rgba(255, 255, 255, 0.85)');
+              rect(gx + 5 + glintStep * 2, gy + 5, 2, 2, 'rgba(255, 255, 255, 0.65)');
+            }
+          }
+        }
+
+        // 4. 快模型小闪电（头顶右侧闪烁）
+        if (ov.bolt) {
+          const bob = phase % 2 === 0 ? -1 : 1;
+          const bx = 66;
+          const by = 8 + bob;
+          const core = phase % 2 === 0 ? '#FEF08A' : '#FACC15';
+          rect(bx + 2, by - 1, 6, 3, OUTLINE);
+          rect(bx, by + 2, 8, 4, OUTLINE);
+          rect(bx + 2, by + 6, 5, 4, OUTLINE);
+          rect(bx + 4, by, 4, 2, core);
+          rect(bx + 2, by + 2, 4, 2, core);
+          rect(bx + 4, by + 4, 4, 2, core);
+          rect(bx + 3, by + 6, 2, 3, '#F59E0B');
+        }
+
+        // 5. 报错救火小灭火器（右侧瓶身 + 干粉小雾气）
+        if (ov.extinguisher) {
+          const bob = phase % 2 === 0 ? 0 : -1;
+          const ex = 67;
+          const ey = 51 + bob;
+          // 顶阀与把手
+          rect(ex + 2, ey - 4, 6, 2, OUTLINE);
+          rect(ex + 4, ey - 2, 2, 2, '#94A3B8');
+          // 红瓶身
+          rect(ex, ey, 10, 14, OUTLINE);
+          rect(ex + 2, ey + 2, 6, 10, '#EF4444');
+          rect(ex + 2, ey + 3, 2, 5, '#FCA5A5');
+          // 喷嘴干粉小泡沫（两帧交替）
+          if (phase % 2 === 0) {
+            rect(ex + 10, ey - 2, 3, 2, 'rgba(248, 250, 252, 0.92)');
+            rect(ex + 12, ey - 5, 2, 2, 'rgba(226, 232, 240, 0.78)');
+          } else {
+            rect(ex + 11, ey - 4, 3, 3, 'rgba(248, 250, 252, 0.88)');
+            rect(ex + 13, ey - 1, 2, 2, 'rgba(226, 232, 240, 0.72)');
+          }
+        }
+
+        // 6. 连肝喝水暖茶杯（左侧小手旁 + 热气）
+        if (ov.teacup) {
+          const tx = 2;
+          const ty = 58;
+          // 热气两帧飘动
+          const steamShift = phase % 2 === 0 ? 0 : -2;
+          rect(tx + 3, ty - 6 + steamShift, 2, 3, 'rgba(255, 255, 255, 0.86)');
+          rect(tx + 7, ty - 8 - steamShift, 2, 3, 'rgba(255, 255, 255, 0.72)');
+          // 杯身与茶汤
+          rect(tx, ty, 12, 10, OUTLINE);
+          rect(tx + 11, ty + 2, 3, 5, OUTLINE);
+          rect(tx + 2, ty + 2, 8, 6, '#FFFBEB');
+          rect(tx + 2, ty + 2, 8, 2, '#D97706');
+          rect(tx + 11, ty + 3, 1, 3, '#FFFBEB');
+        }
+
+        // 7. 长任务完工像素小烟花（头顶双簇星屑）
+        if (ov.fireworks && fireworksStartMs > 0) {
+          const p = Math.min(1, Math.max(0, (nowMs - fireworksStartMs) / 1800));
+          const alpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
+          if (alpha > 0.05) {
+            const sparks = [
+              { cx: 20, cy: 18, vx: -14, vy: -12, col: '#FBBF24' },
+              { cx: 20, cy: 18, vx: -8, vy: -18, col: '#FB7185' },
+              { cx: 20, cy: 18, vx: 6, vy: -16, col: '#34D399' },
+              { cx: 20, cy: 18, vx: 12, vy: -8, col: '#60A5FA' },
+              { cx: 64, cy: 16, vx: -12, vy: -14, col: '#F472B6' },
+              { cx: 64, cy: 16, vx: -4, vy: -18, col: '#FBBF24' },
+              { cx: 64, cy: 16, vx: 10, vy: -15, col: '#38BDF8' },
+              { cx: 64, cy: 16, vx: 14, vy: -7, col: '#4ADE80' }
+            ];
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            for (let i = 0; i < sparks.length; i++) {
+              const sp = sparks[i];
+              if (p > 0.5 && (phase + i) % 3 === 0) continue;
+              const px = sp.cx + sp.vx * p;
+              const py = sp.cy + sp.vy * p + 12 * p * p;
+              if (px >= 1 && px <= 81 && py >= 1 && py <= 44) {
+                rect(px, py, 2.2, 2.2, sp.col);
+              }
+            }
+            ctx.restore();
+          }
+        }
+      }
+
       function drawCurrentSpriteFrame() {
         if (!canvasEl || !spriteLoaded || !spriteImg) return;
         const ctx = canvasEl.getContext('2d');
@@ -344,6 +613,10 @@
           canvasEl.width,
           canvasEl.height
         );
+
+        if (petSpec.id === PIXEL_XIAODOU_ID) {
+          drawPixelXiaodouOverlays(ctx, canvasEl.width, canvasEl.height, latestOverlays, frameIdx, Date.now());
+        }
       }
 
       function syncSpriteLoop() {
@@ -357,14 +630,15 @@
           return; // 真 0fps 静止休眠
         }
         const spec = resolveAnimSpec(curState);
-        const fps = Number(spec.fps) || 0;
+        const baseFps = Number(spec.fps) || 0;
+        const fps = latestOverlays.fireworks ? Math.max(baseFps, 12) : latestOverlays.needsAnim ? Math.max(baseFps, 5) : baseFps;
         const frames = Math.max(1, Number(spec.frames) || 1);
-        if (fps <= 0 || frames <= 1) return;
+        if (fps <= 0 || (frames <= 1 && !latestOverlays.needsAnim)) return;
 
         const intervalMs = Math.max(65, Math.round(1000 / fps));
         spriteTimer = setTimeout(() => {
           spriteTimer = 0;
-          frameIdx = (frameIdx + 1) % frames;
+          frameIdx = (frameIdx + 1) % Math.max(frames, 12);
           syncSpriteLoop();
         }, intervalMs);
       }
@@ -499,13 +773,27 @@
           return;
         }
 
+        const approvalBarExpanded = Boolean(window.__isdouApprovalBar?.isExpanded?.());
         if (signals.approvalCount > 0 && signals.firstApproval) {
+          if (approvalBarExpanded) {
+            pillEl.setAttribute('data-visible', 'false');
+            pillEl.setAttribute('data-interactive', 'false');
+            return;
+          }
           pillEl.setAttribute('data-tone', 'warn');
           pillEl.setAttribute('data-interactive', 'true');
           pillTextEl.textContent =
             signals.approvalCount > 1
-              ? `${signals.approvalCount} 个待确认 · 点击直达`
-              : '待确认 · 点击直达';
+              ? `${signals.approvalCount} 个待确认 · 点击展开`
+              : '待确认 · 点击展开';
+          pillEl.setAttribute('data-visible', 'true');
+          return;
+        }
+
+        if (latestOverlays.teacup && !isHovering) {
+          pillEl.setAttribute('data-tone', 'hydration');
+          pillEl.setAttribute('data-interactive', 'true');
+          pillTextEl.textContent = hydrationText;
           pillEl.setAttribute('data-visible', 'true');
           return;
         }
@@ -520,13 +808,17 @@
         let label = petSpec.name ? String(petSpec.name).split('·')[0].trim() : '小豆';
         if (curState === 'failed') {
           tone = 'error';
-          label = '连接或执行异常';
+          label = petSpec.id === PIXEL_XIAODOU_ID ? '小豆救火中 · 连接或执行异常' : '连接或执行异常';
         } else if (curState === 'waiting') {
           tone = 'warn';
           label = '等待响应中…';
         } else if (curState === 'running') {
           tone = 'running';
-          label = signals.highEffort ? '深度思考执行中' : '正在干活中…';
+          label = signals.highEffort
+            ? '戴眼镜深度思考中'
+            : signals.fastModel
+              ? '闪电加速干活中'
+              : '正在干活中…';
         } else if (curState === 'sleep') {
           label = `${label} · 打盹中 (右键换装)`;
         } else {
@@ -548,14 +840,54 @@
         const now = Date.now();
         const signals = readLiveSessionSignals();
 
+        // 累计连续专注时长用于 90 分钟温和喝水彩蛋（离开超 10 分钟清零）
+        const focusDt = Math.max(0, Math.min(10000, now - lastFocusTickMs));
+        lastFocusTickMs = now;
+        if (document.hidden || (now - lastActivityMs > HYDRATION_RESET_GAP_MS && signals.sessionState !== 'running')) {
+          if (now - lastActivityMs > HYDRATION_RESET_GAP_MS) {
+            activeFocusAccumMs = 0;
+          }
+        } else if (signals.sessionState === 'running' || now - lastActivityMs < 5 * 60 * 1000) {
+          activeFocusAccumMs += focusDt;
+        }
+
         if (signals.sessionState === 'running' || signals.approvalCount > 0) {
           lastActivityMs = now;
+        }
+        if (prevSessionState !== 'running' && signals.sessionState === 'running') {
+          runningStartedAtMs = now;
         }
         if (prevSessionState === 'running' && signals.sessionState === 'idle') {
           celebrateUntilMs = now + 1800;
           lastActivityMs = now;
+          if (
+            petSpec.id === PIXEL_XIAODOU_ID &&
+            runningStartedAtMs > 0 &&
+            now - runningStartedAtMs >= LONG_TASK_FIREWORKS_MS
+          ) {
+            fireworksStartMs = now;
+            fireworksUntilMs = now + 1850;
+          }
+          runningStartedAtMs = 0;
+        } else if (signals.sessionState !== 'running') {
+          runningStartedAtMs = 0;
         }
         prevSessionState = signals.sessionState;
+
+        if (
+          petSpec.id === PIXEL_XIAODOU_ID &&
+          activeFocusAccumMs >= HYDRATION_THRESHOLD_MS &&
+          signals.sessionState === 'idle' &&
+          signals.approvalCount === 0 &&
+          !document.hidden &&
+          hydrationUntilMs <= now
+        ) {
+          activeFocusAccumMs = 0;
+          hydrationText = HYDRATION_LINES[hydrationPromptIdx % HYDRATION_LINES.length];
+          hydrationPromptIdx += 1;
+          hydrationUntilMs = now + HYDRATION_SHOW_MS;
+          lastActivityMs = now;
+        }
 
         if (signals.sessionState !== 'idle' || signals.approvalCount > 0) {
           stopRoaming();
@@ -574,6 +906,27 @@
           sleepThresholdMs: SLEEP_AFTER_MS
         });
 
+        const previewActive = previewOverrideUntilMs > now && previewOverrideKind;
+        const effectiveOverlays = resolvePixelXiaodouOverlays({
+          petId: petSpec.id,
+          poseState: previewActive && previewOverrideKind === 'extinguisher' ? 'failed' : previewActive && (previewOverrideKind === 'glasses' || previewOverrideKind === 'bolt') ? 'running' : nextState,
+          sessionState: previewActive && previewOverrideKind === 'extinguisher' ? 'error' : signals.sessionState,
+          highEffort: previewActive ? previewOverrideKind === 'glasses' : signals.highEffort,
+          fastModel: previewActive ? previewOverrideKind === 'bolt' : signals.fastModel,
+          fireworksUntilMs: previewActive && previewOverrideKind === 'fireworks' ? previewOverrideUntilMs : fireworksUntilMs,
+          hydrationActive: previewActive ? previewOverrideKind === 'hydration' : hydrationUntilMs > now,
+          now
+        });
+        const overlaysChanged =
+          effectiveOverlays.glasses !== latestOverlays.glasses ||
+          effectiveOverlays.bolt !== latestOverlays.bolt ||
+          effectiveOverlays.extinguisher !== latestOverlays.extinguisher ||
+          effectiveOverlays.fireworks !== latestOverlays.fireworks ||
+          effectiveOverlays.teacup !== latestOverlays.teacup ||
+          effectiveOverlays.nightMoon !== latestOverlays.nightMoon ||
+          effectiveOverlays.holiday !== latestOverlays.holiday;
+        latestOverlays = effectiveOverlays;
+
         actorEl.setAttribute('data-high-effort', signals.highEffort ? 'true' : 'false');
         if (gaugeFillEl && signals.quotaPct !== null) {
           gaugeFillEl.style.height = `${Math.max(4, signals.quotaPct)}%`;
@@ -584,6 +937,8 @@
           curState = nextState;
           frameIdx = 0;
           actorEl.setAttribute('data-state', curState);
+          syncSpriteLoop();
+        } else if (overlaysChanged && petSpec.renderMode === 'sprite') {
           syncSpriteLoop();
         }
         updateStatusPill(signals);
@@ -603,10 +958,29 @@
         wakeUpActivity();
         stopRoaming();
 
-        const signals = readLiveSessionSignals();
-        if (signals.approvalCount > 0 && signals.firstApproval && typeof window.__isdouSidebarAttention?.navigate === 'function') {
-          window.__isdouSidebarAttention.navigate(signals.firstApproval.cid, signals.firstApproval.projectId);
+        if (hydrationUntilMs > now) {
+          hydrationUntilMs = 0;
+          interactKind = 'waving';
+          interactUntilMs = now + 850;
+          frameIdx = 0;
+          refreshCompanionState();
+          setTimeout(() => {
+            if (!disposed) refreshCompanionState();
+          }, 900);
           return;
+        }
+
+        const signals = readLiveSessionSignals();
+        if (signals.approvalCount > 0 && signals.firstApproval) {
+          if (typeof window.__isdouApprovalBar?.expand === 'function' && !window.__isdouApprovalBar.isExpanded?.()) {
+            window.__isdouApprovalBar.expand();
+            refreshCompanionState();
+            return;
+          }
+          if (typeof window.__isdouSidebarAttention?.navigate === 'function') {
+            window.__isdouSidebarAttention.navigate(signals.firstApproval.cid, signals.firstApproval.projectId);
+            return;
+          }
         }
 
         if (now - lastClickMs < 550) clickStreak += 1;
@@ -615,6 +989,11 @@
 
         interactKind = clickStreak >= 2 ? 'jumping' : 'waving';
         interactUntilMs = now + (interactKind === 'jumping' ? 950 : 850);
+        if (clickStreak >= 3 && petSpec.id === PIXEL_XIAODOU_ID) {
+          fireworksStartMs = now;
+          fireworksUntilMs = now + 1350;
+          clickStreak = 0;
+        }
         frameIdx = 0;
         refreshCompanionState();
         setTimeout(() => {
@@ -840,9 +1219,24 @@
 
         pillEl?.addEventListener('click', (e) => {
           e.stopPropagation();
+          const now = Date.now();
+          if (hydrationUntilMs > now) {
+            hydrationUntilMs = 0;
+            interactKind = 'waving';
+            interactUntilMs = now + 850;
+            refreshCompanionState();
+            return;
+          }
           const signals = readLiveSessionSignals();
-          if (signals.approvalCount > 0 && signals.firstApproval && typeof window.__isdouSidebarAttention?.navigate === 'function') {
-            window.__isdouSidebarAttention.navigate(signals.firstApproval.cid, signals.firstApproval.projectId);
+          if (signals.approvalCount > 0 && signals.firstApproval) {
+            if (typeof window.__isdouApprovalBar?.expand === 'function' && !window.__isdouApprovalBar.isExpanded?.()) {
+              window.__isdouApprovalBar.expand();
+              refreshCompanionState();
+              return;
+            }
+            if (typeof window.__isdouSidebarAttention?.navigate === 'function') {
+              window.__isdouSidebarAttention.navigate(signals.firstApproval.cid, signals.firstApproval.projectId);
+            }
           }
         });
       }
@@ -914,8 +1308,42 @@
       }
 
       window.__isdouCompanion = {
-        getState: () => ({ id: petSpec.id, state: curState, xRatio, roaming: roamingEnabled }),
+        getState: () => ({
+          id: petSpec.id,
+          state: curState,
+          xRatio,
+          roaming: roamingEnabled,
+          overlays: Object.assign({}, latestOverlays)
+        }),
+        getActorRect: () => {
+          if (!actorEl || !layerEl || layerEl.hidden) return null;
+          return actorEl.getBoundingClientRect();
+        },
+        triggerEasterEgg: (kind, durationMs = 2600) => {
+          if (disposed || petSpec.id !== PIXEL_XIAODOU_ID) return false;
+          const now = Date.now();
+          wakeUpActivity();
+          if (kind === 'fireworks') {
+            fireworksStartMs = now;
+            fireworksUntilMs = now + Math.max(1200, Number(durationMs) || 1850);
+          } else if (kind === 'hydration') {
+            hydrationText = HYDRATION_LINES[hydrationPromptIdx % HYDRATION_LINES.length];
+            hydrationPromptIdx += 1;
+            hydrationUntilMs = now + Math.max(2000, Number(durationMs) || 4000);
+          } else if (kind === 'glasses' || kind === 'bolt' || kind === 'extinguisher') {
+            previewOverrideKind = kind;
+            previewOverrideUntilMs = now + Math.max(1500, Number(durationMs) || 3200);
+          } else {
+            return false;
+          }
+          refreshCompanionState();
+          setTimeout(() => {
+            if (!disposed) refreshCompanionState();
+          }, Math.max(1500, Number(durationMs) || 3200) + 120);
+          return true;
+        },
         wake: wakeUpActivity,
+        refresh: refreshCompanionState,
         applyPrefs
       };
 

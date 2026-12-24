@@ -44,10 +44,11 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
 
     // 1. 打包复制到 theme targetDir/plugins
     const copied = copyBundledPlugins(REPO_ROOT, stagedTarget);
-    assert.deepEqual(copied, ['asset-library', 'project-board', 'worktree-cleaner']);
+    assert.deepEqual(copied, ['asset-library', 'model-subagents', 'project-board', 'worktree-cleaner']);
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'project-board', 'scripts', 'project-board-mcp.sh')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'worktree-cleaner', 'scripts', 'WorktreeCleanerMCP')));
     assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'asset-library', 'src', 'server.mjs')));
+    assert.ok(fs.existsSync(path.join(stagedTarget, 'plugins', 'model-subagents', 'src', 'server.mjs')));
 
     // 2. 预先放置一个用户自装的同名 worktree-cleaner（无托管标记）
     const userWtcDir = path.join(pluginsDir, 'worktree-cleaner');
@@ -57,12 +58,12 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
     // 3. 在 darwin 平台挂载，应挂载 asset-library 和 project-board，跳过用户自装的 worktree-cleaner
     const res1 = mountPluginsToAntigravity({
       sourceBaseDir: stagedTarget,
-      modulesConfig: { projectBoard: true, worktreeCleaner: true, assetLibrary: true },
+      modulesConfig: { projectBoard: true, worktreeCleaner: true, assetLibrary: true, modelSubagents: true },
       themeVersion: '0.6.13',
       pluginsDir,
       platform: 'darwin'
     });
-    assert.deepEqual(res1.mounted.sort(), ['asset-library', 'project-board']);
+    assert.deepEqual(res1.mounted.sort(), ['asset-library', 'model-subagents', 'project-board']);
     assert.ok(res1.skipped.some((s) => s.id === 'worktree-cleaner' && s.reason === 'skipped_user_managed'));
     assert.ok(fs.existsSync(path.join(userWtcDir, 'custom-user-file.txt')), 'must not overwrite user-managed plugin');
     assert.ok(fs.existsSync(path.join(pluginsDir, 'asset-library', MANAGED_MARKER_FILE)));
@@ -70,18 +71,18 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
     // 4. 在 win32 平台挂载时，worktree-cleaner 应按平台跳过
     const resWin = mountPluginsToAntigravity({
       sourceBaseDir: stagedTarget,
-      modulesConfig: { projectBoard: true, worktreeCleaner: true, assetLibrary: true },
+      modulesConfig: { projectBoard: true, worktreeCleaner: true, assetLibrary: true, modelSubagents: true },
       themeVersion: '0.6.13',
       pluginsDir: path.join(tmp, 'win-plugins'),
       platform: 'win32'
     });
-    assert.deepEqual(resWin.mounted.sort(), ['asset-library', 'project-board']);
+    assert.deepEqual(resWin.mounted.sort(), ['asset-library', 'model-subagents', 'project-board']);
     assert.ok(resWin.skipped.some((s) => s.id === 'worktree-cleaner' && s.reason === 'skipped_platform'));
 
     // 5. 关闭 assetLibrary 模块后重新挂载，应自动移除托管的 asset-library
     const resDisable = mountPluginsToAntigravity({
       sourceBaseDir: stagedTarget,
-      modulesConfig: { projectBoard: true, worktreeCleaner: true, assetLibrary: false },
+      modulesConfig: { projectBoard: true, worktreeCleaner: true, assetLibrary: false, modelSubagents: true },
       themeVersion: '0.6.13',
       pluginsDir,
       platform: 'darwin'
@@ -89,9 +90,9 @@ test('generic plugin mount, user-managed protection, module toggle and clean unm
     assert.deepEqual(resDisable.removed, ['asset-library']);
     assert.ok(!fs.existsSync(path.join(pluginsDir, 'asset-library')));
 
-    // 6. 卸载清理：仅移除托管插件（project-board），保留用户自装的 worktree-cleaner
+    // 6. 卸载清理：仅移除托管插件（model-subagents + project-board），保留用户自装的 worktree-cleaner
     const cleanup = unmountManagedPlugins({ pluginsDir });
-    assert.deepEqual(cleanup.removed.sort(), ['project-board']);
+    assert.deepEqual(cleanup.removed.sort(), ['model-subagents', 'project-board']);
     assert.ok(!fs.existsSync(path.join(pluginsDir, 'project-board')));
     assert.ok(fs.existsSync(path.join(userWtcDir, 'custom-user-file.txt')));
   } finally {

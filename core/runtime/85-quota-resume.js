@@ -19,6 +19,8 @@
         /Model quota reached|Baseline model quota reached|Individual quota reached|quota_exceeded|Resource has been exhausted|insufficient credits|模型配额已用尽|配额已用尽|配额不足|Quota exceeded/i;
       const ERROR_BANNER_RE =
         /Agent terminated due to error|Authentication expired|Session has expired|智能体因错误终止|认证已过期|会话已过期/i;
+      const REGION_BANNER_RE =
+        /location is not supported|region is not supported|not available in your (?:country|region|location)|unsupported (?:location|region|country)|FAILED_PRECONDITION|region restricted|country or region|当前地区不可用|不支持(?:您所在的|当前)(?:国家或)?地区|地区限制|区域受限|ECONNRESET|ERR_PROXY_CONNECTION_FAILED/i;
       const BANNER_ACTION_RE =
         /Upgrade|Select another model|Try again|Retry|Copy debug info|Log back in|升级|选择其他模型|再试一次|重试|复制调试信息|重新登录/i;
 
@@ -153,12 +155,13 @@
         const scopes = [composer?.parentElement, composer?.parentElement?.parentElement].filter(Boolean);
         let foundQuota = false;
         let foundError = false;
+        let foundRegion = false;
         let bannerEl = null;
 
         for (const scope of scopes) {
           const buttons = scope.querySelectorAll('button');
           for (const btn of buttons) {
-            if (btn.closest('#' + BAR_ID)) continue;
+            if (btn.closest('#' + BAR_ID) || btn.closest('#isdou-nodescan-bar')) continue;
             if (btn.closest('[data-testid="agent-response"], [data-testid="user-message"], .prose, .markdown')) {
               continue;
             }
@@ -174,6 +177,12 @@
                 bannerEl = box;
                 break;
               }
+              if (REGION_BANNER_RE.test(txt)) {
+                foundRegion = true;
+                foundError = true;
+                bannerEl = box;
+                break;
+              }
               if (ERROR_BANNER_RE.test(txt)) {
                 foundError = true;
                 bannerEl = box;
@@ -186,7 +195,7 @@
           if (bannerEl) break;
         }
 
-        return { foundQuota, foundError, bannerEl };
+        return { foundQuota, foundError, foundRegion, bannerEl };
       }
 
       function dismissStaleBanner(bannerEl) {
@@ -235,6 +244,12 @@
         const isErrorTerm = termReason === 1 || termReason === 11 || Boolean(summary?.interrupted);
         const domBanner = detectDomInterruptionBanner();
 
+        const lastErrRaw = aspState?.trajectorySlice?.lastStepError;
+        const lastErrMsg = String(
+          lastErrRaw?.shortError || lastErrRaw?.userErrorMessage || lastErrRaw?.modelErrorMessage || lastErrRaw?.fullError || ''
+        );
+        const isRegionErr = Boolean(domBanner.foundRegion || (lastErrMsg && REGION_BANNER_RE.test(lastErrMsg)));
+
         return {
           ctx,
           cid,
@@ -247,6 +262,7 @@
           lastModMs,
           isIdle,
           isErrorTerm,
+          isRegionErr,
           domBanner
         };
       }
@@ -458,6 +474,8 @@
           }
           renderBar();
           window.__isdouAccountSwitcher?.switchAccount?.();
+        } else if (act === 'scan-nodes') {
+          window.__isdouNodeScanner?.open?.({ autoCheckCurrent: true });
         } else if (act === 'arm') {
           const latest = readStateStore();
           if (cid && latest.pendingByCid[cid]) {
@@ -499,7 +517,7 @@
 
       function renderBar() {
         const snap = getSnapshot();
-        const { cid, email, modelLabel, remaining, isIdle, isErrorTerm, stepCount, lastModMs, domBanner } = snap;
+        const { cid, email, modelLabel, remaining, isIdle, isErrorTerm, isRegionErr, stepCount, lastModMs, domBanner } = snap;
 
         const storeData = readStateStore();
         const emailChangedGlobal = Boolean(lastSeenEmail && email && email !== lastSeenEmail);
@@ -527,9 +545,14 @@
           isErrorTerm &&
           (lastModMs === 0 || Date.now() - lastModMs < RECENT_ERROR_AGE_MS || emailChangedGlobal || persistedEmailChanged);
 
-        // 只要出现过配额耗尽或近期错误终止，记入持久状态（切号重载后依然能识别）
-        if (hasQuotaSignal || domBanner.foundError || (isRecentError && !existingRec && dismissedByCid.get(cid) !== stepCount)) {
-          const nextKind = hasQuotaSignal || existingRec?.kind === 'quota' ? 'quota' : 'error';
+        // 只要出现过配额耗尽、地区限制或近期错误终止，记入持久状态（切号重载后依然能识别）
+        if (hasQuotaSignal || isRegionErr || domBanner.foundError || (isRecentError && !existingRec && dismissedByCid.get(cid) !== stepCount)) {
+          const nextKind =
+            hasQuotaSignal || existingRec?.kind === 'quota'
+              ? 'quota'
+              : isRegionErr || existingRec?.kind === 'region'
+                ? 'region'
+                : 'error';
           if (!existingRec || existingRec.kind !== nextKind || existingRec.stepCount !== stepCount) {
             storeData.pendingByCid[cid] = {
               cid,
@@ -596,8 +619,10 @@
             : `模型配额已可用${pctText ? ` (${pctText})` : ''}，可继续刚才中断的任务`;
         } else if (rec.kind === 'quota') {
           statusText = '当前账号/模型配额已耗尽 · 切换账号或换模型后可一键继续';
+        } else if (rec.kind === 'region') {
+          statusText = '检测到地区限制或节点送中 · 建议检测可用节点并切换后再继续';
         } else {
-          statusText = '任务因错误或异常中断 · 恢复后可一键继续';
+          statusText = '任务因错误或异常中断 · 可检测节点或切换账号后一键继续';
         }
 
         const goLabel = isResuming ? '恢复中…' : hasRecovered ? '▶ 继续执行' : '↻ 继续执行';
@@ -638,6 +663,17 @@
           cancelBtn.textContent = '取消自动';
           right.appendChild(cancelBtn);
         } else if (showBlockedActions) {
+          const hasScanner = typeof window.__isdouNodeScanner?.open === 'function';
+          if (hasScanner && (rec.kind === 'region' || rec.kind === 'error')) {
+            const scanBtn = document.createElement('button');
+            scanBtn.type = 'button';
+            scanBtn.className = 'isdou-resume-chip' + (rec.kind === 'region' ? ' is-armed' : '');
+            scanBtn.setAttribute('data-resume-action', 'scan-nodes');
+            scanBtn.textContent = rec.kind === 'region' ? '检测送中 / 找可用节点' : '检测节点';
+            scanBtn.title = '立即检测当前出口是否被送中，并扫描全订阅可用节点 (⌥⇧G)';
+            right.appendChild(scanBtn);
+          }
+
           const switchBtn = document.createElement('button');
           switchBtn.type = 'button';
           switchBtn.className = 'isdou-resume-chip isdou-resume-switch';
@@ -646,13 +682,15 @@
           switchBtn.title = '切换 Google 会员账号并在恢复配额后自动继续';
           right.appendChild(switchBtn);
 
-          const armBtn = document.createElement('button');
-          armBtn.type = 'button';
-          armBtn.className = 'isdou-resume-chip' + (rec.autoResumeArmed ? ' is-armed' : '');
-          armBtn.setAttribute('data-resume-action', 'arm');
-          armBtn.textContent = rec.autoResumeArmed ? '已开启切号自动继续' : '切号后自动继续';
-          armBtn.title = '开启后，当你切换账号或模型恢复配额时自动续跑';
-          right.appendChild(armBtn);
+          if (rec.kind === 'quota') {
+            const armBtn = document.createElement('button');
+            armBtn.type = 'button';
+            armBtn.className = 'isdou-resume-chip' + (rec.autoResumeArmed ? ' is-armed' : '');
+            armBtn.setAttribute('data-resume-action', 'arm');
+            armBtn.textContent = rec.autoResumeArmed ? '已开启切号自动继续' : '切号后自动继续';
+            armBtn.title = '开启后，当你切换账号或模型恢复配额时自动续跑';
+            right.appendChild(armBtn);
+          }
         }
 
         const goBtn = document.createElement('button');

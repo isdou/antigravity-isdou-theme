@@ -350,3 +350,100 @@ test('56-project-board hot-reload preserves sidebar row and cached project count
   // 清理避免泄露句柄
   for (const fn of windowObj.__ag_cleanup_fns.splice(0)) fn();
 });
+
+test('resolvePixelXiaodouOverlays activates 5 easter eggs exclusively for default pixel xiaodou', () => {
+  const rtSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/66-companion.js'), 'utf8');
+  const helperCode = rtSrc.slice(0, rtSrc.indexOf('if (!IS_SWARM_PLUGIN_FRAME'));
+  const ctx = {};
+  vm.runInNewContext(helperCode + '\nthis.resolveOverlays = resolvePixelXiaodouOverlays;', ctx);
+  const resolveOverlays = ctx.resolveOverlays;
+
+  // 非默认像素小豆一律不激活彩蛋
+  const otherPet = resolveOverlays({
+    petId: 'xiaodou-opencode',
+    poseState: 'running',
+    highEffort: true,
+    fireworksUntilMs: 5000,
+    hydrationActive: true,
+    now: 1000,
+    localDate: new Date(2026, 11, 24, 23, 45)
+  });
+  assert.deepEqual({ ...otherPet }, {
+    glasses: false,
+    bolt: false,
+    extinguisher: false,
+    fireworks: false,
+    teacup: false,
+    nightMoon: false,
+    holiday: '',
+    needsAnim: false
+  });
+
+  // 高推理思考态：戴眼镜 + 圣诞帽饰 + 深夜弯月
+  const highThink = resolveOverlays({
+    petId: 'xiaodou-claude-code',
+    poseState: 'running',
+    highEffort: true,
+    fastModel: false,
+    now: 1000,
+    localDate: new Date(2026, 11, 24, 23, 45)
+  });
+  assert.equal(highThink.glasses, true);
+  assert.equal(highThink.bolt, false);
+  assert.equal(highThink.holiday, 'christmas');
+  assert.equal(highThink.nightMoon, true);
+
+  // 快模型执行态：小闪电，不戴眼镜；普通白天无节日与弯月
+  const fastRun = resolveOverlays({
+    petId: 'xiaodou-claude-code',
+    poseState: 'running',
+    highEffort: false,
+    fastModel: true,
+    now: 1000,
+    localDate: new Date(2026, 5, 10, 14, 0)
+  });
+  assert.equal(fastRun.glasses, false);
+  assert.equal(fastRun.bolt, true);
+  assert.equal(fastRun.holiday, '');
+  assert.equal(fastRun.nightMoon, false);
+
+  // 报错态：举灭火器，且不放烟花和月亮
+  const errState = resolveOverlays({
+    petId: 'xiaodou-claude-code',
+    poseState: 'failed',
+    sessionState: 'error',
+    fireworksUntilMs: 5000,
+    now: 1000,
+    localDate: new Date(2026, 11, 25, 1, 10)
+  });
+  assert.equal(errState.extinguisher, true);
+  assert.equal(errState.fireworks, false);
+  assert.equal(errState.nightMoon, false);
+
+  // 长任务完工烟花 & 连肝喝水茶杯（空闲态生效，sleep 态自动停动画）
+  const idleReward = resolveOverlays({
+    petId: 'xiaodou-claude-code',
+    poseState: 'idle',
+    fireworksUntilMs: 5000,
+    hydrationActive: true,
+    now: 1000,
+    localDate: new Date(2026, 11, 25, 15, 0)
+  });
+  assert.equal(idleReward.fireworks, true);
+  assert.equal(idleReward.teacup, true);
+  assert.equal(idleReward.holiday, 'christmas');
+  assert.equal(idleReward.needsAnim, true);
+
+  const sleepQuiet = resolveOverlays({
+    petId: 'xiaodou-claude-code',
+    poseState: 'sleep',
+    fireworksUntilMs: 5000,
+    hydrationActive: true,
+    now: 1000,
+    localDate: new Date(2026, 11, 26, 15, 0)
+  });
+  assert.equal(sleepQuiet.fireworks, false);
+  assert.equal(sleepQuiet.teacup, false);
+  assert.equal(sleepQuiet.holiday, '');
+  assert.equal(sleepQuiet.needsAnim, false);
+});
