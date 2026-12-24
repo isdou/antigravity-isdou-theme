@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { buildSite } from '../docs/build-site.mjs';
 import { extractReleaseNoteTitles, upsertReleaseNote } from '../scripts/sync-release-notes.mjs';
 import { pages, guides, comparisons, site, contentDate } from '../docs/content.mjs';
+import { releases } from '../docs/releases-data.mjs';
 
 const root = path.resolve(import.meta.dirname, '..', 'docs');
 const articles = [...pages, ...guides, ...comparisons];
@@ -92,7 +93,7 @@ test('sitemap covers every bilingual HTML page but excludes llms text', () => {
   const xml = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.equal(new Set(urls).size, urls.length);
-  assert.equal(urls.length, 36);
+  assert.equal(urls.length, (1 + articles.length + 4 + releases.length) * 2);
   for (const url of urls) {
     assert.ok(fs.existsSync(localTarget(url)), url);
     assert.ok(xml.includes(`<loc>${url}</loc><lastmod>${contentDate}</lastmod>`));
