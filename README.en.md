@@ -69,7 +69,7 @@ You can also customize or manage it in plain language anytime:
 
 - **5h + Weekly Dual Quota HUD**: See remaining **5-hour and weekly pool quotas** directly in the composer bar with smart pool deduplication, inline `Low / Medium / High / Max` reasoning effort toggle, live `tok/s`, context usage, and cache hit rate.
 - **Safe Native Account Switcher**: Preview cached remaining quota snapshots per account before switching.
-- **Quota Auto-Resume, AI Node Region Scanner (`⌥⇧G`) & OAuth Rescue**: Surfaces a unified composer banner when quota resets (1-click resume preserving drafts) or when region/proxy errors hit — recommending the built-in **AI Node Scanner** to test your live exit's Google country code & Google AI / Codex / Claude / Grok reachability in 1 second, or scan Clash Verge & custom subscriptions concurrently without disconnecting your active proxy. Also includes an OAuth callback rescue banner.
+- **Quota Auto-Resume, AI Node Region Scanner (`⌥⇧G`) & OAuth Rescue**: Surfaces a unified composer banner when quota resets (1-click resume preserving drafts) or when region/proxy errors hit — recommending the built-in **AI Node Scanner** to test your live exit's Antigravity (Google AI) reachability, Google country code, and Cloudflare exit in 1 second, or scan Clash Verge & custom subscriptions concurrently without disconnecting your active proxy. Also includes an OAuth callback rescue banner.
 
 ### 3. Four Built-In Zero-Token Workbenches (Zero MCP Context Overhead)
 

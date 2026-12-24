@@ -1,7 +1,7 @@
 /**
- * core/daemon/node-scanner.mjs — AI 节点送中检测与全订阅并发扫描引擎
+ * core/daemon/node-scanner.mjs — Antigravity 节点送中检测与全订阅并发扫描引擎
  *
- * - 模式 1（零依赖秒测当前出口）：通过本机当前网络/代理并发探测 Google AI API、Gemini Web 识别国码、Codex、Claude、Grok 与 CF 机房，精准揪出「IP 送中」
+ * - 模式 1（零依赖秒测当前出口）：通过本机当前网络/代理并发探测 Google AI API（Antigravity 同源接口）、Google 识别国码（抓送中）与 CF 机房
  * - 模式 2（全订阅隔离并发扫描）：复用本机 verge-mihomo / mihomo 内核 + 物理网卡绑定，绕过 Shadowrocket utun 零中断扫描 Clash Verge 与自定义订阅节点
  * - 隐私红线：绝不记录或回传任何真实出口 IP，订阅 URL 独立保存于 0600 权限文件，前端只展示别名与脱敏来源
  */
@@ -60,74 +60,53 @@ export function parseGoogleAiProbe(rc, out) {
   return { status: 'UNKNOWN', ms: elapsedMs };
 }
 
-export function missingAiItems(r = {}) {
-  const checks = [
-    ['GoogleAI', r.aiStatus === 'PASS'],
-    ['Codex', r.codexStatus === 'PASS'],
-    ['Claude', r.claudeStatus === 'PASS'],
-    ['Grok', r.grokStatus === 'PASS']
-  ];
-  return checks.filter(([, ok]) => !ok).map(([label]) => label);
-}
-
 /**
- * 6 级分级规则（与豆豆原版 scan_ai_nodes.py 保持一致）：
- *   0 = 全能首选（US 原生 · Google=USA · 4 家全通 · 非 5.0x）
- *   1 = 全能可用（非受限地区 · 4 家全通 · 非 5.0x）
- *   2 = 部分可用（未送中，缺至少 1 家 AI）
- *   3 = 高倍率 5.0x 应急可用
+ * Antigravity 专属分级规则（只检 Google / Antigravity 与送中国码）：
+ *   0 = 美区原生首选（Google AI PASS · Google=USA · CF=US · 非 5.0x）
+ *   1 = Antigravity 可用（Google AI PASS · 非受限国码 · 非 5.0x）
+ *   3 = 高倍率 5.0x 应急可用（Google AI PASS · 非受限国码）
  *   4 = 预警送中（Google 识别为 CHN/HKG/MAC 等受限国码）
- *   5 = 全挂 / 地区被拒
+ *   5 = 不可用 / 地区被拒
  */
 export function classifyNode(name, r = {}) {
   const lower = String(name || '').toLowerCase();
   const isMetered = lower.includes('5.0x') || /\b5x\b/.test(lower);
   const gOk = r.aiStatus === 'PASS';
   const cc = String(r.googleCc || '-').trim().toUpperCase();
-  const missing = missingAiItems(r);
-  const anyOk = missing.length < 4;
 
   if (RESTRICTED_GOOGLE_CC.has(cc)) {
     const extras = [];
     if (isMetered) extras.push('5.0x');
-    if (missing.length) extras.push(`缺 ${missing.join(',')}`);
+    if (!gOk) extras.push(`Google AI ${r.aiStatus || '不可用'}`);
     const suffix = extras.length ? ` · ${extras.join(' · ')}` : '';
     return {
       tier: 4,
       tag: 'warn',
-      verdict: `预警：Google 识别为 ${cc}（疑送中${suffix}）`
+      verdict: `疑似送中 · Google 识别为 ${cc}${suffix}`
     };
   }
 
-  if (isMetered && anyOk) {
-    const detail = missing.length === 0 ? '4 家全通' : `缺 ${missing.join(',')}`;
+  if (gOk && isMetered) {
+    const regionTag = cc && cc !== '-' ? cc : r.cfLoc || '-';
     return {
       tier: 3,
       tag: 'metered',
-      verdict: `高倍率 5.0x（${cc} · ${detail}）`
+      verdict: `高倍率 5.0x（${regionTag} · Antigravity 可用）`
     };
   }
 
-  if (missing.length === 0) {
+  if (gOk) {
     if (r.cfLoc === 'US' && cc === 'USA') {
-      return { tier: 0, tag: 'best', verdict: '全能首选（US 原生 · 4 家全通）' };
+      return { tier: 0, tag: 'best', verdict: '美区原生 · Antigravity 首选' };
     }
     const regionTag = cc && cc !== '-' ? cc : r.cfLoc || '-';
-    return { tier: 1, tag: 'good', verdict: `全能可用（CF=${r.cfLoc || '-'} / Google=${regionTag} · 4 家全通）` };
-  }
-
-  if (anyOk && gOk) {
-    return { tier: 2, tag: 'partial', verdict: `Google AI 可用（缺 ${missing.join(',')}）` };
-  }
-
-  if (anyOk) {
-    return { tier: 2, tag: 'partial', verdict: `部分可用（缺 ${missing.join(',')}）` };
+    return { tier: 1, tag: 'good', verdict: `Antigravity 可用（Google=${regionTag}）` };
   }
 
   if (r.aiStatus === 'REJECT') {
-    return { tier: 5, tag: 'fail', verdict: '被 Google AI 拒绝（地区限制 400）' };
+    return { tier: 5, tag: 'fail', verdict: '不可用 · Google AI 地区受限（400）' };
   }
-  return { tier: 5, tag: 'fail', verdict: `不可用（Google=${r.aiStatus || '?'}, Codex=${r.codexStatus || '?'}）` };
+  return { tier: 5, tag: 'fail', verdict: `不可用 · Google AI ${r.aiStatus || '连接失败'}` };
 }
 
 function writeJsonAtomic(filePath, data, mode = 0o600) {
@@ -320,29 +299,10 @@ export async function probeNodeConnectivity({ proxyUrl = '', timeoutSec = 8 } = 
     return { http: mCode ? mCode[1] : '?', cc: parseGeminiCountryCode(out) };
   })();
 
-  const pCodex = (async () => {
-    const { rc, out } = await runCurl(
-      ['-o', '/dev/null', '-w', '__HTTP__%{http_code}__TIME__%{time_total}', 'https://chatgpt.com/codex'],
-      opts
-    );
-    const mTime = out.match(/__TIME__([0-9.]+)/);
-    const ms = mTime ? Math.round(Number(mTime[1]) * 1000) : null;
-    if (rc === 28) return { status: 'TIMEOUT', ms };
-    if (rc !== 0) return { status: `ERR(${rc})`, ms };
-    const mCode = out.match(/__HTTP__(\d+)/);
-    const code = mCode ? mCode[1] : '?';
-    if (['200', '301', '302', '307', '308'].includes(code)) return { status: 'PASS', ms };
-    if (['403', '451'].includes(code)) return { status: `BLOCK(${code})`, ms };
-    return { status: `HTTP(${code})`, ms };
-  })();
-
-  const [ai, web, codex, cf, claude, grok] = await Promise.all([
+  const [ai, web, cf] = await Promise.all([
     pGoogleAi,
     pGeminiWeb,
-    pCodex,
-    probeCfTraceUrl('https://www.cloudflare.com/cdn-cgi/trace', opts),
-    probeCfTraceUrl('https://claude.ai/cdn-cgi/trace', opts),
-    probeCfTraceUrl('https://grok.com/cdn-cgi/trace', opts)
+    probeCfTraceUrl('https://www.cloudflare.com/cdn-cgi/trace', opts)
   ]);
 
   return {
@@ -350,12 +310,6 @@ export async function probeNodeConnectivity({ proxyUrl = '', timeoutSec = 8 } = 
     aiMs: ai.ms,
     googleCc: web.cc,
     geminiHttp: web.http,
-    codexStatus: codex.status,
-    codexMs: codex.ms,
-    claudeStatus: claude.status,
-    claudeColo: claude.colo,
-    grokStatus: grok.status,
-    grokColo: grok.colo,
     cfLoc: cf.loc,
     cfColo: cf.colo,
     cfMs: cf.ms
@@ -664,10 +618,6 @@ export function createNodeScannerEngine({
               aiStatus: 'ERR',
               aiMs: null,
               googleCc: '-',
-              codexStatus: 'ERR',
-              codexMs: null,
-              claudeStatus: 'ERR',
-              grokStatus: 'ERR',
               cfLoc: '-',
               cfColo: '-',
               cfMs: null
@@ -684,7 +634,7 @@ export function createNodeScannerEngine({
           activeScan.results.sort(
             (a, b) =>
               a.tier - b.tier ||
-              (a.result?.aiMs ?? a.result?.codexMs ?? 99999) - (b.result?.aiMs ?? b.result?.codexMs ?? 99999) ||
+              (a.result?.aiMs ?? a.result?.cfMs ?? 99999) - (b.result?.aiMs ?? b.result?.cfMs ?? 99999) ||
               a.name.localeCompare(b.name)
           );
         }

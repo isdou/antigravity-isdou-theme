@@ -3,7 +3,7 @@
  *
  * - 当 Antigravity 出现地区限制 / 送中 / 网络不可用报错横幅时，自动在报错横幅旁挂载「检测送中 / 找可用节点」按钮
  * - 支持快捷键 ⌥⇧G / Alt+Shift+G 或在设置中随时打开
- * - 模式 1：1 秒直测当前出口对 Google AI、Gemini 识别国码（抓送中）、Codex、Claude、Grok 的连通性
+ * - 模式 1：1 秒直测当前出口对 Antigravity (Google AI)、Google 识别国码（抓送中）与 CF 机房的连通性
  * - 模式 2：复用本机 verge-mihomo / mihomo 隔离并发扫描 Clash Verge 与自定义订阅，按 6 级榜单排出可用节点
  */
   const NODE_SCANNER_REGION_ERR_RE =
@@ -207,8 +207,7 @@
       function shortTierTag(item) {
         const t = Number(item?.tier);
         if (t === 0) return '美区原生';
-        if (t === 1) return '全能可用';
-        if (t === 2) return '部分可用';
+        if (t === 1) return '可用';
         if (t === 3) return '高倍率';
         if (t === 4) return '疑似送中';
         return '不可用';
@@ -249,7 +248,7 @@
             `<div class="ns-hero-top">` +
             `<div class="ns-hero-identity">` +
             `<div class="ns-cc-stamp">…</div>` +
-            `<div class="ns-hero-copy"><div class="ns-hero-title">正在检测当前代理出口</div><div class="ns-hero-meta">探测 Google AI · 国码 · Codex · Claude · Grok</div></div>` +
+            `<div class="ns-hero-copy"><div class="ns-hero-title">正在检测当前代理出口</div><div class="ns-hero-meta">探测 Antigravity (Google AI) · Google 识别国码 · 出口机房</div></div>` +
             `</div></div></div>`
           );
         }
@@ -282,11 +281,9 @@
           `<button type="button" class="ns-btn" data-ns-act="check-current"${checkingCurrent ? ' disabled' : ''}>${checkingCurrent ? '检测中…' : '重测出口'}</button>` +
           `</div>` +
           `<div class="ns-probes-grid">` +
-          `${renderProbeCell('Google AI', r.aiStatus)}` +
-          `${renderProbeCell('Codex', r.codexStatus)}` +
-          `${renderProbeCell('Claude', r.claudeStatus)}` +
-          `${renderProbeCell('Grok', r.grokStatus)}` +
-          `${renderProbeCell('CF 出口', cfTxt, 'raw')}` +
+          `${renderProbeCell('Antigravity (Google AI)', r.aiStatus)}` +
+          `${renderProbeCell('Google 识别国码', r.googleCc, 'cc')}` +
+          `${renderProbeCell('Cloudflare 出口', cfTxt, 'raw')}` +
           `</div></div>`
         );
       }
@@ -336,15 +333,14 @@
         const rowsHtml = filtered.length
           ? `<div class="ns-list-card">` +
             `<div class="ns-table-head">` +
-            `<span>节点</span><span>Google</span><span>国码</span><span class="ns-col-codex">Codex</span><span class="ns-th-r">延迟</span>` +
+            `<span>节点</span><span>Antigravity</span><span>国码</span><span class="ns-th-r">延迟</span>` +
             `</div>` +
             filtered
               .map((item) => {
                 const r = item.result || {};
                 const g = statusMeta(r.aiStatus);
                 const cc = statusMeta(r.googleCc, 'cc');
-                const c = statusMeta(r.codexStatus);
-                const msTxt = r.aiMs != null ? `${r.aiMs}ms` : r.codexMs != null ? `${r.codexMs}ms` : '-';
+                const msTxt = r.aiMs != null ? `${r.aiMs}ms` : r.cfMs != null ? `${r.cfMs}ms` : '-';
                 return (
                   `<button type="button" class="ns-row is-tier-${item.tier}" data-ns-copy="${esc(item.name)}" title="点击复制节点名：${esc(item.name)}">` +
                   `<span class="ns-row-node">` +
@@ -353,7 +349,6 @@
                   `</span>` +
                   `<span class="ns-cell ${g.cls}"><span class="ns-dot ${g.cls}"></span>${esc(g.text)}</span>` +
                   `<span class="ns-cell ${cc.cls}">${esc(cc.text)}</span>` +
-                  `<span class="ns-cell ns-col-codex ${c.cls}"><span class="ns-dot ${c.cls}"></span>${esc(c.text)}</span>` +
                   `<span class="ns-ms">${esc(msTxt)}</span>` +
                   `</button>`
                 );

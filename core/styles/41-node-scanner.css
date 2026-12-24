@@ -339,7 +339,7 @@ body.dark .ns-hero.is-danger .ns-cc-stamp { color: #F87171; }
 
 .ns-probes-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -687,7 +687,7 @@ body.dark .ns-list-card {
 .ns-table-head,
 .ns-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px 58px 72px 58px;
+  grid-template-columns: minmax(0, 1fr) 92px 64px 62px;
   align-items: center;
   gap: 8px;
   padding: 0 14px;
@@ -822,6 +822,5 @@ body.dark .ns-empty {
 @media (max-width: 620px) {
   .ns-probes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ns-table-head,
-  .ns-row { grid-template-columns: minmax(0, 1fr) 62px 48px 54px; }
-  .ns-col-codex { display: none; }
+  .ns-row { grid-template-columns: minmax(0, 1fr) 74px 52px 54px; }
 }

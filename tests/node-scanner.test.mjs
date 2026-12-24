@@ -33,13 +33,10 @@ test('probe parsers extract country codes and CF colo while stripping client IPs
   assert.equal(isInfoNode('美国-洛杉矶-家宽 01'), false);
 });
 
-test('classifyNode ranks native US, general full-pass, partial, 5.0x, suspected CN-routed, and rejected nodes accurately', () => {
+test('classifyNode ranks native US, supported, 5.0x, suspected CN-routed, and rejected nodes for Antigravity', () => {
   const best = classifyNode('美国-硅谷-01', {
     aiStatus: 'PASS',
     googleCc: 'USA',
-    codexStatus: 'PASS',
-    claudeStatus: 'PASS',
-    grokStatus: 'PASS',
     cfLoc: 'US'
   });
   assert.equal(best.tier, 0);
@@ -47,29 +44,13 @@ test('classifyNode ranks native US, general full-pass, partial, 5.0x, suspected 
   const good = classifyNode('日本-东京-02', {
     aiStatus: 'PASS',
     googleCc: 'JPN',
-    codexStatus: 'PASS',
-    claudeStatus: 'PASS',
-    grokStatus: 'PASS',
     cfLoc: 'JP'
   });
   assert.equal(good.tier, 1);
 
-  const partial = classifyNode('新加坡-01', {
-    aiStatus: 'PASS',
-    googleCc: 'SGP',
-    codexStatus: 'BLOCK(403)',
-    claudeStatus: 'PASS',
-    grokStatus: 'PASS',
-    cfLoc: 'SG'
-  });
-  assert.equal(partial.tier, 2);
-
   const metered = classifyNode('美国-专线 5.0x', {
     aiStatus: 'PASS',
     googleCc: 'USA',
-    codexStatus: 'PASS',
-    claudeStatus: 'PASS',
-    grokStatus: 'PASS',
     cfLoc: 'US'
   });
   assert.equal(metered.tier, 3);
@@ -77,9 +58,6 @@ test('classifyNode ranks native US, general full-pass, partial, 5.0x, suspected 
   const songzhong = classifyNode('香港-IEPL-01', {
     aiStatus: 'PASS',
     googleCc: 'CHN',
-    codexStatus: 'PASS',
-    claudeStatus: 'PASS',
-    grokStatus: 'PASS',
     cfLoc: 'HK'
   });
   assert.equal(songzhong.tier, 4);
@@ -88,9 +66,6 @@ test('classifyNode ranks native US, general full-pass, partial, 5.0x, suspected 
   const rejected = classifyNode('香港-直连-02', {
     aiStatus: 'REJECT',
     googleCc: 'HKG',
-    codexStatus: 'BLOCK(403)',
-    claudeStatus: 'HTTP(403)',
-    grokStatus: 'HTTP(403)',
     cfLoc: 'HK'
   });
   assert.equal(rejected.tier, 4);
@@ -98,9 +73,6 @@ test('classifyNode ranks native US, general full-pass, partial, 5.0x, suspected 
   const pureReject = classifyNode('坏节点', {
     aiStatus: 'REJECT',
     googleCc: '-',
-    codexStatus: 'TIMEOUT',
-    claudeStatus: 'TIMEOUT',
-    grokStatus: 'TIMEOUT',
     cfLoc: '-'
   });
   assert.equal(pureReject.tier, 5);
@@ -131,12 +103,6 @@ test('node scanner engine isolates subscription URLs and evaluates current exit 
         aiMs: 320,
         googleCc: 'CHN',
         geminiHttp: '200',
-        codexStatus: 'PASS',
-        codexMs: 410,
-        claudeStatus: 'PASS',
-        claudeColo: 'HKG',
-        grokStatus: 'PASS',
-        grokColo: 'HKG',
         cfLoc: 'HK',
         cfColo: 'HKG',
         cfMs: 180
