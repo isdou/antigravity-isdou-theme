@@ -6,10 +6,12 @@ import { test } from 'node:test';
 import { buildSite } from '../docs/build-site.mjs';
 import { extractReleaseNoteTitles, upsertReleaseNote } from '../scripts/sync-release-notes.mjs';
 import { pages, guides, comparisons, site, contentDate } from '../docs/content.mjs';
+import { jaKoHome, jaKoFeaturePages } from '../docs/content-ja-ko.mjs';
 import { releases } from '../docs/releases-data.mjs';
 
 const root = path.resolve(import.meta.dirname, '..', 'docs');
 const articles = [...pages, ...guides, ...comparisons];
+const jaKoFeaturePaths = Object.keys(jaKoFeaturePages);
 
 function localTarget(href) {
   if (!href?.startsWith(site)) return null;
@@ -95,16 +97,42 @@ test('all generated internal links and images exist on disk', () => {
   }
 });
 
-test('sitemap covers every bilingual HTML page but excludes llms text', () => {
+test('sitemap covers every localized HTML page (EN/ZH/JA/KO) and excludes llms text', () => {
   const xml = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.equal(new Set(urls).size, urls.length);
-  assert.equal(urls.length, (1 + articles.length + 4 + releases.length) * 2);
+  const expectedBi = (1 + articles.length + 4 + releases.length) * 2;
+  const expectedJaKo = (2 + jaKoFeaturePaths.length) * 2;
+  assert.equal(urls.length, expectedBi + expectedJaKo);
   for (const url of urls) {
     assert.ok(fs.existsSync(localTarget(url)), url);
     assert.ok(xml.includes(`<loc>${url}</loc><lastmod>${contentDate}</lastmod>`));
   }
   assert.ok(!xml.includes('llms.txt'));
+});
+
+test('Japanese and Korean homepages and core feature pages have canonical, reciprocal 4-lang hreflang, and JSON-LD FAQ', () => {
+  for (const lang of ['ja', 'ko']) {
+    const homeHtml = fs.readFileSync(path.join(root, lang, 'index.html'), 'utf8');
+    assert.ok(homeHtml.includes(`<html lang="${lang}">`), `${lang} home lang`);
+    assert.ok(homeHtml.includes(`<link rel="canonical" href="${site}/${lang}/">`), `${lang} home canonical`);
+    assert.ok(homeHtml.includes(`hreflang="en" href="${site}/"`), `${lang} home hreflang en`);
+    assert.ok(homeHtml.includes(`hreflang="ja" href="${site}/ja/"`), `${lang} home hreflang ja`);
+    assert.ok(homeHtml.includes(`hreflang="ko" href="${site}/ko/"`), `${lang} home hreflang ko`);
+    assert.ok(homeHtml.includes(`<h1>${jaKoHome[lang].headline}</h1>`), `${lang} home h1`);
+
+    for (const p of jaKoFeaturePaths) {
+      const file = path.join(root, lang, p, 'index.html');
+      const html = fs.readFileSync(file, 'utf8');
+      assert.ok(html.includes(`<html lang="${lang}">`), file);
+      assert.ok(html.includes(`<link rel="canonical" href="${site}/${lang}/${p}/">`), file);
+      assert.ok(html.includes(`hreflang="ja" href="${site}/ja/${p}/"`), file);
+      assert.ok(html.includes(`hreflang="ko" href="${site}/ko/${p}/"`), file);
+      const schemas = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].flatMap(m => JSON.parse(m[1]));
+      assert.ok(schemas.some(s => s['@type'] === 'TechArticle' && s.inLanguage === lang), file);
+      assert.ok(schemas.some(s => s['@type'] === 'FAQPage' && s.mainEntity.length >= 1), file);
+    }
+  }
 });
 
 test('llms summary and full reference have distinct, linked scopes', () => {

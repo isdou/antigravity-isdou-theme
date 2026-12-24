@@ -1,27 +1,24 @@
 # antigravity-isdou-theme
 
-> Independent, open-source, local-first workflow enhancement suite for Google Antigravity. Not an official Google product. Built by isdou (Chaselyn), MIT licensed. Themes and official language packs are only part of the suite.
+> Open-source power-user & multi-model workflow suite for Google Antigravity (macOS, Windows, Linux, WSL). Independent MIT-licensed project by isdou (Chaselyn); not affiliated with Google. Respects your OS language automatically.
 
-Antigravity remains the host application and agent runtime. The suite adds optional, reversible interfaces for multi-project triage, quota visibility and recovery, project assets, skill context audits, conversation forks, safe worktree cleanup, and user-configured external model subagents. It does not increase quotas or bypass provider limits. External model responses must still be verified against source and tests.
+Antigravity remains the host application and agent runtime. The suite adds optional, reversible interfaces for External Model Orchestrator, `@Subagent` routing with separate external token tracking, 5-hour and weekly quota visibility with recovery, inline background approvals, conversation forks, project UI assets, skill context audits, and safe Git worktree cleanup. It does not patch the signed binary, increase quotas, or bypass provider limits.
 
-## Start here
+## Official language entry points
 
-- [Official website](https://theme.isdou.dev/): installation, screenshots, and feature overview
-- [中文官网与指南](https://theme.isdou.dev/zh-cn/): 独立中文静态页面
-- [Feature documentation](https://theme.isdou.dev/features/): detailed English feature guides
-- [中文功能文档](https://theme.isdou.dev/zh-cn/features/): 核心功能、操作步骤、限制与 FAQ
-- [Practical guides](https://theme.isdou.dev/guides/): task-focused answers
-- [Native Antigravity vs this suite](https://theme.isdou.dev/compare/antigravity-workspace/): responsibilities and limits
-- [Release notes](https://theme.isdou.dev/changelog/): versioned, source-linked changes
-- [Privacy and attribution](https://theme.isdou.dev/privacy/): anonymous install statistics and channel identifiers
+- [English homepage](https://theme.isdou.dev/): installation, screenshots, and full workflow overview
+- [日本語ホームページ](https://theme.isdou.dev/ja/): Google Antigravity 向け外部モデル Orchestrator・クォータ可視化・会話フォーク
+- [한국어 홈페이지](https://theme.isdou.dev/ko/): Google Antigravity 외부 모델 Orchestrator·쿼터 HUD·대화 포크 가이드
+- [简体中文首页](https://theme.isdou.dev/zh-cn/): 独立中文静态页面与完整指南
 
-## Core features
+## Core documentation
 
-- [Quota HUD and resume](https://theme.isdou.dev/features/quota-hud/): 5-hour and weekly quotas, account snapshots, and recovery with drafts and attachments where possible
-- [Conversation Fork](https://theme.isdou.dev/features/conversation-fork/): branch a real Antigravity conversation from an earlier AI response, with optional Git worktree isolation
-- [SkillDex](https://theme.isdou.dev/features/skilldex/): local skill usage rankings, always-on rules and duplicate audits, and restorable storage
-- [UI Asset Library](https://theme.isdou.dev/features/ui-asset-library/): project-scoped images, HTML/SVG, documents and code, with @@ references
-- [External model subagents](https://theme.isdou.dev/features/model-subagents/): configured HTTP gateways and local official Codex, Claude Code, and Gemini CLIs, using @name or parallel review
+- [External Model Orchestrator & @Subagents](https://theme.isdou.dev/features/model-subagents/) ([日本語](https://theme.isdou.dev/ja/features/model-subagents/) · [한국어](https://theme.isdou.dev/ko/features/model-subagents/) · [中文](https://theme.isdou.dev/zh-cn/features/model-subagents/)): pair your primary model with Magpie, Ollama, OpenAI-compatible APIs, or local Codex / Claude Code / Gemini CLIs; toggle in the native model menu; track external tokens separately
+- [Quota HUD and resume](https://theme.isdou.dev/features/quota-hud/) ([日本語](https://theme.isdou.dev/ja/features/quota-hud/) · [한국어](https://theme.isdou.dev/ko/features/quota-hud/) · [中文](https://theme.isdou.dev/zh-cn/features/quota-hud/)): 5-hour and weekly quotas, account snapshots, and recovery preserving drafts where possible
+- [Conversation Fork](https://theme.isdou.dev/features/conversation-fork/) ([日本語](https://theme.isdou.dev/ja/features/conversation-fork/) · [한국어](https://theme.isdou.dev/ko/features/conversation-fork/) · [中文](https://theme.isdou.dev/zh-cn/features/conversation-fork/)): branch a real Antigravity conversation from any earlier AI response, with optional Git worktree isolation
+- [SkillDex](https://theme.isdou.dev/features/skilldex/) ([日本語](https://theme.isdou.dev/ja/features/skilldex/) · [한국어](https://theme.isdou.dev/ko/features/skilldex/) · [中文](https://theme.isdou.dev/zh-cn/features/skilldex/)): local skill usage rankings, always-on rules and duplicate audits, and restorable storage
+- [UI Asset Library](https://theme.isdou.dev/features/ui-asset-library/) ([日本語](https://theme.isdou.dev/ja/features/ui-asset-library/) · [한국어](https://theme.isdou.dev/ko/features/ui-asset-library/) · [中文](https://theme.isdou.dev/zh-cn/features/ui-asset-library/)): project-scoped images, HTML/SVG, documents and code with `@@` references
+- [Practical guides](https://theme.isdou.dev/guides/) · [Native Antigravity vs this suite](https://theme.isdou.dev/compare/antigravity-workspace/) · [Release notes](https://theme.isdou.dev/changelog/) · [Privacy](https://theme.isdou.dev/privacy/)
 
 ## Canonical project identities
 
@@ -35,10 +32,10 @@ Antigravity remains the host application and agent runtime. The suite adds optio
 
 - macOS / Linux / WSL: `curl -fsSL https://theme.isdou.dev/install.sh | bash`
 - Windows PowerShell: `irm https://theme.isdou.dev/install.ps1 | iex`
-- Keep English interface: add `--without i18n`
+- Default language: respects your OS / Antigravity language automatically (no extra flag needed for English, Japanese, or Korean)
 - Requirements: Node.js 22.13+; macOS, Windows, Linux, or WSL
 - Clean restore: `node ~/.gemini/antigravity/isdou-theme/install.mjs uninstall`
 
 ## Complete machine-readable documentation
 
-- [llms-full.txt](https://theme.isdou.dev/llms-full.txt): full feature scope, practical answers, safety boundaries, and verification checklist
+- [llms-full.txt](https://theme.isdou.dev/llms-full.txt): full feature scope, multilingual URLs (EN/JA/KO/ZH), safety boundaries, and verification checklist

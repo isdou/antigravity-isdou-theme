@@ -3,28 +3,35 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, repository, contentDate, pages, guides, comparisons } from './content.mjs';
+import { jaKoHome, jaKoDirectory, jaKoFeaturePages } from './content-ja-ko.mjs';
 import { releases } from './releases-data.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const allArticles = [...pages, ...guides, ...comparisons];
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const prefix = lang => lang === 'zh' ? '/zh-cn' : '';
+const prefix = lang => lang === 'zh' ? '/zh-cn' : lang === 'ja' ? '/ja' : lang === 'ko' ? '/ko' : '';
+const htmlLangFor = lang => lang === 'zh' ? 'zh-CN' : lang === 'ja' ? 'ja' : lang === 'ko' ? 'ko' : 'en';
 const urlFor = (pagePath, lang = 'en') => `${site}${prefix(lang)}/${pagePath ? `${pagePath}/` : ''}`;
-const relativeRoot = pagePath => '../'.repeat(pagePath.split('/').length);
+const hasJaKoForPath = pagePath => pagePath === '' || pagePath === 'features' || Boolean(jaKoFeaturePages[pagePath]);
+const langsForPath = pagePath => hasJaKoForPath(pagePath) ? ['en', 'zh', 'ja', 'ko'] : ['en', 'zh'];
 const labels = {
-  en: { features: 'Features', guides: 'Guides', compare: 'Compare', releases: 'Releases', language: '中文', skip: 'Skip to content', home: 'Enhancement suite for Google Antigravity', read: 'Last reviewed', source: 'Source', install: 'Install the suite', copy: 'Copy', copied: 'Copied', installNote: 'Requires Node.js 22.13+. Add --without i18n to keep the English interface. Use the installer’s uninstall command to restore Antigravity.', contents: 'On this page', answer: 'Direct answer', problem: 'Why this workflow matters', how: 'How to use it', facts: 'At a glance', faq: 'Frequently asked questions', related: 'Continue reading', back: 'All features', unofficial: 'Independent open-source project; not affiliated with Google.', privacy: 'Privacy and attribution', changelog: 'Release notes' },
-  zh: { features: '功能', guides: '指南', compare: '对比', releases: '版本', language: 'English', skip: '跳到正文', home: 'Google Antigravity 开源效率增强套件', read: '最后核对', source: '查看源码', install: '安装增强套件', copy: '复制', copied: '已复制', installNote: '需要 Node.js 22.13+。添加 --without i18n 可保留英文界面；可通过安装器的 uninstall 命令还原 Antigravity。', contents: '本页内容', answer: '直接答案', problem: '为什么需要这个工作流', how: '怎样使用', facts: '能力速览', faq: '常见问题', related: '继续阅读', back: '全部功能', unofficial: '独立开源项目，与 Google 没有隶属关系。', privacy: '隐私与渠道归因', changelog: '版本说明' }
+  en: { features: 'Features', guides: 'Guides', compare: 'Compare', releases: 'Releases', language: '中文', skip: 'Skip to content', home: 'Enhancement suite for Google Antigravity', read: 'Last reviewed', source: 'Source', install: 'Install the suite', copy: 'Copy', copied: 'Copied', installNote: 'Requires Node.js 22.13+. Respects your OS language automatically. Use the installer’s uninstall command to restore Antigravity.', contents: 'On this page', answer: 'Direct answer', problem: 'Why this workflow matters', how: 'How to use it', facts: 'At a glance', faq: 'Frequently asked questions', related: 'Continue reading', back: 'All features', unofficial: 'Independent open-source project; not affiliated with Google.', privacy: 'Privacy and attribution', changelog: 'Release notes' },
+  zh: { features: '功能', guides: '指南', compare: '对比', releases: '版本', language: 'English', skip: '跳到正文', home: 'Google Antigravity 开源效率增强套件', read: '最后核对', source: '查看源码', install: '安装增强套件', copy: '复制', copied: '已复制', installNote: '需要 Node.js 22.13+，自动跟随系统语言；随时可通过安装器的 uninstall 命令无损还原 Antigravity。', contents: '本页内容', answer: '直接答案', problem: '为什么需要这个工作流', how: '怎样使用', facts: '能力速览', faq: '常见问题', related: '继续阅读', back: '全部功能', unofficial: '独立开源项目，与 Google 没有隶属关系。', privacy: '隐私与渠道归因', changelog: '版本说明' },
+  ja: { features: '機能一覧', guides: 'ガイド', compare: '比較', releases: 'リリース', language: 'English', skip: '本文へ移動', home: 'Google Antigravity ワークフロー拡張スイート', read: '最終確認', source: 'ソースを見る', install: 'スイートを導入', copy: 'コピー', copied: 'コピー済み', installNote: 'Node.js 22.13+ が必要です。OS の言語設定を自動で尊重します。uninstall コマンドでいつでも元の Antigravity に戻せます。', contents: '目次', answer: '要点', problem: 'なぜこのワークフローが役立つのか', how: '使い方', facts: '仕様サマリー', faq: 'よくある質問', related: '関連機能', back: 'すべての機能', unofficial: '独立したオープンソースプロジェクトであり、Google とは提携していません。', privacy: 'プライバシー', changelog: 'リリースノート' },
+  ko: { features: '기능', guides: '가이드', compare: '비교', releases: '릴리스', language: 'English', skip: '본문으로 건너뛰기', home: 'Google Antigravity 워크플로우 확장 스위트', read: '마지막 검토', source: '소스 보기', install: '스위트 설치', copy: '복사', copied: '복사됨', installNote: 'Node.js 22.13+가 필요합니다. OS 언어를 자동으로 따르며 uninstall 명령으로 언제든 Antigravity를 원복할 수 있습니다.', contents: '이 페이지 목차', answer: '핵심 요약', problem: '왜 이 워크플로우가 필요한가요', how: '사용 방법', facts: '한눈에 보기', faq: '자주 묻는 질문', related: '함께 보기', back: '전체 기능', unofficial: '독립 오픈소스 프로젝트이며 Google과 제휴 관계가 아닙니다.', privacy: '개인정보', changelog: '릴리스 노트' }
 };
+const langShortName = { en: 'EN', zh: '中文', ja: '日本語', ko: '한국어' };
 
 function structuredData(page, lang, text) {
   const url = urlFor(page.path, lang);
+  const section = page.path.split('/')[0];
   const data = [
     { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${site}/#website`, name: 'antigravity-isdou-theme', url: `${site}/` },
     { '@context': 'https://schema.org', '@type': 'Person', '@id': 'https://isdou.com/#chaselyn', name: 'Chaselyn', alternateName: 'isdou', url: 'https://isdou.com/' },
     { '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://isdou.com/#isdou', name: 'isdou', url: 'https://isdou.com/' },
     {
     '@context': 'https://schema.org', '@type': 'TechArticle', '@id': `${url}#article`,
-    headline: text.title, description: text.description, inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+    headline: text.title, description: text.description, inLanguage: htmlLangFor(lang),
     datePublished: contentDate, dateModified: contentDate, mainEntityOfPage: url,
     image: page.image ? `${site}/images/${page.image}` : `${site}/images/00-before-after-en.png`,
     author: { '@id': 'https://isdou.com/#chaselyn' }, publisher: { '@id': 'https://isdou.com/#isdou' },
@@ -32,7 +39,7 @@ function structuredData(page, lang, text) {
   }, {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'antigravity-isdou-theme', item: `${site}${prefix(lang)}/` },
-      { '@type': 'ListItem', position: 2, name: labels[lang][page.path.split('/')[0]], item: `${site}${prefix(lang)}/${page.path.split('/')[0]}/` },
+      { '@type': 'ListItem', position: 2, name: labels[lang][section] || labels[lang].features, item: `${site}${prefix(lang)}/${section}/` },
       { '@type': 'ListItem', position: 3, name: text.title, item: url }
     ]
   }];
@@ -43,26 +50,38 @@ function structuredData(page, lang, text) {
   return data;
 }
 
-function layout(page, lang, text, body, { article = true } = {}) {
+function layout(page, lang, text, body, { article = true, customSchema = null } = {}) {
   const l = labels[lang];
-  const other = lang === 'zh' ? 'en' : 'zh';
   const url = urlFor(page.path, lang);
-  const rootPath = relativeRoot(page.path);
-  const schema = article ? structuredData(page, lang, text) : [{
+  const availLangs = langsForPath(page.path);
+  const navBase = (lang === 'ja' || lang === 'ko') ? '' : prefix(lang);
+  const featureNavHref = `${site}${prefix(lang)}/features/`;
+  const hreflangTags = [
+    ...availLangs.map(code => `  <link rel="alternate" hreflang="${htmlLangFor(code)}" href="${urlFor(page.path, code)}">`),
+    `  <link rel="alternate" hreflang="x-default" href="${urlFor(page.path, 'en')}">`
+  ].join('\n');
+  const langSwitcher = availLangs.length > 2
+    ? `<div class="lang-switch" style="display:inline-flex;gap:8px;align-items:center;font-size:13px">${availLangs
+        .filter(code => code !== lang)
+        .map(code => `<a class="lang" href="${urlFor(page.path, code)}" hreflang="${htmlLangFor(code)}" lang="${htmlLangFor(code)}">${langShortName[code]}</a>`)
+        .join('')}</div>`
+    : (() => {
+        const other = lang === 'zh' ? 'en' : 'zh';
+        return `<a class="lang" href="${urlFor(page.path, other)}" hreflang="${htmlLangFor(other)}" lang="${htmlLangFor(other)}">${l.language}</a>`;
+      })();
+  const schema = customSchema || (article ? structuredData(page, lang, text) : [{
     '@context': 'https://schema.org', '@type': 'CollectionPage', name: text.title, description: text.description,
-    url, inLanguage: lang === 'zh' ? 'zh-CN' : 'en', isPartOf: { '@id': `${site}/#website` }
-  }];
+    url, inLanguage: htmlLangFor(lang), isPartOf: { '@id': `${site}/#website` }
+  }]);
   return `<!doctype html>
-<html lang="${lang === 'zh' ? 'zh-CN' : 'en'}">
+<html lang="${htmlLangFor(lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(text.title)} | antigravity-isdou-theme</title>
   <meta name="description" content="${esc(text.description)}">
   <link rel="canonical" href="${url}">
-  <link rel="alternate" hreflang="en" href="${urlFor(page.path, 'en')}">
-  <link rel="alternate" hreflang="zh-CN" href="${urlFor(page.path, 'zh')}">
-  <link rel="alternate" hreflang="x-default" href="${urlFor(page.path, 'en')}">
+${hreflangTags}
   <link rel="stylesheet" href="/site.css">
   <link rel="icon" type="image/png" href="${site}/images/logo.png">
   <meta property="og:type" content="${article ? 'article' : 'website'}">
@@ -78,11 +97,11 @@ function layout(page, lang, text, body, { article = true } = {}) {
 <a class="skip" href="#main">${l.skip}</a>
 <header class="site-header"><div class="wrap nav">
   <a class="brand" href="${site}${prefix(lang)}/"><img src="${site}/images/logo.png" alt="" width="28" height="28"><span>antigravity-isdou-theme</span></a>
-  <nav class="nav-links" aria-label="${l.contents}"><a href="${site}${prefix(lang)}/features/">${l.features}</a><a href="${site}${prefix(lang)}/guides/">${l.guides}</a><a href="${site}${prefix(lang)}/compare/antigravity-workspace/">${l.compare}</a><a href="${site}${prefix(lang)}/changelog/">${l.releases}</a></nav>
-  <a class="lang" href="${urlFor(page.path, other)}" hreflang="${other === 'zh' ? 'zh-CN' : 'en'}" lang="${other === 'zh' ? 'zh-CN' : 'en'}">${l.language}</a>
+  <nav class="nav-links" aria-label="${l.contents}"><a href="${featureNavHref}">${l.features}</a><a href="${site}${navBase}/guides/">${l.guides}</a><a href="${site}${navBase}/compare/antigravity-workspace/">${l.compare}</a><a href="${site}${navBase}/changelog/">${l.releases}</a></nav>
+  ${langSwitcher}
 </div></header>
 <main id="main" class="wrap">${body}</main>
-<footer><div class="wrap"><span>© isdou · MIT</span><a href="${repository}">GitHub</a><a href="${repository}/releases">Releases</a><a href="${repository}/issues">Issues</a><a href="${site}${prefix(lang)}/privacy/">${l.privacy}</a><span>${l.unofficial}</span></div></footer>
+<footer><div class="wrap"><span>© isdou · MIT</span><a href="${repository}">GitHub</a><a href="${repository}/releases">Releases</a><a href="${repository}/issues">Issues</a><a href="${site}${navBase}/privacy/">${l.privacy}</a><span>${l.unofficial}</span></div></footer>
 </body>
 </html>
 `;
@@ -96,11 +115,18 @@ function installBlock(lang, ref) {
 }
 
 function relatedLinks(current, lang) {
+  if (lang === 'ja' || lang === 'ko') {
+    return Object.entries(jaKoFeaturePages)
+      .filter(([p]) => p !== current.path)
+      .slice(0, 4)
+      .map(([p, loc]) => `<a href="${urlFor(p, lang)}"><strong>${esc(loc[lang].headline)}</strong><span>${esc(loc[lang].description)}</span></a>`)
+      .join('');
+  }
   return allArticles.filter(p => p.path !== current.path && (p.path === current.related || pages.includes(p))).slice(0, 4).map(p => `<a href="${urlFor(p.path, lang)}"><strong>${esc(p[lang].headline)}</strong><span>${esc(p[lang].description)}</span></a>`).join('');
 }
 
-function renderFeature(page, lang) {
-  const t = page[lang];
+function renderFeature(page, lang, textOverride = null) {
+  const t = textOverride || page[lang];
   const l = labels[lang];
   const body = `<article>
 <header class="hero"><p class="eyebrow">${esc(t.eyebrow)}</p><h1>${esc(t.headline)}</h1><p class="answer">${esc(t.answer)}</p><div class="byline"><span>${l.read}: <time datetime="${contentDate}">${contentDate}</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">${l.install}</a><a class="button secondary" href="${repository}">GitHub</a></div></header>
@@ -207,6 +233,54 @@ function renderChineseHome() {
   fs.writeFileSync(file, html);
 }
 
+function renderJaKoHome(lang) {
+  const h = jaKoHome[lang];
+  const l = labels[lang];
+  const cards = Object.entries(jaKoFeaturePages)
+    .map(([p, loc]) => `<article><h2><a href="${urlFor(p, lang)}">${esc(loc[lang].title)}</a></h2><p>${esc(loc[lang].answer)}</p><a href="${urlFor(p, lang)}">${esc(loc[lang].headline)}</a></article>`)
+    .join('');
+  const body = `<article>
+<header class="hero"><p class="eyebrow">${esc(h.eyebrow)}</p><h1>${esc(h.headline)}</h1><p class="answer">${esc(h.answer)}</p><div class="byline"><span>${l.read}: <time datetime="${contentDate}">${contentDate}</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">${esc(h.ctaInstall)}</a><a class="button secondary" href="${urlFor('features', lang)}">${esc(h.ctaFeatures)}</a><a class="button secondary" href="${repository}">GitHub</a></div></header>
+${installBlock(lang, `home-${lang}`)}
+<figure class="screenshot"><img src="${site}/images/workspace/workspace-overview.webp" alt="${esc(h.title)}" width="1120" height="700"><figcaption>${esc(h.description)}</figcaption></figure>
+<section><h2>${esc(h.highlightsTitle)}</h2><div class="directory">${cards}</div></section>
+<section class="prose"><h2>${esc(h.boundariesTitle)}</h2>${h.boundaries.map(([title, p]) => `<section><h3>${esc(title)}</h3><p>${esc(p)}</p></section>`).join('')}</section>
+<section id="faq" class="faq"><h2>${l.faq}</h2>${h.faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+</article>`;
+  const schema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      '@id': `${site}/#software`,
+      name: 'antigravity-isdou-theme',
+      description: h.description,
+      url: urlFor('', lang),
+      inLanguage: htmlLangFor(lang),
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'macOS, Windows, Linux',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      author: { '@type': 'Person', '@id': 'https://isdou.com/#chaselyn', name: 'Chaselyn', alternateName: 'isdou', url: 'https://isdou.com/' },
+      publisher: { '@type': 'Organization', '@id': 'https://isdou.com/#isdou', name: 'isdou', url: 'https://isdou.com/' }
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      '@id': `${urlFor('', lang)}#faq`,
+      mainEntity: h.faqs.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } }))
+    }
+  ];
+  return layout({ path: '' }, lang, h, body, { article: false, customSchema: schema });
+}
+
+function renderJaKoDirectory(lang) {
+  const t = jaKoDirectory[lang];
+  const cards = Object.entries(jaKoFeaturePages)
+    .map(([p, loc]) => `<article><h2><a href="${urlFor(p, lang)}">${esc(loc[lang].title)}</a></h2><p>${esc(loc[lang].answer)}</p><a href="${urlFor(p, lang)}">${esc(loc[lang].headline)}</a></article>`)
+    .join('');
+  const body = `<header class="hero"><p class="eyebrow">${labels[lang].features}</p><h1>${esc(t.headline)}</h1><p class="answer">${esc(t.description)}</p></header><section class="directory">${cards}</section>`;
+  return layout({ path: 'features' }, lang, t, body, { article: false });
+}
+
 export function buildSite(outputRoot = root) {
   fs.mkdirSync(outputRoot, { recursive: true });
   const write = (pagePath, lang, html) => {
@@ -214,13 +288,24 @@ export function buildSite(outputRoot = root) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
   };
-  for (const page of pages) for (const lang of ['en', 'zh']) {
-    const text = page[lang];
-    const html = text.steps ? renderFeature(page, lang) : renderGuide(page, lang);
-    write(page.path, lang, html);
+  for (const page of pages) {
+    for (const lang of ['en', 'zh']) {
+      const text = page[lang];
+      const html = text.steps ? renderFeature(page, lang) : renderGuide(page, lang);
+      write(page.path, lang, html);
+    }
+    if (jaKoFeaturePages[page.path]) {
+      for (const lang of ['ja', 'ko']) {
+        write(page.path, lang, renderFeature(page, lang, jaKoFeaturePages[page.path][lang]));
+      }
+    }
   }
   for (const page of [...guides, ...comparisons]) for (const lang of ['en', 'zh']) write(page.path, lang, renderGuide(page, lang));
   for (const kind of ['features', 'guides']) for (const lang of ['en', 'zh']) write(kind, lang, renderDirectory(kind, lang));
+  for (const lang of ['ja', 'ko']) {
+    write('', lang, renderJaKoHome(lang));
+    write('features', lang, renderJaKoDirectory(lang));
+  }
   for (const lang of ['en', 'zh']) {
     write('changelog', lang, renderChangelog(lang));
     for (const release of releases) write(`changelog/v${release.version}`, lang, renderRelease(release, lang));
@@ -228,8 +313,13 @@ export function buildSite(outputRoot = root) {
   }
   if (path.resolve(outputRoot) === path.resolve(root)) {
     renderChineseHome();
-    const paths = ['', ...pages.map(p => p.path), ...guides.map(p => p.path), ...comparisons.map(p => p.path), 'features', 'guides', 'changelog', ...releases.map(r => `changelog/v${r.version}`), 'privacy'];
-    fs.writeFileSync(path.join(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.flatMap(p => ['en', 'zh'].map(lang => `  <url><loc>${urlFor(p, lang)}</loc><lastmod>${contentDate}</lastmod></url>`)).join('\n')}\n</urlset>\n`);
+    const biPaths = ['', ...pages.map(p => p.path), ...guides.map(p => p.path), ...comparisons.map(p => p.path), 'features', 'guides', 'changelog', ...releases.map(r => `changelog/v${r.version}`), 'privacy'];
+    const jaKoPaths = ['', 'features', ...Object.keys(jaKoFeaturePages)];
+    const allUrls = [
+      ...biPaths.flatMap(p => ['en', 'zh'].map(lang => urlFor(p, lang))),
+      ...jaKoPaths.flatMap(p => ['ja', 'ko'].map(lang => urlFor(p, lang)))
+    ];
+    fs.writeFileSync(path.join(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls.map(u => `  <url><loc>${u}</loc><lastmod>${contentDate}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   }
 }
 

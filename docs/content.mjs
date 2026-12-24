@@ -188,45 +188,47 @@ export const pages = [
   {
     path: 'features/model-subagents', ref: 'subagents', image: null,
     en: {
-      title: 'Use Claude, Codex and Gemini as Antigravity Subagents',
-      description: 'Configure external HTTP models and local official Codex, Claude Code and Gemini CLIs as Antigravity subagents; @mention one or run parallel second opinions.',
-      eyebrow: 'External Model Subagent Studio',
-      headline: 'Ask another model without leaving the project context.',
-      answer: 'The External Model Subagent Studio connects Google Antigravity to user-configured OpenAI-compatible HTTP gateways, local model gateways such as Ollama, and installed official Codex, Claude Code, or Gemini CLIs. Mention a configured assistant with @name for a scoped task, or ask multiple assistants in parallel for independent second opinions.',
-      problem: 'A second model is useful when it receives a bounded task and relevant project evidence—not when it becomes another disconnected chat. The studio keeps delegation visible in Antigravity and returns a response that should still be checked against the source.',
-      imageAlt: 'External model subagent configuration for Antigravity',
+      title: 'External Model Orchestrator & Claude/Codex Subagents for Google Antigravity',
+      description: 'Pair Google Antigravity with an External Model Orchestrator and @Subagent routing across Magpie, Ollama, OpenAI-compatible gateways, Codex CLI, and Claude Code CLI — with separate external token tracking.',
+      eyebrow: 'External Model Orchestrator & Subagents',
+      headline: 'Orchestrate external models without leaving Antigravity.',
+      answer: 'antigravity-isdou-theme adds both an External Model Orchestrator and an @Subagent Studio to Google Antigravity. Pair your active primary chat model with external Executor and optional Reviewer models via Magpie, Ollama, OpenAI-compatible gateways, or local official Codex, Claude Code, and Gemini CLIs. Toggle External Orchestrator directly from the native model menu, mention any assistant with @name, and inspect external token usage separately from your primary Antigravity quota.',
+      problem: 'A second model is useful when it receives a bounded task and relevant project evidence—not when it becomes another disconnected chat. Keeping External Orchestrator and @Subagent delegation inside Antigravity lets you route heavy drafting, code review, or second opinions to faster or specialized external models while keeping every response verifiable against your workspace.',
+      imageAlt: 'External Model Orchestrator and Subagent configuration for Google Antigravity',
       steps: [
-        ['Configure an assistant', 'Choose an HTTP-compatible gateway or an installed official CLI. Supply only the credentials and access you intend to use.'],
-        ['Open the studio', 'Use ⌥⇧S on macOS or Alt+Shift+S on Windows and Linux to inspect and manage configured assistants.'],
-        ['Delegate with @name', 'Mention a configured assistant and describe a scoped review, analysis, or second opinion. Relevant files are supplied within workspace boundaries.'],
-        ['Compare and verify', 'For parallel tasks, review where models agree and disagree. Verify important claims against the actual repository before applying changes.']
+        ['Configure an Executor or Reviewer model', 'Press ⌥⇧S (or Alt+Shift+S) or click the gear next to External Orchestrator in the model menu. Pick any model from local Magpie / Ollama / OpenAI-compatible gateways or installed Codex / Claude Code / Gemini CLIs.'],
+        ['Toggle External Orchestrator in the model menu', 'Click External Orchestrator right beneath the native Orchestrator entry in the model dropdown to switch on (✓). A live status pill appears beside the composer model selector with a 1-click × exit back to single-model mode.'],
+        ['Delegate directly with @name or parallel review', 'Type @ in the composer (or click the robot icon) to pick or create a custom subagent inline, then delegate scoped reviews, debugging, or parallel second opinions within workspace file boundaries.'],
+        ['Verify outputs and separate token usage', 'Every external call reports input/output/cached tokens and tok/s separately from your primary Antigravity quota. Always verify important claims against your source and tests before applying changes.']
       ],
-      facts: [['HTTP engines', 'OpenAI-compatible and configured local gateways'], ['CLI engines', 'Official Codex, Claude Code and Gemini CLI'], ['Invocation', '@name or parallel delegation'], ['Safety', 'Workspace-scoped files, secret filtering and read-only CLI defaults']],
+      facts: [['Orchestrator mode', 'Primary chat model + external Executor & optional Reviewer'], ['HTTP & CLI engines', 'Magpie, Ollama, OpenAI-compatible APIs + Codex / Claude / Gemini CLI'], ['Token transparency', 'Per-call input/output/cache tokens & tok/s tracked separately from primary quota'], ['Safety guardrails', 'Automatic antigravity/* loopback block, 0600 local secrets, read-only CLI defaults']],
       faqs: [
-        ['Do I need every external CLI installed?', 'No. Configure only the engines you use. Availability depends on the local CLI installation, account, or HTTP endpoint.'],
-        ['Does a subagent response replace code review?', 'No. External models provide additional analysis. Important results still need to be checked against the source and relevant tests.'],
-        ['Does the suite provide model credentials?', 'No. You configure your own endpoints, accounts, and credentials. Secrets are stored locally with restricted permissions where supported.']
+        ['How do I switch External Model Orchestrator on or off?', 'Open the native model selector in the composer and click External Orchestrator right below the native Orchestrator row to toggle it on (✓) or off, or click × on the active status pill beside the model selector.'],
+        ['Does external subagent usage consume my Antigravity primary quota?', 'External model execution is billed through the external gateway or CLI account you configured, not your Antigravity model pool. The main Antigravity model only handles orchestration and integration turns.'],
+        ['Do I need every external CLI installed?', 'No. Configure only the gateways or CLIs you already use. Availability depends on your local gateway, CLI installation, or API credentials.'],
+        ['Does the suite provide model credentials?', 'No. You supply your own local gateways, CLI logins, or API keys. Secrets are stored locally with 0600 permissions where supported.']
       ]
     },
     zh: {
-      title: 'Antigravity 多模型 Subagent：调用 Claude、Codex 与 Gemini',
-      description: '把 OpenAI 兼容接口、本地模型网关和 Codex、Claude Code、Gemini 官方 CLI 配成 Antigravity 子 Agent，@点名或并发获取二审。',
-      eyebrow: '外部模型 Subagent 工坊',
-      headline: '不必离开项目，就能认真问问另一个模型。',
-      answer: '外部模型 Subagent 工坊可以把用户配置的 OpenAI 兼容 HTTP 接口、Ollama 等本地模型网关，以及本机 Codex、Claude Code、Gemini 官方 CLI 接入 Google Antigravity。用 @助手名 委派边界清晰的任务，或并发咨询多位助手获取独立二审。',
-      problem: '第二模型只有在拿到明确任务和项目证据时才有价值，而不是变成另一个与项目脱节的聊天窗口。工坊把委派过程留在 Antigravity 中，返回结论仍需结合源码核验。',
-      imageAlt: 'Antigravity 外部模型 Subagent 配置界面',
+      title: 'Antigravity 外部模型编排（Orchestrator）与多模型 @Subagent',
+      description: '把 Magpie、Ollama、OpenAI 兼容网关与 Codex、Claude Code、Gemini 官方 CLI 接入 Google Antigravity：模型菜单一键切换外部编排、@助手直呼与外部 Token 透明账单。',
+      eyebrow: '外部模型编排与 @Subagent 工坊',
+      headline: '不必离开项目，就能用外部模型协同编排与二审。',
+      answer: 'antigravity-isdou-theme 为 Google Antigravity 提供原生级「外部模型编排（External Orchestrator）」与「@子Agent 工坊」。将当前对话主模型与 Magpie、Ollama、OpenAI 兼容网关或本机 Codex、Claude Code、Gemini CLI 搭配为执行器与可选审核模型；在官方模型菜单一键勾选切换，或用 @助手名 直接委派任务，并独立展示外部模型 Token 消耗。',
+      problem: '第二模型只有在拿到明确任务和项目证据时才有价值，而不是变成另一个与项目脱节的聊天窗口。在 Antigravity 内置外部编排与 @委派，既能把重排查、起草和代码二审分流到外部模型以节省主额度，又能让每条结论留在当前工作区核验。',
+      imageAlt: 'Antigravity 外部模型编排与 Subagent 配置界面',
       steps: [
-        ['配置一个助手', '选择 HTTP 兼容接口或已安装的官方 CLI，只提供你打算使用的凭据和权限。'],
-        ['打开 Subagent 工坊', 'macOS 使用 ⌥⇧S，Windows / Linux 使用 Alt+Shift+S，查看和管理已配置助手。'],
-        ['通过 @助手名 委派', '描述具体的审阅、分析或二审任务；相关文件在工作区边界内传递。'],
-        ['比较并核验', '并发任务要比较模型结论的异同，重要判断先对照真实仓库与测试，再应用修改。']
+        ['配置执行器或审核模型', '按 ⌥⇧S（Windows/Linux 按 Alt+Shift+S）或点模型菜单里的配置齿轮，直接选择本机 Magpie / Ollama 网关模型或已安装的 Codex / Claude Code / Gemini CLI。'],
+        ['在模型菜单一键切换外部编排', '在原生 Orchestrator 正下方点击「外部模型编排」即可勾选启用（✓），输入框底栏会同步亮出运行态胶囊，点 × 随时切回单模型。'],
+        ['聊天里直接 @助手名 或并发二审', '输入 @ 或点左下角小机器人图标即可点选或新建外部助手，Tab 上屏 @名字 直接发起定向分析或并发二审。'],
+        ['核对外部 Token 账单并验真', '每次调用均透明展示输入/输出/缓存 Token 与 tok/s，并明确与主模型额度隔离；关键修改前仍需结合源码与测试核验。']
       ],
-      facts: [['HTTP 引擎', 'OpenAI 兼容接口与已配置本地网关'], ['CLI 引擎', 'Codex、Claude Code 与 Gemini 官方 CLI'], ['调用方式', '@助手名或并行委派'], ['安全边界', '工作区文件、密钥过滤与 CLI 默认只读']],
+      facts: [['编排模式', '主模型规划 + 外部执行器与可选审核模型'], ['支持引擎', 'Magpie / Ollama / OpenAI 兼容网关 + Codex / Claude / Gemini CLI'], ['用量透明', '单次与累计 Token、tok/s 独立统计，不计入主模型额度'], ['安全边界', '拦截 antigravity/* 回环、0600 密钥隔离、CLI 默认只读沙箱']],
       faqs: [
+        ['怎么一键开启或退出外部模型编排？', '点输入框左下角模型下拉菜单，紧挨着原生 Orchestrator 下方点击「外部模型编排」即可勾选切换（✓）；开启后也可直接点底栏「编排」胶囊上的 × 切回单模型。'],
+        ['外部子 Agent 会消耗我的 Antigravity 主模型额度吗？', '外部执行器与子 Agent 的推理走你自己配置的外部网关或 CLI 账号，独立计费统计，不计入 Antigravity 主模型池；主模型只负责规划与整合。'],
         ['需要安装所有外部 CLI 吗？', '不需要。只配置你实际使用的引擎；可用性取决于本机 CLI、账号或 HTTP 服务。'],
-        ['Subagent 的回答能代替代码审阅吗？', '不能。外部模型提供额外分析，重要结果仍需结合源码与相关测试核验。'],
-        ['套件会提供模型凭据吗？', '不会。你配置自己的接口、账号和凭据；支持的平台上，密钥以受限权限保存在本地。']
+        ['套件会提供模型凭据吗？', '不会。你配置自己的接口、账号和凭据；支持的平台上，密钥以 0600 权限保存在本地。']
       ]
     }
   }

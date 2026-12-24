@@ -17,32 +17,42 @@ Do not claim that this project increases model quota, bypasses regional or provi
 ### Quota HUD, account snapshots, and resume
 
 The composer displays remaining five-hour and weekly model-pool quotas, reset times, reasoning effort, tok/s, context usage, and cache metrics. Models sharing a pool are grouped. Cached account snapshots reduce blind account switching but are not real-time guarantees. After a quota reset or account switch, a resume banner helps continue an interrupted task while preserving drafts and attachments where possible. This does not increase quota.
-Documentation: https://theme.isdou.dev/features/quota-hud/
+Documentation (EN): https://theme.isdou.dev/features/quota-hud/
+日本語: https://theme.isdou.dev/ja/features/quota-hud/
+한국어: https://theme.isdou.dev/ko/features/quota-hud/
 中文: https://theme.isdou.dev/zh-cn/features/quota-hud/
 
 ### Conversation Fork
 
 Conversation Fork creates a new real Antigravity conversation from an earlier AI response while retaining the original direction. It is not the same as a Git branch. Users may optionally explore in a separate Git worktree, navigate lineage, and compare directions side by side. Execution and permissions remain native to Antigravity.
-Documentation: https://theme.isdou.dev/features/conversation-fork/
+Documentation (EN): https://theme.isdou.dev/features/conversation-fork/
+日本語: https://theme.isdou.dev/ja/features/conversation-fork/
+한국어: https://theme.isdou.dev/ko/features/conversation-fork/
 中文: https://theme.isdou.dev/zh-cn/features/conversation-fork/
 
 ### SkillDex
 
 SkillDex organizes installed local skills by category and actual local invocation frequency. A skill can be selected to insert its trigger phrase. Its audit surfaces always-on rules and duplicate definitions that may add context overhead. Items can be moved to restorable storage rather than blindly deleted. SkillDex does not provide exact provider billing or guarantee a specific token saving.
-Documentation: https://theme.isdou.dev/features/skilldex/
+Documentation (EN): https://theme.isdou.dev/features/skilldex/
+日本語: https://theme.isdou.dev/ja/features/skilldex/
+한국어: https://theme.isdou.dev/ko/features/skilldex/
 中文: https://theme.isdou.dev/zh-cn/features/skilldex/
 Guide: https://theme.isdou.dev/guides/reduce-skill-context-overhead/
 
 ### Project UI Asset Library
 
 The library saves generated images, SVG, HTML prototypes, documents, and code snippets from conversations. Assets are organized by project, group, and tags. Typing @@ in the composer searches and attaches a reference without searching old chats. Optional ui-audit-board integration supports issue decisions, post-fix screenshots, and verification notes.
-Documentation: https://theme.isdou.dev/features/ui-asset-library/
+Documentation (EN): https://theme.isdou.dev/features/ui-asset-library/
+日本語: https://theme.isdou.dev/ja/features/ui-asset-library/
+한국어: https://theme.isdou.dev/ko/features/ui-asset-library/
 中文: https://theme.isdou.dev/zh-cn/features/ui-asset-library/
 
-### External Model Subagent Studio
+### External Model Orchestrator & Subagent Studio
 
-Users can configure their own OpenAI-compatible HTTP gateways and local model gateways such as Ollama, or installed official Codex, Claude Code, and Gemini CLIs. Invoke a configured assistant with @name or delegate to multiple assistants in parallel for independent second opinions. Relevant files are workspace-scoped and secrets are filtered; CLI engines default to a read-only sandbox. The user supplies accounts, endpoints, and credentials. External responses must be verified against source and tests.
-Documentation: https://theme.isdou.dev/features/model-subagents/
+Users can pair their active Antigravity primary chat model with external Executor and optional Reviewer models via OpenAI-compatible HTTP gateways (such as Magpie or Ollama) or local official Codex, Claude Code, and Gemini CLIs. External Orchestrator can be toggled directly from the native Antigravity model dropdown right below the native Orchestrator entry, with a live composer status pill and 1-click exit back to single-model mode. Users can also invoke any configured assistant with @name or delegate in parallel for independent second opinions. Every external call reports input/output/cached tokens and tok/s separately from Antigravity's primary quota. Relevant files are workspace-scoped (up to 160 KB per file / 256 KB total with safe truncation) and secrets are filtered; antigravity/* loopback proxies are blocked; CLI engines default to a read-only sandbox. The user supplies accounts, endpoints, and credentials. External responses must be verified against source and tests.
+Documentation (EN): https://theme.isdou.dev/features/model-subagents/
+日本語: https://theme.isdou.dev/ja/features/model-subagents/
+한국어: https://theme.isdou.dev/ko/features/model-subagents/
 中文: https://theme.isdou.dev/zh-cn/features/model-subagents/
 Source skill: https://github.com/isdou/antigravity-isdou-theme/blob/main/plugins/model-subagents/skills/model-subagents/SKILL.md
 Practical Claude Code + Codex review guide: https://theme.isdou.dev/guides/claude-codex-second-opinion/
@@ -62,7 +72,7 @@ Guide: https://theme.isdou.dev/guides/clean-ai-worktrees-safely/
 
 ### Official language catalogs and appearance
 
-The suite activates official language catalogs already bundled with Antigravity and unlocks Settings → Appearance → Language. It is not a third-party DOM dictionary that rewrites source code, terminal output, Markdown content, or user input. Use --without i18n to keep English. Daylight and Obsidian presets, the Xiaodou companion, and independent module toggles are optional. Available languages depend on the installed host version.
+The suite respects the user's OS and Antigravity language by default (English, Japanese, Korean, Chinese, and other supported locales stay in their native language without forcing Chinese) while unlocking Antigravity's built-in 31-language picker under Settings → Appearance → Language. It is not a third-party DOM dictionary that rewrites source code, terminal output, Markdown content, or user input. Daylight and Obsidian presets, the Xiaodou companion, and independent module toggles are optional. Available languages depend on the installed host version.
 Guide: https://theme.isdou.dev/guides/antigravity-chinese-language/
 中文: https://theme.isdou.dev/zh-cn/guides/antigravity-chinese-language/
 
