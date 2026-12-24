@@ -172,8 +172,8 @@
 
   /**
    * 首次启用且用户未在官方“外观 → 语言”中显式选择时：
-   * - 若系统语言本身是繁体中文，优先跟随 zh-TW；
-   * - 其余情况（包含英文系统）默认启用官方简体中文 zh-CN，让中文语言包开箱即用；
+   * - 始终尊重系统语言（中文系统自动跟随 zh-CN / zh-TW，日/韩/英/欧系统保持对应系统语言），
+   *   不再强行把海外非中文系统用户切去中文；
    * - 若用户在设置中显式选过“系统默认”或其他语言，严格尊重其选择。
    */
   function resolveInitialNativeLocale(supportedLocales, persistedPref, navObj) {
@@ -185,14 +185,7 @@
       return { locale: normalizedPersisted, preference: normalizedPersisted };
     }
     const sysLocale = resolveSystemLocale(supportedLocales, navObj);
-    if (sysLocale === 'zh-TW' || sysLocale === 'zh-CN') {
-      return { locale: sysLocale, preference: sysLocale };
-    }
-    const defaultZh =
-      normalizeSupportedLocale('zh-CN', supportedLocales) ||
-      normalizeSupportedLocale('zh-TW', supportedLocales) ||
-      sysLocale;
-    return { locale: defaultZh, preference: defaultZh };
+    return { locale: sysLocale, preference: sysLocale === 'en' ? null : sysLocale };
   }
 
   function buildOfficialCatalogUrl(locale, docObj, locHref) {

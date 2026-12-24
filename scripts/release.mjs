@@ -115,7 +115,7 @@ export function applyVersionUpdates(rootDir, nextVersion) {
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
 
   const changed = ['package.json'];
-  for (const name of ['README.md', 'README.en.md']) {
+  for (const name of ['README.md', 'README.en.md', 'README.zh-CN.md']) {
     const docPath = path.join(rootDir, name);
     if (!fs.existsSync(docPath)) continue;
     const orig = fs.readFileSync(docPath, 'utf8');

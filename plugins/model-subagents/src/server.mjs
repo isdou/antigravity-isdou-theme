@@ -30,7 +30,7 @@ function parseCliArgs(argv) {
   return opts;
 }
 
-export async function loadSubagentsEngineModule(customPath = '') {
+export function resolveSubagentsEnginePath(customPath = '') {
   const candidates = [
     customPath,
     process.env.ISDOU_SUBAGENTS_ENGINE || '',
@@ -39,11 +39,15 @@ export async function loadSubagentsEngineModule(customPath = '') {
   ].filter(Boolean);
 
   for (const p of candidates) {
-    if (fs.existsSync(p)) {
-      return await import(pathToFileURL(p).href);
-    }
+    if (fs.existsSync(p)) return p;
   }
   throw new Error('无法找到 model-subagents 核心引擎模块，请确认已安装 antigravity-isdou-theme');
+}
+
+export async function loadSubagentsEngineModule(customPath = '', cacheBust = '') {
+  const p = resolveSubagentsEnginePath(customPath);
+  const url = pathToFileURL(p).href + (cacheBust ? `?v=${encodeURIComponent(String(cacheBust))}` : '');
+  return await import(url);
 }
 
 export function buildToolDefinitions() {
@@ -188,12 +192,14 @@ function formatAgentsListText(agents, providers, clis) {
   return lines.join('\n');
 }
 
-export function createModelSubagentsMcpHandler({ engine }) {
+export function createModelSubagentsMcpHandler({ engine, getEngine }) {
   const tools = buildToolDefinitions();
+  const resolveEngine = async () => (typeof getEngine === 'function' ? await getEngine() : engine);
 
   async function callTool(name, args = {}) {
+    const activeEngine = await resolveEngine();
     if (name === 'list_model_subagents') {
-      const snap = await engine.buildSnapshot({ probe: args?.probe !== false });
+      const snap = await activeEngine.buildSnapshot({ probe: args?.probe !== false });
       const includeDisabled = Boolean(args?.includeDisabled);
       const list = includeDisabled ? snap.agents : snap.agents.filter((a) => a.enabled);
       return {
@@ -226,7 +232,7 @@ export function createModelSubagentsMcpHandler({ engine }) {
     }
 
     if (name === 'run_model_subagent') {
-      const res = await engine.runSubagent({
+      const res = await activeEngine.runSubagent({
         agent: args?.agent,
         task: args?.task,
         cwd: args?.cwd || '',
@@ -248,7 +254,7 @@ export function createModelSubagentsMcpHandler({ engine }) {
     }
 
     if (name === 'run_model_subagents_parallel') {
-      const res = await engine.runSubagentsParallel({
+      const res = await activeEngine.runSubagentsParallel({
         tasks: Array.isArray(args?.tasks) ? args.tasks : [],
         cwd: args?.cwd || '',
         timeoutSec: args?.timeoutSec
@@ -323,12 +329,32 @@ export function createModelSubagentsMcpHandler({ engine }) {
 }
 
 async function startStdioServer(opts) {
-  const mod = await loadSubagentsEngineModule();
-  const engine = mod.createModelSubagentsEngine({
-    userDir: opts.userDir || undefined,
-    stateDir: opts.stateDir || undefined
-  });
-  const handler = createModelSubagentsMcpHandler({ engine });
+  let cachedPath = '';
+  let cachedMtimeMs = -1;
+  let cachedEngine = null;
+
+  async function getEngine() {
+    const p = resolveSubagentsEnginePath();
+    let mtimeMs = 0;
+    try {
+      mtimeMs = Math.floor(fs.statSync(p).mtimeMs);
+    } catch {}
+    if (cachedEngine && cachedPath === p && cachedMtimeMs === mtimeMs) {
+      return cachedEngine;
+    }
+    const mod = await loadSubagentsEngineModule(p, mtimeMs || Date.now());
+    cachedPath = p;
+    cachedMtimeMs = mtimeMs;
+    cachedEngine = mod.createModelSubagentsEngine({
+      userDir: opts.userDir || undefined,
+      stateDir: opts.stateDir || undefined
+    });
+    return cachedEngine;
+  }
+
+  // 启动时预热一次，确保模块可用
+  await getEngine();
+  const handler = createModelSubagentsMcpHandler({ getEngine });
 
   let framingMode = 'ndjson';
   let buffer = Buffer.alloc(0);

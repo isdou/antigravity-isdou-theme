@@ -204,8 +204,13 @@ test('normalizeSupportedLocale and resolveInitialNativeLocale handle zh-CN, zh-T
   assert.equal(normalizeSupportedLocale('zh-Hant-HK', list), 'zh-TW');
   assert.equal(normalizeSupportedLocale('ja-JP', list), 'ja');
 
-  // 英文系统首次启用默认拉起官方简体中文
+  // 英文系统首次启用默认尊重系统语言，保持 en 不强行切中文
   assert.deepEqual({ ...resolveInitialNativeLocale(list, null, { languages: ['en-US'] }) }, {
+    locale: 'en',
+    preference: null
+  });
+  // 简体中文系统默认跟随 zh-CN
+  assert.deepEqual({ ...resolveInitialNativeLocale(list, null, { languages: ['zh-CN'] }) }, {
     locale: 'zh-CN',
     preference: 'zh-CN'
   });
@@ -223,7 +228,7 @@ test('normalizeSupportedLocale and resolveInitialNativeLocale handle zh-CN, zh-T
 });
 
 test('native i18n bridge activates official zh-CN catalog, unlocks Language picker, switches locales, and reverts cleanly', async () => {
-  const h = createHarness({ modulesI18n: true, nativeEnabled: false, navigatorLanguages: ['en-US'] });
+  const h = createHarness({ modulesI18n: true, nativeEnabled: false, navigatorLanguages: ['zh-CN'] });
   h.run();
   await new Promise((r) => setTimeout(r, 30));
 
@@ -245,12 +250,12 @@ test('native i18n bridge activates official zh-CN catalog, unlocks Language pick
   assert.equal(h.document.documentElement.lang, 'zh-TW');
   assert.equal(h.windowObj.chrome.i18n.getMessage('100'), '設定');
 
-  // 通过原生设置下拉框切回 System default (null) -> 回到 en
+  // 通过原生设置下拉框切回 System default (null) -> 跟随系统语言 zh-CN
   const switchedAuto = await h.i18nObj.setLocale(null);
   assert.equal(switchedAuto, true);
   assert.equal(h.storageMap.has('agy.locale'), false);
   assert.equal(h.lsMap.get('isdou.nativeI18n.locale'), '__auto__');
-  assert.equal(h.windowObj.chrome.i18n.getMessage('100'), 'Settings');
+  assert.equal(h.windowObj.chrome.i18n.getMessage('100'), '设置');
 
   // 关闭 i18n 模块时立刻还原为默认英文并隐藏官方开关状态
   h.run(false);
@@ -268,7 +273,7 @@ test('native i18n bridge does not monkey-patch when Antigravity natively enables
   assert.equal(h.fetchedUrls.length, 0);
   assert.equal(h.getParentRenderCount(), 0);
   assert.equal(h.windowObj.__ag_native_i18n_status.mode, 'native-builtin');
-  assert.deepEqual(h.nativeSetLocaleCalls, ['zh-CN']);
+  assert.deepEqual(h.nativeSetLocaleCalls, []);
 });
 
 test('toggling i18n off switches native-builtin zh-CN back to en and toggling back on restores zh-CN', async () => {

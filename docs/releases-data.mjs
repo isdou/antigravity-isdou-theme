@@ -1,6 +1,19 @@
 export const releases = [
   {
-    version: '1.0.3', date: '2026-12-24', status: 'source',
+    version: '1.1.0', date: '2026-12-24', status: 'source',
+    en: [
+      ['Native-style External Model Orchestrator', 'Added a streamlined External Orchestrator settings card (Orchestrator primary model, Executor model, and optional Reviewer model), an inline toggleable External Orchestrator row directly beneath the native Orchestrator entry in the model selector, and a live composer status pill with 1-click exit back to single-model mode.'],
+      ['Global English-first positioning & bilingual UI', 'Promoted the repository README to an English-first global workflow suite (with README.zh-CN.md for Simplified Chinese), updated default i18n behavior to respect the user OS language instead of forcing Chinese on non-Chinese systems, and added live English/Chinese UI switching across External Subagents, Background Approval Bar, and AI Region Check.'],
+      ['Hot-reloading MCP bridge & larger context packing', 'Added mtime-based engine hot-reloading to the model-subagents MCP server so updates take effect without restarting Antigravity, and increased workspace file packing limits to 160 KB per file / 256 KB total with safe head-and-tail truncation.']
+    ],
+    zh: [
+      ['原生级外部模型编排（External Orchestrator）', '新增极简 3 行编排模型配置卡（主模型、执行器模型、可选审核模型），在官方模型菜单原生 Orchestrator 正下方直嵌可一键勾选切换（✓）的外部模型编排入口，并在输入框底栏同步展示运行态胶囊与一键退出按钮。'],
+      ['全球化 English-First 门面与全模块双语自适应', '主 README 升级为面向全球开发者的英文版（简体中文移至 README.zh-CN.md），默认语言改为严格尊重系统语言而不再对海外系统强切中文，并为外部模型 Subagent、后台审批悬浮条与 AI 节点体检台补齐英/中双语自动切换。'],
+      ['MCP 引擎热重载与大文件上下文打包升级', '为 model-subagents MCP 服务增加按文件 mtime 自动热重载机制（热更新免重启生效），并将工作区文件打包上限提升至单文件 160KB / 总计 256KB（超限时保留头尾安全截断）。']
+    ]
+  },
+  {
+    version: '1.0.3', date: '2026-12-24', status: 'published',
     en: [['External subagent token usage visibility', 'Standardized input/output/cached token usage and tokens-per-second reporting across OpenAI/Magpie, Claude CLI, and Gemini CLI subagents, with audit summaries in Subagent Studio and per-call attribution in chat.'], ['Quota separation clarity', 'External subagent responses and audit cards explicitly note external model billing so users can distinguish subagent usage from the primary Antigravity model quota.']],
     zh: [['外部子 Agent Token 消耗可视化', '统一解析 OpenAI/Magpie、Claude CLI 与 Gemini CLI 外部子 Agent 的输入/输出/缓存 Token 与生成速率，并在 Subagent 工坊调用记录、助手卡片、试跑结果及对话回复中透明展示。'], ['主/子模型额度清晰区分', '在外部子 Agent 回复头与账单汇总卡中明确标注外部模型独立计费、不计入 Antigravity 主模型额度。']]
   },

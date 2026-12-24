@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "1.0.3",
-  "description": "Open-source, local-first workflow suite for Google Antigravity: quota HUD, conversation forks, SkillDex, project assets, multi-model subagents, themes and official language packs.",
+  "description": "Open-source power-user & multi-model workflow suite for Google Antigravity: External Model Orchestrator, @Subagent routing, dual-window quota HUD, inline approvals, conversation fork, and Arc/Dia glass themes.",
   "type": "module",
   "author": "isdou",
   "license": "MIT",
@@ -16,17 +16,17 @@
   "keywords": [
     "antigravity",
     "google-antigravity",
+    "orchestrator",
+    "multi-model",
+    "subagents",
+    "workflow",
     "theme",
-    "localization",
-    "chinese",
     "quota-hud",
     "cdp",
     "developer-tools",
     "conversation-fork",
     "skilldex",
     "ui-asset-library",
-    "multi-model",
-    "subagents",
     "git-worktree",
     "project-management"
   ],
@@ -69,6 +69,7 @@
     "plugins/model-subagents/skills/",
     "plugins/model-subagents/src/",
     "README.md",
+    "README.zh-CN.md",
     "README.en.md",
     "LICENSE"
   ],

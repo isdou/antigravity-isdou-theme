@@ -25,7 +25,7 @@ export const MAX_CONCURRENCY = 4;
 export const DEFAULT_TIMEOUT_SEC = 120;
 export const MIN_TIMEOUT_SEC = 15;
 export const MAX_TIMEOUT_SEC = 300;
-export const DEFAULT_MAX_CONTEXT_BYTES = 128 * 1024;
+export const DEFAULT_MAX_CONTEXT_BYTES = 256 * 1024;
 export const MAX_OUTPUT_CHARS = 32 * 1024;
 export const MAX_AUDIT_ENTRIES = 60;
 
@@ -311,6 +311,41 @@ function readJsonSafe(filePath, fallback) {
   }
 }
 
+export function defaultOrchestratorSlot() {
+  return {
+    kind: '', // '' | 'http' | 'cli' | 'agent'
+    providerId: 'magpie-local',
+    model: '',
+    cliProvider: '',
+    agentId: ''
+  };
+}
+
+export function normalizeOrchestratorSlot(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const kind = ['http', 'cli', 'agent'].includes(s.kind) ? s.kind : '';
+  if (!kind) return defaultOrchestratorSlot();
+  if (kind === 'agent') {
+    const agentId = normalizeAgentId(s.agentId || '');
+    return agentId ? { kind: 'agent', providerId: '', model: '', cliProvider: '', agentId } : defaultOrchestratorSlot();
+  }
+  if (kind === 'cli') {
+    const cliProvider = CLI_SPECS[s.cliProvider] ? s.cliProvider : '';
+    return cliProvider
+      ? { kind: 'cli', providerId: '', model: String(s.model || '').trim().slice(0, 120), cliProvider, agentId: '' }
+      : defaultOrchestratorSlot();
+  }
+  const model = String(s.model || '').trim().slice(0, 160);
+  if (!model || isBlockedLoopbackModel(model)) return defaultOrchestratorSlot();
+  return {
+    kind: 'http',
+    providerId: normalizeAgentId(s.providerId) || 'magpie-local',
+    model,
+    cliProvider: '',
+    agentId: ''
+  };
+}
+
 export function defaultSubagentsConfig() {
   return {
     version: 1,
@@ -319,6 +354,11 @@ export function defaultSubagentsConfig() {
       maxConcurrency: MAX_CONCURRENCY,
       maxContextBytes: DEFAULT_MAX_CONTEXT_BYTES,
       blockAntigravityLoopback: true
+    },
+    orchestrator: {
+      enabled: false,
+      executor: defaultOrchestratorSlot(),
+      reviewer: defaultOrchestratorSlot()
     },
     providers: [
       {
@@ -342,6 +382,63 @@ export function defaultSubagentsConfig() {
     ],
     agents: []
   };
+}
+
+export function normalizeOrchestratorConfig(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    enabled: Boolean(src.enabled),
+    executor: normalizeOrchestratorSlot(src.executor),
+    reviewer: normalizeOrchestratorSlot(src.reviewer)
+  };
+}
+
+export function describeOrchestratorSlot(slot, agents = []) {
+  const s = normalizeOrchestratorSlot(slot);
+  if (!s.kind) return '';
+  if (s.kind === 'agent') {
+    const hit = (Array.isArray(agents) ? agents : []).find((a) => a.id === s.agentId && a.enabled !== false);
+    if (!hit) return '';
+    return `@${hit.name} (${hit.engine === 'cli' ? `${hit.cliProvider} CLI` : hit.model})`;
+  }
+  if (s.kind === 'cli') {
+    return `${s.cliProvider.toUpperCase()} CLI${s.model ? ` (${s.model})` : ''}`;
+  }
+  return s.model;
+}
+
+/**
+ * 生成极简 Always-On 外部模型编排规则（rules/AGENTS.md），贴合官方 Orchestrator「规划主模型 + 外部执行器/审核模型」心智。
+ * 关闭或未配置任何模型时返回空字符串，以便删除规则文件做到零常驻开销。
+ */
+export function renderOrchestratorRulesMarkdown(orchestrator, agents = []) {
+  const orch = normalizeOrchestratorConfig(orchestrator);
+  if (!orch.enabled) return '';
+  const execLabel = describeOrchestratorSlot(orch.executor, agents);
+  const revLabel = describeOrchestratorSlot(orch.reviewer, agents);
+  if (!execLabel && !revLabel) return '';
+
+  const lines = [
+    '# 外部模型编排（External Orchestrator · Always-On）',
+    '',
+    '用户已为当前工作区配置外部编排模型，请像原生 Orchestrator 一样协同分工：',
+    '- **主模型（当前对话）**：负责规划任务、制定设计决策与整合最终结果。'
+  ];
+  if (execLabel) {
+    lines.push(
+      `- **执行器模型（${execLabel}）**：通过 \`run_model_subagent({ agent: "orchestrator-executor", task, cwd, files })\` 承担代码检索分析、子模块方案起草、细节排查或重计算子任务。`
+    );
+  }
+  if (revLabel) {
+    lines.push(
+      `- **审核模型（${revLabel}）**：关键方案或较大改动完成前，通过 \`run_model_subagent({ agent: "orchestrator-reviewer", task, cwd, files })\` 做独立二审与边界挑刺。`
+    );
+  }
+  lines.push(
+    '- 向用户呈现外部模型结果时，保留其模型名、耗时与 Token 消耗（注明外部模型独立计费，不计入主模型额度）。',
+    '- 简单问答、日常闲聊或单行微改直接由主模型响应，无需绕道调用外部模型。'
+  );
+  return lines.join('\n') + '\n';
 }
 
 export function normalizeSubagentsConfig(raw = {}) {
@@ -417,6 +514,7 @@ export function normalizeSubagentsConfig(raw = {}) {
   return {
     version: 1,
     defaults,
+    orchestrator: normalizeOrchestratorConfig(raw?.orchestrator),
     providers: Array.from(providersMap.values()),
     agents
   };
@@ -484,12 +582,8 @@ export function packWorkspaceFiles({ cwd = '', files = [], maxTotalBytes = DEFAU
       skipped.push({ file: relPosix, reason: '非普通文件' });
       continue;
     }
-    const perFileMax = Math.min(64 * 1024, maxTotalBytes);
-    if (st.size > perFileMax) {
-      skipped.push({ file: relPosix, reason: `单文件超过 ${Math.round(perFileMax / 1024)}KB 上限` });
-      continue;
-    }
-    if (totalBytes + st.size > maxTotalBytes) {
+    const remaining = maxTotalBytes - totalBytes;
+    if (remaining < 1024) {
       skipped.push({ file: relPosix, reason: '达到上下文总字节上限' });
       continue;
     }
@@ -506,8 +600,17 @@ export function packWorkspaceFiles({ cwd = '', files = [], maxTotalBytes = DEFAU
       skipped.push({ file: relPosix, reason: '二进制文件已跳过' });
       continue;
     }
-    const content = buf.toString('utf8');
-    totalBytes += buf.length;
+    const perFileMax = Math.min(160 * 1024, remaining);
+    let content = buf.toString('utf8');
+    let usedBytes = buf.length;
+    if (buf.length > perFileMax) {
+      const half = Math.max(512, Math.floor(perFileMax * 0.48));
+      const head = buf.subarray(0, half).toString('utf8');
+      const tail = buf.subarray(buf.length - half).toString('utf8');
+      content = `${head}\n\n/* ... 已截断中间约 ${Math.round((buf.length - half * 2) / 1024)}KB 内容 ... */\n\n${tail}`;
+      usedBytes = Buffer.byteLength(content, 'utf8');
+    }
+    totalBytes += usedBytes;
     included.push(relPosix);
     chunks.push(`### File: ${relPosix}\n\`\`\`\n${content}\n\`\`\``);
   }
@@ -701,6 +804,7 @@ function killProcessGroup(child) {
 export function createModelSubagentsEngine({
   userDir,
   stateDir,
+  pluginsDir,
   fetchImpl = globalThis.fetch,
   spawnImpl = spawn,
   execImpl = execFileAsync,
@@ -708,10 +812,37 @@ export function createModelSubagentsEngine({
 } = {}) {
   const resolvedUserDir = userDir || path.join(os.homedir(), '.gemini', 'antigravity', 'isdou-theme', 'user');
   const resolvedStateDir = stateDir || path.join(path.dirname(resolvedUserDir), 'state');
+  const resolvedPluginsDir = pluginsDir || path.join(os.homedir(), '.gemini', 'config', 'plugins');
   const configPath = path.join(resolvedUserDir, 'subagents.json');
   const secretsPath = path.join(resolvedStateDir, 'subagent-secrets.json');
   const auditPath = path.join(resolvedStateDir, 'subagent-audit.json');
   const outputsDir = path.join(resolvedStateDir, 'subagent-outputs');
+  const rulesFilePath = path.join(resolvedPluginsDir, 'model-subagents', 'rules', 'AGENTS.md');
+
+  function syncOrchestratorRulesFile(cfg) {
+    try {
+      const md = renderOrchestratorRulesMarkdown(cfg?.orchestrator, cfg?.agents);
+      const pluginRoot = path.join(resolvedPluginsDir, 'model-subagents');
+      if (!md) {
+        if (fs.existsSync(rulesFilePath)) {
+          fs.unlinkSync(rulesFilePath);
+        }
+        return { synced: false, active: false, path: rulesFilePath };
+      }
+      // 仅当插件目录存在（或显式传入测试目录）时写入，避免凭空建孤儿目录
+      if (!pluginsDir && !fs.existsSync(pluginRoot)) {
+        return { synced: false, active: true, path: rulesFilePath };
+      }
+      fs.mkdirSync(path.dirname(rulesFilePath), { recursive: true });
+      const prev = fs.existsSync(rulesFilePath) ? fs.readFileSync(rulesFilePath, 'utf8') : '';
+      if (prev !== md) {
+        fs.writeFileSync(rulesFilePath, md, 'utf8');
+      }
+      return { synced: true, active: true, path: rulesFilePath };
+    } catch {
+      return { synced: false, active: false, path: rulesFilePath };
+    }
+  }
 
   function readConfig() {
     return normalizeSubagentsConfig(readJsonSafe(configPath, {}));
@@ -720,7 +851,13 @@ export function createModelSubagentsEngine({
   function writeConfig(cfg) {
     const normalized = normalizeSubagentsConfig(cfg);
     writeJsonAtomic(configPath, normalized, 0o644);
+    syncOrchestratorRulesFile(normalized);
     return normalized;
+  }
+
+  // 启动时静默校对一次规则文件，确保升级或重启后与用户配置完全一致
+  if (fs.existsSync(configPath)) {
+    syncOrchestratorRulesFile(readConfig());
   }
 
   function readSecrets() {
@@ -910,9 +1047,23 @@ export function createModelSubagentsEngine({
       }
     }
 
+    const orch = cfg.orchestrator || normalizeOrchestratorConfig({});
+    const executorLabel = describeOrchestratorSlot(orch.executor, cfg.agents);
+    const reviewerLabel = describeOrchestratorSlot(orch.reviewer, cfg.agents);
+    const activeCount = orch.enabled ? (executorLabel ? 1 : 0) + (reviewerLabel ? 1 : 0) : 0;
+    const rulesPreview = renderOrchestratorRulesMarkdown(orch, cfg.agents);
+
     return {
       ok: true,
       defaults: cfg.defaults,
+      orchestrator: {
+        ...orch,
+        executorLabel,
+        reviewerLabel,
+        activeCount,
+        rulesSynced: Boolean(rulesPreview && fs.existsSync(rulesFilePath)),
+        rulesFilePath
+      },
       providers,
       clis,
       agents,
@@ -1218,6 +1369,32 @@ export function createModelSubagentsEngine({
     });
   }
 
+  function resolveVirtualOrchestratorAgent(cfg, slotKey) {
+    const slot = slotKey === 'reviewer' ? cfg?.orchestrator?.reviewer : cfg?.orchestrator?.executor;
+    const s = normalizeOrchestratorSlot(slot);
+    if (!s.kind) return null;
+    if (s.kind === 'agent') {
+      return cfg.agents.find((a) => a.id === s.agentId) || null;
+    }
+    const isRev = slotKey === 'reviewer';
+    return {
+      id: isRev ? 'orchestrator-reviewer' : 'orchestrator-executor',
+      name: isRev ? '编排审核模型' : '编排执行器',
+      engine: s.kind === 'cli' ? 'cli' : 'http',
+      providerId: s.providerId || 'magpie-local',
+      cliProvider: s.cliProvider || '',
+      model: s.model || '',
+      permissionMode: 'read-only',
+      reasoningEffort: '',
+      temperature: null,
+      timeoutSec: cfg.defaults.timeoutSec,
+      systemPrompt: isRev
+        ? '你负责审核与二审把关：直击方案与代码中的逻辑漏洞、边界风险与隐蔽缺陷，言简意赅给出结论。'
+        : '你负责作为高效执行器协助完成主模型拆解的子任务：直接分析上下文并产出准确、可落地的执行结果。',
+      enabled: true
+    };
+  }
+
   async function runSubagent({ agent: agentRef, task, cwd = '', files = [], timeoutSec } = {}) {
     const rawRef = String(agentRef || '').trim().replace(/^@+/, '').trim();
     const cleanId = normalizeAgentId(rawRef);
@@ -1227,10 +1404,18 @@ export function createModelSubagentsEngine({
 
     const cfg = readConfig();
     const lowerRef = rawRef.toLowerCase();
-    const agent =
-      (cleanId && cfg.agents.find((a) => a.id === cleanId)) ||
-      cfg.agents.find((a) => String(a.name || '').trim().toLowerCase() === lowerRef) ||
-      null;
+    let agent = null;
+    if (cleanId === 'orchestrator-executor') {
+      agent = resolveVirtualOrchestratorAgent(cfg, 'executor');
+    } else if (cleanId === 'orchestrator-reviewer') {
+      agent = resolveVirtualOrchestratorAgent(cfg, 'reviewer');
+    }
+    if (!agent) {
+      agent =
+        (cleanId && cfg.agents.find((a) => a.id === cleanId)) ||
+        cfg.agents.find((a) => String(a.name || '').trim().toLowerCase() === lowerRef) ||
+        null;
+    }
     if (!agent) {
       return { ok: false, agent: cleanId || rawRef, error: `未找到 Subagent 角色: ${rawRef}` };
     }
@@ -1439,6 +1624,18 @@ export function createModelSubagentsEngine({
         files: Array.isArray(req?.files) ? req.files : [],
         timeoutSec: req?.timeoutSec
       });
+    }
+
+    if (action === 'saveOrchestrator') {
+      const cfg = readConfig();
+      const raw = req?.orchestrator || {};
+      cfg.orchestrator = normalizeOrchestratorConfig({
+        enabled: typeof raw.enabled === 'boolean' ? raw.enabled : cfg.orchestrator.enabled,
+        executor: raw.executor !== undefined ? raw.executor : cfg.orchestrator.executor,
+        reviewer: raw.reviewer !== undefined ? raw.reviewer : cfg.orchestrator.reviewer
+      });
+      writeConfig(cfg);
+      return await buildSnapshot({ probe: false });
     }
 
     if (action === 'probeProvider') {

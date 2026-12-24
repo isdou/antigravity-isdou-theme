@@ -206,11 +206,11 @@
 
       function shortTierTag(item) {
         const t = Number(item?.tier);
-        if (t === 0) return '美区原生';
-        if (t === 1) return '可用';
-        if (t === 3) return '高倍率';
-        if (t === 4) return '疑似送中';
-        return '不可用';
+        if (t === 0) return isdouText('美区原生', 'US Native');
+        if (t === 1) return isdouText('可用', 'OK');
+        if (t === 3) return isdouText('高倍率', 'High Rate');
+        if (t === 4) return isdouText('疑似送中', 'Region Blocked');
+        return isdouText('不可用', 'Unavailable');
       }
 
       function tierDotClass(tier) {
@@ -248,7 +248,7 @@
             `<div class="ns-hero-top">` +
             `<div class="ns-hero-identity">` +
             `<div class="ns-cc-stamp">…</div>` +
-            `<div class="ns-hero-copy"><div class="ns-hero-title">正在检测当前代理出口</div><div class="ns-hero-meta">探测 Antigravity (Google AI) · Google 识别国码 · 出口机房</div></div>` +
+            `<div class="ns-hero-copy"><div class="ns-hero-title">${esc(isdouText('正在检测当前代理出口', 'Checking active network exit'))}</div><div class="ns-hero-meta">${esc(isdouText('探测 Antigravity (Google AI) · Google 识别国码 · 出口机房', 'Probing Antigravity (Google AI) · Google country code · Cloudflare exit'))}</div></div>` +
             `</div></div></div>`
           );
         }
@@ -258,9 +258,9 @@
             `<div class="ns-hero-top">` +
             `<div class="ns-hero-identity">` +
             `<div class="ns-cc-stamp">---</div>` +
-            `<div class="ns-hero-copy"><div class="ns-hero-title">尚未检测当前出口</div><div class="ns-hero-meta">约 1–2 秒即可判断当前节点是否送中</div></div>` +
+            `<div class="ns-hero-copy"><div class="ns-hero-title">${esc(isdouText('尚未检测当前出口', 'Exit not tested yet'))}</div><div class="ns-hero-meta">${esc(isdouText('约 1–2 秒即可判断当前节点是否送中', 'Takes 1–2s to verify Antigravity reachability & region'))}</div></div>` +
             `</div>` +
-            `<button type="button" class="ns-btn is-primary" data-ns-act="check-current">立即秒测</button>` +
+            `<button type="button" class="ns-btn is-primary" data-ns-act="check-current">${esc(isdouText('立即秒测', 'Test Exit'))}</button>` +
             `</div></div>`
           );
         }
@@ -278,12 +278,12 @@
           `<div class="ns-hero-title">${esc(cur.verdict)}</div>` +
           `<div class="ns-hero-meta">Google 延迟 ${esc(msTxt)} · Cloudflare ${esc(cfTxt)}</div>` +
           `</div></div>` +
-          `<button type="button" class="ns-btn" data-ns-act="check-current"${checkingCurrent ? ' disabled' : ''}>${checkingCurrent ? '检测中…' : '重测出口'}</button>` +
+          `<button type="button" class="ns-btn" data-ns-act="check-current"${checkingCurrent ? ' disabled' : ''}>${esc(checkingCurrent ? isdouText('检测中…', 'Testing…') : isdouText('重测出口', 'Re-test'))}</button>` +
           `</div>` +
           `<div class="ns-probes-grid">` +
           `${renderProbeCell('Antigravity (Google AI)', r.aiStatus)}` +
-          `${renderProbeCell('Google 识别国码', r.googleCc, 'cc')}` +
-          `${renderProbeCell('Cloudflare 出口', cfTxt, 'raw')}` +
+          `${renderProbeCell(isdouText('Google 识别国码', 'Google Region'), r.googleCc, 'cc')}` +
+          `${renderProbeCell(isdouText('Cloudflare 出口', 'Cloudflare Exit'), cfTxt, 'raw')}` +
           `</div></div>`
         );
       }
@@ -363,15 +363,15 @@
           `<div class="ns-batch-section">` +
           `<div class="ns-batch-head">` +
           `<div class="ns-batch-left">` +
-          `<span class="ns-section-label">订阅节点</span>` +
+          `<span class="ns-section-label">${esc(isdouText('订阅节点', 'Proxy Nodes'))}</span>` +
           `${subsHtml}` +
           `</div>` +
           `<div class="ns-batch-right">` +
-          `<label class="ns-check"><input type="checkbox" id="ns-us-only"${usOnly ? ' checked' : ''} /> 仅测美区</label>` +
-          `<button type="button" class="ns-btn" data-ns-act="toggle-add-sub">+ 订阅</button>` +
+          `<label class="ns-check"><input type="checkbox" id="ns-us-only"${usOnly ? ' checked' : ''} /> ${esc(isdouText('仅测美区', 'US Only'))}</label>` +
+          `<button type="button" class="ns-btn" data-ns-act="toggle-add-sub">${esc(isdouText('+ 订阅', '+ Sub'))}</button>` +
           (scan.running
-            ? `<button type="button" class="ns-btn is-danger" data-ns-act="cancel-scan">停止</button>`
-            : `<button type="button" class="ns-btn is-primary" data-ns-act="start-scan"${!mihomoOk ? ' disabled' : ''}>扫描节点</button>`) +
+            ? `<button type="button" class="ns-btn is-danger" data-ns-act="cancel-scan">${esc(isdouText('停止', 'Stop'))}</button>`
+            : `<button type="button" class="ns-btn is-primary" data-ns-act="start-scan"${!mihomoOk ? ' disabled' : ''}>${esc(isdouText('扫描节点', 'Scan Nodes'))}</button>`) +
           `</div></div>` +
           `${addSubForm}` +
           `${progressHtml}` +
@@ -379,12 +379,12 @@
           (allResults.length > 0
             ? `<div class="ns-filter-bar">` +
               `<div class="ns-seg-group">` +
-              `<button type="button" class="ns-ftab${resultFilter === 'all' ? ' is-active' : ''}" data-ns-filter="all">全部 ${allResults.length}</button>` +
-              `<button type="button" class="ns-ftab${resultFilter === 'ok' ? ' is-active' : ''}" data-ns-filter="ok">可用 ${okCount}</button>` +
-              `<button type="button" class="ns-ftab${resultFilter === 'warn' ? ' is-active' : ''}" data-ns-filter="warn">送中 ${warnCount}</button>` +
-              `<button type="button" class="ns-ftab${resultFilter === 'fail' ? ' is-active' : ''}" data-ns-filter="fail">不可用 ${failCount}</button>` +
+              `<button type="button" class="ns-ftab${resultFilter === 'all' ? ' is-active' : ''}" data-ns-filter="all">${esc(isdouText('全部', 'All'))} ${allResults.length}</button>` +
+              `<button type="button" class="ns-ftab${resultFilter === 'ok' ? ' is-active' : ''}" data-ns-filter="ok">${esc(isdouText('可用', 'OK'))} ${okCount}</button>` +
+              `<button type="button" class="ns-ftab${resultFilter === 'warn' ? ' is-active' : ''}" data-ns-filter="warn">${esc(isdouText('送中', 'Blocked'))} ${warnCount}</button>` +
+              `<button type="button" class="ns-ftab${resultFilter === 'fail' ? ' is-active' : ''}" data-ns-filter="fail">${esc(isdouText('不可用', 'Down'))} ${failCount}</button>` +
               `</div>` +
-              `<span class="ns-copy-tip">点击任意行复制节点名</span>` +
+              `<span class="ns-copy-tip">${esc(isdouText('点击任意行复制节点名', 'Click any row to copy node name'))}</span>` +
               `</div>`
             : '') +
           `${rowsHtml}` +
@@ -475,8 +475,8 @@
           `</svg>`;
         modalEl.innerHTML =
           `<div class="ns-header">` +
-          `<div class="ns-title-row"><span class="ns-title-icon">${iconSvg}</span><span class="ns-title-text">AI 节点送中体检台</span><kbd>⌥⇧G</kbd></div>` +
-          `<button type="button" class="ns-close" data-ns-act="close" aria-label="关闭">×</button>` +
+          `<div class="ns-title-row"><span class="ns-title-icon">${iconSvg}</span><span class="ns-title-text">${esc(isdouText('AI 节点送中体检台', 'AI Region & Exit Check'))}</span><kbd>⌥⇧G</kbd></div>` +
+          `<button type="button" class="ns-close" data-ns-act="close" aria-label="${esc(isdouText('关闭', 'Close'))}">×</button>` +
           `</div>` +
           `<div class="ns-body">${renderCurrentCard()}${renderBatchSection()}</div>`;
         wireModalEvents();

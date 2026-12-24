@@ -58,7 +58,25 @@
       const COMPOSER_BTN_ID = 'isdou-subagents-composer-btn';
       const PICKER_ID = 'isdou-subagents-picker';
       const MENTION_ID = 'isdou-subagents-mention';
+      const MODEL_ROW_ID = 'isdou-orchestrator-model-row';
+      const ORCH_PILL_ID = 'isdou-orch-composer-pill';
       const TOAST_ID = 'isdou-drop-toast';
+      const L = (zh, en) => isdouText(zh, en);
+      const ORCH_SVG =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        '<circle cx="12" cy="7.5" r="4.2" fill="#3B82F6" fill-opacity="0.9"/>' +
+        '<circle cx="8" cy="15" r="4.2" fill="#F97316" fill-opacity="0.88"/>' +
+        '<circle cx="16" cy="15" r="4.2" fill="#10B981" fill-opacity="0.88"/>' +
+        '</svg>';
+      const CHECK_SVG =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<polyline points="20 6 9 17 4 12"></polyline>' +
+        '</svg>';
+      const GEAR_SVG =
+        '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="3"></circle>' +
+        '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>' +
+        '</svg>';
       const BOT_SVG =
         '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<rect x="3" y="5" width="18" height="12" rx="3.5"></rect>' +
@@ -87,8 +105,9 @@
         desc: '',
         systemPrompt: ''
       };
-      let activeTab = 'agents'; // 'agents' | 'providers' | 'audit'
+      let activeTab = 'agents'; // 'orchestrator' | 'agents' | 'providers' | 'audit'
       let engineFilter = 'all'; // 'all' | 'http' | 'cli'
+      let modelMenuWatcher = 0;
       let snapshot = null;
       let lastSnapshotAt = 0;
       let loading = false;
@@ -508,6 +527,8 @@
         if (res?.ok) {
           snapshot = res;
           lastSnapshotAt = Date.now();
+          syncComposerButton();
+          injectOrchestratorIntoModelMenu();
         } else if (res?.error && (isOpen || pickerOpen)) {
           showToast(res.error, 'warn');
         }
@@ -538,10 +559,11 @@
         if (pickerEl) pickerEl.setAttribute('data-open', 'false');
       }
 
-      function openModal() {
+      function openModal(tab) {
         if (disposed) return;
         closePicker();
         hideMentionBar();
+        if (tab) activeTab = tab;
         ensureModalDom();
         if (!backdropEl) return;
         isOpen = true;
@@ -613,7 +635,219 @@
             else host.appendChild(btn);
           }
           btn.setAttribute('data-active', pickerOpen ? 'true' : 'false');
+          const orch = snapshot?.orchestrator || null;
+          const orchActive = Boolean(orch?.enabled && orch?.activeCount > 0);
+          btn.setAttribute('data-orchestrating', orchActive ? 'true' : 'false');
+          btn.title = orchActive
+            ? L(
+                `外部模型编排已开启 (${orch.executorLabel || orch.reviewerLabel}) · 点击 @子Agent (⌥⇧S)`,
+                `External Orchestrator active (${orch.executorLabel || orch.reviewerLabel}) · Click for @Subagents (⌥⇧S)`
+              )
+            : L('点选或新建 @子Agent（输入框敲 @ 也可触发 · ⌥⇧S）', 'Pick or create @Subagents (or type @ in composer · ⌥⇧S)');
+
+          // 在模型按钮紧右侧同步展示「编排 · <短模型名> ×」状态胶囊，让当前模式一目了然且可一键退出
+          const modelTrigger = box.querySelector('button[data-testid="model-selector-trigger"]');
+          const modelSlot = modelTrigger?.closest?.('.agy-composer-footer > div:first-child > div') || modelTrigger?.parentElement;
+          const footerLeft = modelSlot?.parentElement;
+          const existingPill = box.querySelector(`#${ORCH_PILL_ID}`);
+          if (orchActive && footerLeft && modelSlot) {
+            const rawLabel = orch.executorLabel || orch.reviewerLabel || '';
+            const shortModel = rawLabel.includes('/') ? rawLabel.split('/').pop() : rawLabel;
+            const fullDetail = [
+              orch.executorLabel ? `${L('执行器', 'Executor')}: ${orch.executorLabel}` : '',
+              orch.reviewerLabel ? `${L('审核', 'Reviewer')}: ${orch.reviewerLabel}` : ''
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            let pill = existingPill;
+            if (!pill) {
+              pill = document.createElement('div');
+              pill.id = ORCH_PILL_ID;
+              pill.setAttribute('data-ag-i18n-exclude', 'true');
+            }
+            if (pill.parentElement !== footerLeft || pill.previousElementSibling !== modelSlot) {
+              if (modelSlot.nextSibling) footerLeft.insertBefore(pill, modelSlot.nextSibling);
+              else footerLeft.appendChild(pill);
+            }
+            const pillLabel = L('编排', 'Orch');
+            const sig = `${pillLabel}|${shortModel}|${fullDetail}`;
+            if (pill.dataset.sig !== sig) {
+              pill.dataset.sig = sig;
+              pill.innerHTML =
+                `<button type="button" class="isdou-orch-pill-btn is-open" title="${esc(L(`外部模型编排运行中（${fullDetail}）· 点击更换模型`, `External Orchestrator active (${fullDetail}) · Click to configure`))}">` +
+                `${ORCH_SVG}` +
+                `<span class="isdou-orch-pill-label">${esc(pillLabel)}</span>` +
+                `<span class="isdou-orch-pill-model">${esc(shortModel)}</span>` +
+                `</button>` +
+                `<button type="button" class="isdou-orch-pill-btn is-close" title="${esc(L('切回单模型模式', 'Switch back to single-model mode'))}" aria-label="${esc(L('退出外部模型编排', 'Exit External Orchestrator'))}">×</button>`;
+              pill.querySelector('.is-open')?.addEventListener('mousedown', (e) => e.preventDefault());
+              pill.querySelector('.is-open')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openModal('orchestrator');
+              });
+              pill.querySelector('.is-close')?.addEventListener('mousedown', (e) => e.preventDefault());
+              pill.querySelector('.is-close')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                void setOrchestratorEnabled(false);
+              });
+            }
+          } else if (existingPill) {
+            existingPill.remove();
+          }
         }
+      }
+
+      async function setOrchestratorEnabled(nextEnabled) {
+        const orch = snapshot?.orchestrator || null;
+        const hasModel = Boolean(orch?.activeCount > 0);
+        if (nextEnabled && !hasModel) {
+          openModal('orchestrator');
+          return;
+        }
+        const nextPayload = {
+          enabled: Boolean(nextEnabled),
+          executor: orch?.executor || { kind: '' },
+          reviewer: orch?.reviewer || { kind: '' }
+        };
+        const res = await callSubagents({ action: 'saveOrchestrator', orchestrator: nextPayload });
+        if (res?.ok) {
+          snapshot = res;
+          lastSnapshotAt = Date.now();
+          syncComposerButton();
+          injectOrchestratorIntoModelMenu();
+          if (isOpen) renderModal();
+          const label = [res.orchestrator?.executorLabel, res.orchestrator?.reviewerLabel].filter(Boolean).join(' · ');
+          showToast(
+            nextEnabled
+              ? L(`已切入外部模型编排${label ? ` · ${label}` : ''}`, `Switched to External Orchestrator${label ? ` · ${label}` : ''}`)
+              : L('已切回单模型模式', 'Switched back to single-model mode'),
+            'ok'
+          );
+        } else {
+          showToast(res?.error || L('切换失败', 'Failed to switch'), 'warn');
+        }
+      }
+
+      function dismissNativeModelMenu(menuEl) {
+        try {
+          const ev = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true });
+          const target = (menuEl && menuEl.isConnected ? menuEl : null) || document.activeElement || document;
+          target.dispatchEvent(ev);
+          if (target !== document) {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+          }
+        } catch {}
+      }
+
+      /* ----------------------------------------------------------------------
+       * 官方模型下拉菜单直嵌「外部模型编排」模式项（紧跟原生 Orchestrator，点击即切换 ✓，右侧齿轮配模型）
+       * ---------------------------------------------------------------------- */
+      function findOpenModelMenuContainer() {
+        const candidates = document.querySelectorAll(
+          '[role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-side]'
+        );
+        for (const el of candidates) {
+          if (!el || !el.isConnected) continue;
+          if (el.closest(`#${PICKER_ID}, #${BACKDROP_ID}, #${MENTION_ID}, #isdou-assetlib-mention`)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 180 || r.height < 120) continue;
+          const txt = el.textContent || '';
+          if (!/Orchestrator|Gemini\s+(?:Neon|Carbon|Helium|Hydrogen|3|2\.5)/i.test(txt)) continue;
+          const role = el.getAttribute('role');
+          if (role === 'menu' || role === 'listbox') return el;
+          return el.querySelector('[role="menu"], [role="listbox"]') || el.firstElementChild || el;
+        }
+        return null;
+      }
+
+      function findNativeOrchestratorRow(container) {
+        if (!container) return null;
+        const items = container.querySelectorAll('[role="menuitem"], [role="option"], [role="menuitemradio"], button, div[tabindex]');
+        for (const item of items) {
+          if (!item || item.id === MODEL_ROW_ID || item.closest?.(`#${MODEL_ROW_ID}`)) continue;
+          const t = (item.textContent || '').trim();
+          if (/^Orchestrator\b/i.test(t) && t.length < 120) {
+            return item;
+          }
+        }
+        return null;
+      }
+
+      function injectOrchestratorIntoModelMenu() {
+        if (disposed) return false;
+        const container = findOpenModelMenuContainer();
+        if (!container) return false;
+
+        const orch = snapshot?.orchestrator || null;
+        const hasModel = Boolean(orch?.activeCount > 0);
+        const isOn = Boolean(orch?.enabled && hasModel);
+        const subText = hasModel
+          ? [orch.executorLabel, orch.reviewerLabel].filter(Boolean).join(' · ')
+          : L('先选择执行器模型', 'Select an executor model');
+        const titleText = L('外部模型编排', 'External Orchestrator');
+        const enableHint = L('启用', 'Enable');
+
+        let row = container.querySelector(`#${MODEL_ROW_ID}`);
+        if (!row) {
+          row = document.createElement('div');
+          row.id = MODEL_ROW_ID;
+          row.setAttribute('data-ag-i18n-exclude', 'true');
+          row.addEventListener('mousedown', (e) => e.stopPropagation());
+
+          const nativeOrch = findNativeOrchestratorRow(container);
+          if (nativeOrch && nativeOrch.parentElement) {
+            row.classList.add('is-inline');
+            nativeOrch.parentElement.insertBefore(row, nativeOrch.nextSibling);
+          } else {
+            container.appendChild(row);
+          }
+        }
+        row.setAttribute('data-active', isOn ? 'true' : 'false');
+        const sig = `${isOn ? 1 : 0}|${hasModel ? 1 : 0}|${titleText}|${subText}|${enableHint}`;
+        if (row.dataset.sig !== sig) {
+          row.dataset.sig = sig;
+          row.innerHTML =
+            `<button type="button" class="msa-omr-main" title="${esc(isOn ? L('点击切回单模型模式', 'Click to switch back to single-model mode') : hasModel ? L('点击切入外部模型编排模式', 'Click to enable External Orchestrator') : L('点击配置外部编排模型', 'Click to configure external models'))}">` +
+            `<span class="msa-omr-left">` +
+            `${ORCH_SVG}` +
+            `<span class="msa-omr-title">${esc(titleText)}</span>` +
+            `<span class="msa-omr-sub">${esc(subText)}</span>` +
+            `</span>` +
+            `<span class="msa-omr-state">${isOn ? CHECK_SVG : hasModel ? `<span class="msa-omr-hint">${esc(enableHint)}</span>` : ''}</span>` +
+            `</button>` +
+            `<button type="button" class="msa-omr-cfg" title="${esc(L('更换执行器 / 审核模型', 'Configure executor / reviewer models'))}" aria-label="${esc(L('配置外部编排模型', 'Configure External Orchestrator'))}">${GEAR_SVG}</button>`;
+
+          row.querySelector('.msa-omr-main')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const curOn = Boolean(snapshot?.orchestrator?.enabled && snapshot?.orchestrator?.activeCount > 0);
+            dismissNativeModelMenu(container);
+            await setOrchestratorEnabled(!curOn);
+          });
+          row.querySelector('.msa-omr-cfg')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dismissNativeModelMenu(container);
+            openModal('orchestrator');
+          });
+        }
+        return true;
+      }
+
+      function scheduleModelMenuInjection() {
+        if (modelMenuWatcher) clearInterval(modelMenuWatcher);
+        let tries = 0;
+        const tick = () => {
+          tries += 1;
+          if (injectOrchestratorIntoModelMenu() || tries >= 14) {
+            clearInterval(modelMenuWatcher);
+            modelMenuWatcher = 0;
+          }
+        };
+        setTimeout(tick, 40);
+        modelMenuWatcher = setInterval(tick, 90);
       }
 
       function renderPicker() {
@@ -673,11 +907,9 @@
             pickerView = 'list';
             renderPicker();
           });
-          pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal());
-        pickerEl.querySelector('[data-pk-act="open-audit"]')?.addEventListener('click', () => {
-          activeTab = 'audit';
-          openModal();
-        });
+          pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal('agents'));
+        pickerEl.querySelector('[data-pk-act="open-orch"]')?.addEventListener('click', () => openModal('orchestrator'));
+        pickerEl.querySelector('[data-pk-act="open-audit"]')?.addEventListener('click', () => openModal('audit'));
           pickerEl.querySelectorAll('[data-pk-eng]').forEach((b) => {
             b.addEventListener('click', () => {
               quickNewDraft.name = pickerEl.querySelector('#msa-pk-name')?.value || quickNewDraft.name;
@@ -796,16 +1028,18 @@
             ? `<button type="button" class="msa-pk-link" data-pk-act="open-audit" title="查看子 Agent Token 消耗明细">外援累计 ${sum.hasEstimated ? '~' : ''}${formatTok(sum.totalTokens)} tok</button>`
             : '';
 
+        const orchOn = Boolean(snapshot?.orchestrator?.enabled && snapshot?.orchestrator?.activeCount > 0);
         pickerEl.innerHTML =
           `<div class="msa-pk-head">` +
-          `<span class="msa-pk-title">@ 子 Agent</span>` +
+          `<span class="msa-pk-title">${esc(L('@ 子 Agent', '@ Subagents'))}</span>` +
           `<div class="msa-pk-head-ops">` +
-          `<button type="button" class="msa-pk-link is-accent" data-pk-act="quick-new">+ 新建</button>` +
-          `<button type="button" class="msa-pk-link" data-pk-act="open-studio">管理</button>` +
+          `<button type="button" class="msa-pk-link" data-pk-act="open-orch">${esc(orchOn ? L('编排中', 'Orch On') : L('编排', 'Orch'))}</button>` +
+          `<button type="button" class="msa-pk-link is-accent" data-pk-act="quick-new">${esc(L('+ 新建', '+ New'))}</button>` +
+          `<button type="button" class="msa-pk-link" data-pk-act="open-studio">${esc(L('管理', 'Manage'))}</button>` +
           `</div></div>` +
           `<div class="msa-pk-body">${rowsHtml}</div>` +
           `<div class="msa-pk-foot">` +
-          `<span>点选插入 @名字 · 后面直接跟它说话</span>` +
+          `<span>${esc(L('点选插入 @名字 · 后面直接跟它说话', 'Click to insert @name · then write your task'))}</span>` +
           `${sumHint}` +
           `</div>`;
 
@@ -843,11 +1077,9 @@
             renderPicker();
           });
         });
-        pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal());
-        pickerEl.querySelector('[data-pk-act="open-audit"]')?.addEventListener('click', () => {
-          activeTab = 'audit';
-          openModal();
-        });
+        pickerEl.querySelector('[data-pk-act="open-studio"]')?.addEventListener('click', () => openModal('agents'));
+        pickerEl.querySelector('[data-pk-act="open-orch"]')?.addEventListener('click', () => openModal('orchestrator'));
+        pickerEl.querySelector('[data-pk-act="open-audit"]')?.addEventListener('click', () => openModal('audit'));
         pickerEl.querySelectorAll('[data-pk-pick]').forEach((b) => {
           b.addEventListener('mousedown', (e) => e.preventDefault());
           b.addEventListener('click', () => {
@@ -1108,6 +1340,136 @@
         );
       }
 
+      function encodeOrchSlotValue(slot) {
+        if (!slot || !slot.kind) return '';
+        if (slot.kind === 'agent') return `agent:${slot.agentId}`;
+        if (slot.kind === 'cli') return `cli:${slot.cliProvider}`;
+        if (slot.kind === 'http') return `http:${slot.providerId || 'magpie-local'}:${slot.model}`;
+        return '';
+      }
+
+      function decodeOrchSlotValue(val) {
+        const s = String(val || '');
+        if (!s) return { kind: '', providerId: 'magpie-local', model: '', cliProvider: '', agentId: '' };
+        if (s.startsWith('agent:')) {
+          return { kind: 'agent', providerId: '', model: '', cliProvider: '', agentId: s.slice(6) };
+        }
+        if (s.startsWith('cli:')) {
+          return { kind: 'cli', providerId: '', model: '', cliProvider: s.slice(4), agentId: '' };
+        }
+        if (s.startsWith('http:')) {
+          const rest = s.slice(5);
+          const idx = rest.indexOf(':');
+          const providerId = idx > 0 ? rest.slice(0, idx) : 'magpie-local';
+          const model = idx > 0 ? rest.slice(idx + 1) : rest;
+          return { kind: 'http', providerId, model, cliProvider: '', agentId: '' };
+        }
+        return { kind: '', providerId: 'magpie-local', model: '', cliProvider: '', agentId: '' };
+      }
+
+      function renderOrchestratorModelOptions(selectedSlot) {
+        const curVal = encodeOrchSlotValue(selectedSlot);
+        const providers = (snapshot?.providers || []).filter((p) => p.enabled && p.online && Array.isArray(p.models) && p.models.length > 0);
+        const clis = (snapshot?.clis || []).filter((c) => c.installed);
+        const agents = (snapshot?.agents || []).filter((a) => a.enabled);
+
+        let html = `<option value="">${esc(L('不启用（仅用主模型）', 'Disabled (main model only)'))}</option>`;
+        let matched = curVal === '';
+
+        // 1. 直接选 Magpie / 网关模型（按上游来源分组）
+        for (const p of providers) {
+          const groups = new Map();
+          for (const m of p.models) {
+            const g = m.ownedBy || (String(m.id).includes('/') ? String(m.id).split('/')[0] : p.name);
+            const label = `${p.id === 'magpie-local' ? 'Magpie' : p.name} · ${g}`;
+            if (!groups.has(label)) groups.set(label, []);
+            groups.get(label).push(m);
+          }
+          for (const [groupLabel, list] of groups.entries()) {
+            html += `<optgroup label="${esc(groupLabel)}">`;
+            for (const m of list) {
+              const v = `http:${p.id}:${m.id}`;
+              if (v === curVal) matched = true;
+              html += `<option value="${esc(v)}"${v === curVal ? ' selected' : ''}>${esc(m.id)}</option>`;
+            }
+            html += `</optgroup>`;
+          }
+        }
+
+        // 2. 本机官方 CLI
+        if (clis.length > 0) {
+          html += `<optgroup label="本机官方 CLI（只读沙箱）">`;
+          for (const c of clis) {
+            const v = `cli:${c.id}`;
+            if (v === curVal) matched = true;
+            html += `<option value="${esc(v)}"${v === curVal ? ' selected' : ''}>${esc(c.name)}</option>`;
+          }
+          html += `</optgroup>`;
+        }
+
+        // 3. 已自定义人设的助手
+        if (agents.length > 0) {
+          html += `<optgroup label="我的自定义助手">`;
+          for (const a of agents) {
+            const v = `agent:${a.id}`;
+            if (v === curVal) matched = true;
+            html += `<option value="${esc(v)}"${v === curVal ? ' selected' : ''}>@${esc(a.name)}</option>`;
+          }
+          html += `</optgroup>`;
+        }
+
+        // 兜底保留已保存但当前离线的模型选项，避免被静默重置
+        if (!matched && curVal) {
+          const fallbackLabel = selectedSlot.model || selectedSlot.cliProvider || selectedSlot.agentId || curVal;
+          html += `<option value="${esc(curVal)}" selected>${esc(fallbackLabel)}（当前离线）</option>`;
+        }
+        return html;
+      }
+
+      function renderOrchestratorTab() {
+        const orch = snapshot?.orchestrator || { enabled: false, executor: {}, reviewer: {}, activeCount: 0 };
+        const isOn = Boolean(orch.enabled);
+        const footNote = !isOn
+          ? L('未开启 · 零常驻规则开销（随时可在聊天中手动 @子Agent）', 'Disabled · zero Always-On rule overhead (you can still @mention subagents anytime)')
+          : orch.activeCount > 0
+            ? L('已同步至插件 Always-On 规则 · 外部模型消耗单独统计，不计入 Antigravity 主模型额度', 'Synced to Always-On rules · external model usage is tracked separately from Antigravity quota')
+            : L('请先在下方为「执行器模型」或「审核模型」选择一个外部模型', 'Select an external model for Executor or Reviewer below to activate');
+
+        return (
+          `<div class="msa-orch-head">` +
+          `<div>` +
+          `<div class="msa-orch-heading">${esc(L('Orchestrator 外部模型设置', 'External Orchestrator Settings'))}</div>` +
+          `<div class="msa-orch-lead">${esc(L('选择外部模型与当前主模型搭配协同，将重执行或二审分流到 Magpie / 本机 CLI，用更少的主模型额度获得高质量结果。', 'Pair your primary model with faster or specialized external models via Magpie / local CLIs to save primary quota while keeping high quality.'))}</div>` +
+          `</div>` +
+          `<button type="button" class="msa-switch" role="switch" aria-checked="${isOn ? 'true' : 'false'}" data-orch-act="toggle-enabled" aria-label="${esc(L('开启或关闭外部模型编排', 'Toggle External Orchestrator'))}"></button>` +
+          `</div>` +
+          `<div class="msa-orch-card">` +
+          `<div class="msa-orch-row">` +
+          `<div class="msa-orch-row-copy">` +
+          `<div class="msa-orch-row-title">${esc(L('Orchestrator 主模型', 'Orchestrator model'))}</div>` +
+          `<div class="msa-orch-row-desc">${esc(L('负责规划任务、制定设计决策并整合最终结果。请在输入框左下角选择顶级模型。', 'Plans tasks, makes architectural decisions, and integrates results. Pick your top model in the composer selector.'))}</div>` +
+          `</div>` +
+          `<span class="msa-orch-pill-static">${esc(L('✦ 当前对话主模型', '✦ Active chat model'))}</span>` +
+          `</div>` +
+          `<div class="msa-orch-row">` +
+          `<div class="msa-orch-row-copy">` +
+          `<div class="msa-orch-row-title">${esc(L('执行器模型', 'Executor model'))}</div>` +
+          `<div class="msa-orch-row-desc">${esc(L('负责执行计划：检索分析、实现起草、排查与测试。直接选择速度更快、成本更低的外部模型。', 'Executes scoped subtasks: code search, drafting, debugging, and checks. Pick a faster or lower-cost external model.'))}</div>` +
+          `</div>` +
+          `<select class="msa-orch-select" data-orch-slot="executor">${renderOrchestratorModelOptions(orch.executor)}</select>` +
+          `</div>` +
+          `<div class="msa-orch-row">` +
+          `<div class="msa-orch-row-copy">` +
+          `<div class="msa-orch-row-title">${esc(L('审核模型（可选）', 'Reviewer model (optional)'))}</div>` +
+          `<div class="msa-orch-row-desc">${esc(L('负责在关键方案或较大改动前做独立二审与边界挑刺，不需要时保持“不启用”即可。', 'Provides independent second opinions and edge-case reviews before major changes. Leave disabled if not needed.'))}</div>` +
+          `</div>` +
+          `<select class="msa-orch-select" data-orch-slot="reviewer">${renderOrchestratorModelOptions(orch.reviewer)}</select>` +
+          `</div>` +
+          `</div>` +
+          `<div class="msa-orch-foot-note">${esc(footNote)}</div>`
+        );
+      }
+
       function renderAuditTab() {
         const audit = snapshot?.audit || [];
         const sum = snapshot?.usageSummary || { totalCalls: 0, totalInputTokens: 0, totalOutputTokens: 0, totalTokens: 0 };
@@ -1161,9 +1523,45 @@
         );
       }
 
+      async function persistOrchestrator(nextOrch, toastMsg) {
+        const res = await callSubagents({ action: 'saveOrchestrator', orchestrator: nextOrch });
+        if (res?.ok) {
+          snapshot = res;
+          lastSnapshotAt = Date.now();
+          syncComposerButton();
+          renderModal();
+          if (toastMsg) showToast(toastMsg, 'ok');
+        } else {
+          showToast(res?.error || '保存编排失败', 'warn');
+        }
+      }
+
       function wireModalEvents() {
         if (!modalEl) return;
         modalEl.querySelector('[data-msa-act="close"]')?.addEventListener('click', closeModal);
+
+        // 外部模型编排面板交互（极简模型直选）
+        modalEl.querySelector('[data-orch-act="toggle-enabled"]')?.addEventListener('click', () => {
+          const cur = snapshot?.orchestrator || { enabled: false, executor: {}, reviewer: {} };
+          const nextEnabled = !cur.enabled;
+          void persistOrchestrator(
+            { ...cur, enabled: nextEnabled },
+            nextEnabled ? '外部模型编排已开启' : '已关闭外部模型编排'
+          );
+        });
+        modalEl.querySelectorAll('[data-orch-slot]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const slotKey = sel.getAttribute('data-orch-slot') === 'reviewer' ? 'reviewer' : 'executor';
+            const nextSlot = decodeOrchSlotValue(sel.value);
+            const cur = snapshot?.orchestrator || { enabled: false, executor: {}, reviewer: {} };
+            const hadAny = Boolean(cur.executor?.kind || cur.reviewer?.kind);
+            const autoEnable = !cur.enabled && !hadAny && Boolean(nextSlot.kind);
+            void persistOrchestrator(
+              { ...cur, [slotKey]: nextSlot, enabled: autoEnable ? true : cur.enabled },
+              autoEnable ? '已配置并开启外部模型编排' : '编排模型已更新'
+            );
+          });
+        });
         modalEl.querySelectorAll('[data-msa-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {
             activeTab = btn.getAttribute('data-msa-tab') || 'agents';
@@ -1437,21 +1835,24 @@
       function renderModal() {
         if (!modalEl || !isOpen) return;
         const bodyHtml =
-          activeTab === 'providers'
-            ? renderProvidersTab()
-            : activeTab === 'audit'
-              ? renderAuditTab()
-              : renderAgentsTab();
+          activeTab === 'orchestrator'
+            ? renderOrchestratorTab()
+            : activeTab === 'providers'
+              ? renderProvidersTab()
+              : activeTab === 'audit'
+                ? renderAuditTab()
+                : renderAgentsTab();
 
         modalEl.innerHTML =
           `<div class="msa-header">` +
-          `<div class="msa-title-row"><span class="msa-title-icon">${BOT_SVG}</span><span class="msa-title-text">外部模型 Subagent</span><kbd>⌥⇧S</kbd></div>` +
+          `<div class="msa-title-row"><span class="msa-title-icon">${BOT_SVG}</span><span class="msa-title-text">${esc(L('外部模型 Subagent', 'External Subagents'))}</span><kbd>⌥⇧S</kbd></div>` +
           `<div class="msa-tabs">` +
-          `<button type="button" class="msa-tab${activeTab === 'agents' ? ' is-active' : ''}" data-msa-tab="agents">我的助手</button>` +
-          `<button type="button" class="msa-tab${activeTab === 'providers' ? ' is-active' : ''}" data-msa-tab="providers">模型来源</button>` +
-          `<button type="button" class="msa-tab${activeTab === 'audit' ? ' is-active' : ''}" data-msa-tab="audit">调用记录</button>` +
+          `<button type="button" class="msa-tab${activeTab === 'orchestrator' ? ' is-active' : ''}" data-msa-tab="orchestrator">${esc(L('编排模型', 'Orchestrator'))}</button>` +
+          `<button type="button" class="msa-tab${activeTab === 'agents' ? ' is-active' : ''}" data-msa-tab="agents">${esc(L('我的助手', 'Subagents'))}</button>` +
+          `<button type="button" class="msa-tab${activeTab === 'providers' ? ' is-active' : ''}" data-msa-tab="providers">${esc(L('模型来源', 'Providers'))}</button>` +
+          `<button type="button" class="msa-tab${activeTab === 'audit' ? ' is-active' : ''}" data-msa-tab="audit">${esc(L('调用记录', 'Usage'))}</button>` +
           `</div>` +
-          `<button type="button" class="msa-close" data-msa-act="close" aria-label="关闭">×</button>` +
+          `<button type="button" class="msa-close" data-msa-act="close" aria-label="${esc(L('关闭', 'Close'))}">×</button>` +
           `</div>` +
           `<div class="msa-body">${bodyHtml}</div>`;
 
@@ -1507,6 +1908,9 @@
       };
 
       const onDocClickCapture = (e) => {
+        if (e.target?.closest?.('[data-testid="model-selector-trigger"]')) {
+          scheduleModelMenuInjection();
+        }
         if (pickerOpen && pickerEl && !pickerEl.contains(e.target) && !e.target?.closest?.(`#${COMPOSER_BTN_ID}`)) {
           closePicker();
         }
@@ -1546,13 +1950,14 @@
         disposed = true;
         if (syncTimer) clearInterval(syncTimer);
         if (mentionRaf) cancelAnimationFrame(mentionRaf);
+        if (modelMenuWatcher) clearInterval(modelMenuWatcher);
         document.removeEventListener('keydown', onKeyDown, true);
         document.removeEventListener('input', onInputOrCaret, true);
         document.removeEventListener('keyup', onInputOrCaret, true);
         document.removeEventListener('selectionchange', onInputOrCaret);
         document.removeEventListener('click', onDocClickCapture, true);
         window.removeEventListener('resize', onResize);
-        document.querySelectorAll(`#${COMPOSER_BTN_ID}`).forEach((el) => el.remove());
+        document.querySelectorAll(`#${COMPOSER_BTN_ID}, #${MODEL_ROW_ID}, #${ORCH_PILL_ID}`).forEach((el) => el.remove());
         hideMentionBar();
         document.getElementById(PICKER_ID)?.remove();
         document.getElementById(BACKDROP_ID)?.remove();

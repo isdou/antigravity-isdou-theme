@@ -13,7 +13,8 @@ import {
   maskSecret,
   normalizeSubagentUsage,
   packWorkspaceFiles,
-  parseCliOutput
+  parseCliOutput,
+  renderOrchestratorRulesMarkdown
 } from '../core/daemon/model-subagents.mjs';
 import { createModelSubagentsMcpHandler } from '../plugins/model-subagents/src/server.mjs';
 
@@ -353,6 +354,81 @@ test('composer @subagent mention parser, token formatter, and name-based lookup 
     const mcp = createModelSubagentsMcpHandler({ engine });
     const mcpRes = await mcp.callTool('run_model_subagent', { agent: '@逻辑kimi', task: '再测一次' });
     assert.match(mcpRes.content[0].text, /子Agent消耗 .* tok .*不计主Agent额度/);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('external orchestrator configures executor/reviewer models directly, runs via virtual ID, and syncs AGENTS.md', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-msa-orch-'));
+  try {
+    const pluginsDir = path.join(tmpRoot, 'plugins');
+    fs.mkdirSync(path.join(pluginsDir, 'model-subagents'), { recursive: true });
+    const rulesFile = path.join(pluginsDir, 'model-subagents', 'rules', 'AGENTS.md');
+
+    const engine = createModelSubagentsEngine({
+      userDir: path.join(tmpRoot, 'user'),
+      stateDir: path.join(tmpRoot, 'state'),
+      pluginsDir,
+      fetchImpl: async (url) => {
+        if (String(url).endsWith('/models')) {
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ data: [{ id: 'workbuddy/kimi-k3.1-pro' }] })
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              model: 'workbuddy/kimi-k3.1-pro',
+              choices: [{ message: { content: 'Executor done' } }],
+              usage: { prompt_tokens: 50, completion_tokens: 20 }
+            })
+        };
+      }
+    });
+
+    // 关闭时规则文件不生成（零常驻 Token）
+    assert.equal(renderOrchestratorRulesMarkdown({ enabled: false }, []), '');
+    assert.equal(fs.existsSync(rulesFile), false);
+
+    // 无需提前建助手，直接为执行器选择 Magpie 模型并开启
+    const snapOn = await engine.handleAction({
+      action: 'saveOrchestrator',
+      orchestrator: {
+        enabled: true,
+        executor: { kind: 'http', providerId: 'magpie-local', model: 'workbuddy/kimi-k3.1-pro' },
+        reviewer: { kind: '' }
+      }
+    });
+    assert.equal(snapOn.orchestrator.enabled, true);
+    assert.equal(snapOn.orchestrator.activeCount, 1);
+    assert.equal(snapOn.orchestrator.executorLabel, 'workbuddy/kimi-k3.1-pro');
+    assert.equal(snapOn.orchestrator.rulesSynced, true);
+    assert.equal(fs.existsSync(rulesFile), true);
+    const md = fs.readFileSync(rulesFile, 'utf8');
+    assert.match(md, /orchestrator-executor/);
+    assert.match(md, /workbuddy\/kimi-k3\.1-pro/);
+
+    // 可直接以虚拟 ID orchestrator-executor 跑通并返回精确 usage
+    const runRes = await engine.runSubagent({ agent: 'orchestrator-executor', task: 'run check' });
+    assert.equal(runRes.ok, true);
+    assert.equal(runRes.output, 'Executor done');
+    assert.equal(runRes.usage.totalTokens, 70);
+
+    // 关闭编排后自动清理 rules/AGENTS.md（零残留）
+    const snapOff = await engine.handleAction({
+      action: 'saveOrchestrator',
+      orchestrator: { enabled: false }
+    });
+    assert.equal(snapOff.orchestrator.activeCount, 0);
+    assert.equal(fs.existsSync(rulesFile), false);
+
+    const headSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/00-head.js'), 'utf8');
+    assert.match(headSrc, /#isdou-orchestrator-model-row/);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

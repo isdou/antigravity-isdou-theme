@@ -48,8 +48,25 @@
   );
 
   const DEFAULT_PRESET = boot.preset || 'linear-light';
+  function isIsdouZhUI() {
+    try {
+      const st = window.__ag_native_i18n?.getState?.();
+      if (st && st.locale) return /^zh(?:-|_|$)/i.test(String(st.locale));
+    } catch {}
+    try {
+      const st2 = window.__ag_native_i18n_status;
+      if (st2 && st2.locale) return /^zh(?:-|_|$)/i.test(String(st2.locale));
+    } catch {}
+    const docLang = String(document.documentElement?.lang || '').trim();
+    if (docLang) return /^zh(?:-|_|$)/i.test(docLang);
+    const navLang = String(typeof navigator !== 'undefined' ? navigator.language || '' : '').trim();
+    return /^zh(?:-|_|$)/i.test(navLang);
+  }
+  function isdouText(zh, en) {
+    return isIsdouZhUI() ? zh : en;
+  }
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [class*="group/file-title"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid="conversation-navigator-turn"], #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics, .ag-prompt-ghost-overlay, .ag-prompt-ghost-text, .ag-prompt-ghost-kbd, #isdou-effort-seg, #isdou-usage-badge, .isdou-usage-controls, #isdou-usage-popover, #isdou-drop-overlay, #isdou-drop-toast, #isdou-resume-bar, #isdou-auth-banner-actions, #isdou-hidden-projects-btn, #isdou-hidden-projects-popover, [data-testid="isdou-project-hide-item"], [data-testid="isdou-project-icon-set-item"], [data-testid="isdou-project-icon-reset-item"], #isdou-t3-sidebar-header, #isdou-t3-feed-panel, #isdou-t3-sidebar-footer, #isdou-modmgr-backdrop, #isdou-modmgr-modal, #isdou-modmgr-fallback-btn, #isdou-settings-nav-wrap, #isdou-settings-nav-item, #isdou-settings-pane, #isdou-assetlib-sidebar-row, #isdou-assetlib-backdrop, #isdou-assetlib-modal, #isdou-assetlib-lightbox, #isdou-assetlib-mention, #isdou-assetlib-strip, #isdou-assetlib-composer-btn, #isdou-assetlib-img-hover-btn, #isdou-assetlib-pre-hover-btn, .isdou-save-turn-btn, #isdou-skilldex-backdrop, #isdou-skilldex-modal, #isdou-wtc-backdrop, #isdou-wtc-modal, #isdou-as-backdrop, #isdou-as-modal, .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-status-pill, .isdou-fork-btn, #isdou-fork-popover, #isdou-branch-bar, #isdou-branch-menu, [data-testid="isdou-conv-fork-item"], #isdou-companion-layer, #isdou-companion-menu, #isdou-approval-bar, #isdou-subagents-backdrop, #isdou-subagents-modal, #isdou-subagents-composer-btn, #isdou-subagents-picker, #isdou-subagents-mention, #isdou-nodescan-backdrop, #isdou-nodescan-modal, #isdou-nodescan-bar, .mm-pet-gallery, #isdou-fp-overlay, #isdou-fp-bar, #isdou-fp-stage';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [class*="group/file-title"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid="conversation-navigator-turn"], #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics, .ag-prompt-ghost-overlay, .ag-prompt-ghost-text, .ag-prompt-ghost-kbd, #isdou-effort-seg, #isdou-usage-badge, .isdou-usage-controls, #isdou-usage-popover, #isdou-drop-overlay, #isdou-drop-toast, #isdou-resume-bar, #isdou-auth-banner-actions, #isdou-hidden-projects-btn, #isdou-hidden-projects-popover, [data-testid="isdou-project-hide-item"], [data-testid="isdou-project-icon-set-item"], [data-testid="isdou-project-icon-reset-item"], #isdou-t3-sidebar-header, #isdou-t3-feed-panel, #isdou-t3-sidebar-footer, #isdou-modmgr-backdrop, #isdou-modmgr-modal, #isdou-modmgr-fallback-btn, #isdou-settings-nav-wrap, #isdou-settings-nav-item, #isdou-settings-pane, #isdou-assetlib-sidebar-row, #isdou-assetlib-backdrop, #isdou-assetlib-modal, #isdou-assetlib-lightbox, #isdou-assetlib-mention, #isdou-assetlib-strip, #isdou-assetlib-composer-btn, #isdou-assetlib-img-hover-btn, #isdou-assetlib-pre-hover-btn, .isdou-save-turn-btn, #isdou-skilldex-backdrop, #isdou-skilldex-modal, #isdou-wtc-backdrop, #isdou-wtc-modal, #isdou-as-backdrop, #isdou-as-modal, .isdou-t3-card-top, .isdou-t3-card-bottom, .isdou-t3-inline-meta, .isdou-t3-status-pill, .isdou-fork-btn, #isdou-fork-popover, #isdou-branch-bar, #isdou-branch-menu, [data-testid="isdou-conv-fork-item"], #isdou-companion-layer, #isdou-companion-menu, #isdou-approval-bar, #isdou-subagents-backdrop, #isdou-subagents-modal, #isdou-subagents-composer-btn, #isdou-subagents-picker, #isdou-subagents-mention, #isdou-orchestrator-model-row, #isdou-orch-composer-pill, #isdou-nodescan-backdrop, #isdou-nodescan-modal, #isdou-nodescan-bar, .mm-pet-gallery, #isdou-fp-overlay, #isdou-fp-bar, #isdou-fp-stage';
 
   const SELECTORS = Object.assign(
     {
@@ -207,7 +224,7 @@
   }
 
   if (!ENABLED) {
-    for (const id of ['ag-codex-theme', 'ag-user-theme-vars', 'ag-user-custom-style', 'ag-live-metrics-pill', 'ag-side-metrics-pill', 'ag-live-metrics-tooltip', 'ag-turn-metrics-tooltip', 'isdou-companion-layer', 'isdou-companion-menu', 'isdou-approval-bar', 'isdou-subagents-backdrop', 'isdou-subagents-composer-btn', 'isdou-subagents-picker', 'isdou-subagents-mention', 'isdou-nodescan-backdrop', 'isdou-nodescan-bar']) {
+    for (const id of ['ag-codex-theme', 'ag-user-theme-vars', 'ag-user-custom-style', 'ag-live-metrics-pill', 'ag-side-metrics-pill', 'ag-live-metrics-tooltip', 'ag-turn-metrics-tooltip', 'isdou-companion-layer', 'isdou-companion-menu', 'isdou-approval-bar', 'isdou-subagents-backdrop', 'isdou-subagents-composer-btn', 'isdou-subagents-picker', 'isdou-subagents-mention', 'isdou-orchestrator-model-row', 'isdou-orch-composer-pill', 'isdou-nodescan-backdrop', 'isdou-nodescan-bar']) {
       const el = document.getElementById(id);
       if (el) el.remove();
     }

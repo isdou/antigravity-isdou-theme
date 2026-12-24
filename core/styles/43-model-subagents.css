@@ -1237,3 +1237,403 @@ body.dark .msa-pk-field textarea {
   color: var(--isdou-fg-muted, #6C7384);
 }
 
+/* ============================================================================
+ * 外部模型编排（External Orchestrator）：面板 + 官方模型下拉菜单直嵌项 + 待命微点
+ * ============================================================================ */
+#isdou-subagents-composer-btn {
+  position: relative !important;
+}
+
+#isdou-subagents-composer-btn[data-orchestrating="true"]::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 4px !important;
+  right: 4px !important;
+  width: 5.5px !important;
+  height: 5.5px !important;
+  border-radius: 999px !important;
+  background: #10B981 !important;
+  box-shadow: 0 0 0 1.5px var(--isdou-composer-card, #FFFFFF) !important;
+}
+
+/* 输入框底栏：紧贴模型按钮右侧的外部编排运行态胶囊（一眼看清当前模式，点 × 一键切回单模型） */
+#isdou-orch-composer-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 24px !important;
+  max-width: 190px !important;
+  padding: 0 2px 0 7px !important;
+  gap: 2px !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--isdou-accent, #3B6EF6) 24%, transparent) !important;
+  background: var(--isdou-accent-soft, rgba(59, 110, 246, 0.09)) !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-orch-composer-pill,
+body.dark #isdou-orch-composer-pill {
+  background: rgba(96, 165, 250, 0.14) !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+  color: #F1F3F8 !important;
+}
+
+.isdou-orch-pill-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 20px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 3px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: 11.5px !important;
+  font-weight: 530 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+
+.isdou-orch-pill-btn svg {
+  width: 12.5px !important;
+  height: 12.5px !important;
+  flex-shrink: 0 !important;
+}
+
+.isdou-orch-pill-label {
+  color: var(--isdou-accent, #3B6EF6) !important;
+  font-weight: 600 !important;
+  flex-shrink: 0 !important;
+}
+
+.isdou-orch-pill-model {
+  color: var(--isdou-fg-secondary, #4B5162) !important;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace) !important;
+  font-size: 10.75px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html[data-ag-theme-mode="dark"] .isdou-orch-pill-model,
+body.dark .isdou-orch-pill-model {
+  color: rgba(241, 243, 248, 0.78) !important;
+}
+
+.isdou-orch-pill-btn.is-close {
+  width: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  font-size: 13px !important;
+  color: var(--isdou-fg-muted, #6C7384) !important;
+  flex-shrink: 0 !important;
+}
+
+.isdou-orch-pill-btn.is-close:hover {
+  background: rgba(15, 23, 42, 0.09) !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+}
+
+.agy-composer-footer[data-isdou-density="compact"] .isdou-orch-pill-model,
+.agy-composer-footer[data-isdou-density="ultra"] .isdou-orch-pill-model {
+  display: none !important;
+}
+
+/* 官方模型选择下拉框直嵌行（紧跟原生 Orchestrator，左半直接勾选切换 ✓，右半小齿轮换模型） */
+#isdou-orchestrator-model-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  width: calc(100% - 8px) !important;
+  margin: 2px 4px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif) !important;
+  font-size: 13px !important;
+  transition: background-color 110ms ease !important;
+}
+
+#isdou-orchestrator-model-row:not(.is-inline) {
+  margin-top: 6px !important;
+  padding-top: 4px !important;
+  border-top: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.08)) !important;
+  border-radius: 0 0 8px 8px !important;
+}
+
+#isdou-orchestrator-model-row[data-active="true"] {
+  background: var(--isdou-accent-soft, rgba(59, 110, 246, 0.08)) !important;
+}
+
+#isdou-orchestrator-model-row:hover {
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.055)) !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-orchestrator-model-row,
+body.dark #isdou-orchestrator-model-row {
+  color: #F1F3F8 !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-orchestrator-model-row[data-active="true"],
+body.dark #isdou-orchestrator-model-row[data-active="true"] {
+  background: rgba(96, 165, 250, 0.14) !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-orchestrator-model-row:hover,
+body.dark #isdou-orchestrator-model-row:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.msa-omr-main {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 7px 6px 7px 10px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: inherit !important;
+  font: inherit !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+
+.msa-omr-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.msa-omr-left svg {
+  flex-shrink: 0;
+}
+
+.msa-omr-title {
+  font-weight: 540;
+  white-space: nowrap;
+}
+
+.msa-omr-sub {
+  font-size: 11.5px;
+  color: var(--isdou-fg-muted, #6C7384);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msa-omr-state {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--isdou-accent, #3B6EF6);
+}
+
+.msa-omr-hint {
+  font-size: 11px;
+  color: var(--isdou-fg-subtle, #8B92A3);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.055));
+}
+
+.msa-omr-cfg {
+  width: 26px !important;
+  height: 26px !important;
+  margin-right: 4px !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted, #6C7384) !important;
+  cursor: pointer !important;
+}
+
+.msa-omr-cfg:hover {
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.09)) !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+}
+
+html[data-ag-theme-mode="dark"] .msa-omr-cfg:hover,
+body.dark .msa-omr-cfg:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #F1F3F8 !important;
+}
+
+/* 致敬官方 Orchestrator 设置的极简模型配置卡（只配模型，零冗余控件） */
+.msa-orch-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 2px 0;
+}
+
+.msa-orch-heading {
+  font-size: 14.5px;
+  font-weight: 620;
+  letter-spacing: -0.016em;
+  color: var(--isdou-fg-primary, #1B1D24);
+}
+
+.msa-orch-lead {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+.msa-switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: background-color 150ms ease;
+  padding: 0;
+}
+
+html[data-ag-theme-mode="dark"] .msa-switch,
+body.dark .msa-switch {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.msa-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.msa-switch[aria-checked="true"] {
+  background: var(--isdou-accent, #3B6EF6);
+}
+
+.msa-switch[aria-checked="true"]::after {
+  transform: translateX(16px);
+}
+
+.msa-orch-card {
+  border-radius: 14px;
+  border: 1px solid var(--isdou-code-border, rgba(15, 23, 42, 0.08));
+  background: var(--isdou-code-bg, #F7F8FB);
+  overflow: hidden;
+}
+
+html[data-ag-theme-mode="dark"] .msa-orch-card,
+body.dark .msa-orch-card {
+  background: #1B1E27;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.msa-orch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+}
+
+.msa-orch-row:last-child { border-bottom: none; }
+
+.msa-orch-row-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.msa-orch-row-title {
+  font-size: 13.5px;
+  font-weight: 580;
+  letter-spacing: -0.012em;
+  color: var(--isdou-fg-primary, #1B1D24);
+}
+
+.msa-orch-row-desc {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+.msa-orch-pill-static {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.055));
+  color: var(--isdou-fg-secondary, #4B5162);
+  font-size: 12.5px;
+  font-weight: 520;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.msa-orch-select {
+  height: 32px;
+  min-width: 210px;
+  max-width: 245px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--isdou-chip-border, rgba(15, 23, 42, 0.09));
+  background: var(--isdou-canvas-bg, #FFFFFF);
+  color: var(--isdou-fg-primary, #1B1D24);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 520;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.msa-orch-select:hover {
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.msa-orch-select:focus {
+  border-color: var(--isdou-accent, #3B6EF6);
+  box-shadow: 0 0 0 2px var(--isdou-composer-focus-ring, rgba(59, 110, 246, 0.14));
+}
+
+html[data-ag-theme-mode="dark"] .msa-orch-select,
+body.dark .msa-orch-select {
+  background: rgba(255, 255, 255, 0.065);
+  color: #F1F3F8;
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+.msa-orch-foot-note {
+  font-size: 11.5px;
+  color: var(--isdou-fg-subtle, #8B92A3);
+  padding: 0 2px;
+}
+
+
+

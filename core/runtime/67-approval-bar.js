@@ -524,21 +524,21 @@
 
         if (showReturnMode) {
           const nextPending = approvals[0] || null;
-          const sig = `return|${returnAnchor.cid}|${returnAnchor.title}|${approvals.length}`;
+          const sig = `return|${isIsdouZhUI() ? 'zh' : 'en'}|${returnAnchor.cid}|${returnAnchor.title}|${approvals.length}`;
           if (force || sig !== lastRenderSig || el.hidden) {
             lastRenderSig = sig;
             el.setAttribute('data-mode', 'return');
             el.innerHTML =
               `<div class="isdou-apb-main">` +
-              `<button type="button" class="isdou-apb-btn is-primary" data-apb-act="return" title="快捷键 ⌥⇧←">← 回到刚才对话</button>` +
+              `<button type="button" class="isdou-apb-btn is-primary" data-apb-act="return" title="${esc(isdouText('快捷键 ⌥⇧←', 'Shortcut ⌥⇧←'))}">${esc(isdouText('← 回到刚才对话', '← Return to session'))}</button>` +
               `${renderProjectBadge(returnAnchor.project)}` +
               `<span class="isdou-apb-title">${esc(returnAnchor.title)}</span>` +
               `</div>` +
               `<div class="isdou-apb-actions">` +
               (nextPending
-                ? `<button type="button" class="isdou-apb-btn" data-apb-act="jump-next">下一条待确认 (${approvals.length}) →</button>`
+                ? `<button type="button" class="isdou-apb-btn" data-apb-act="jump-next">${esc(isdouText(`下一条待确认 (${approvals.length}) →`, `Next pending (${approvals.length}) →`))}</button>`
                 : '') +
-              `<button type="button" class="isdou-apb-close" data-apb-act="dismiss-return" title="关闭返航提示" aria-label="关闭返航提示">×</button>` +
+              `<button type="button" class="isdou-apb-close" data-apb-act="dismiss-return" title="${esc(isdouText('关闭返航提示', 'Dismiss return bar'))}" aria-label="${esc(isdouText('关闭返航提示', 'Dismiss return bar'))}">×</button>` +
               `</div>`;
 
             el.querySelector('[data-apb-act="return"]')?.addEventListener('click', () => returnToOriginSession());
@@ -598,13 +598,13 @@
 
           const buttonsHtml =
             actionMode === 'inline'
-              ? `<button type="button" class="isdou-apb-btn is-approve" data-apb-act="approve"${isSubmitting ? ' disabled' : ''}>批准</button>` +
-                `<button type="button" class="isdou-apb-btn is-reject" data-apb-act="reject"${isSubmitting ? ' disabled' : ''}>拒绝</button>` +
-                `<button type="button" class="isdou-apb-btn" data-apb-act="jump">查看</button>`
-              : `<button type="button" class="isdou-apb-btn is-primary" data-apb-act="jump" title="${esc(detail.fullText || '前往目标对话处理，自动保留一键返航')}">去处理 ↗</button>`;
+              ? `<button type="button" class="isdou-apb-btn is-approve" data-apb-act="approve"${isSubmitting ? ' disabled' : ''}>${esc(isdouText('批准', 'Approve'))}</button>` +
+                `<button type="button" class="isdou-apb-btn is-reject" data-apb-act="reject"${isSubmitting ? ' disabled' : ''}>${esc(isdouText('拒绝', 'Deny'))}</button>` +
+                `<button type="button" class="isdou-apb-btn" data-apb-act="jump">${esc(isdouText('查看', 'Open'))}</button>`
+              : `<button type="button" class="isdou-apb-btn is-primary" data-apb-act="jump" title="${esc(detail.fullText || isdouText('前往目标对话处理，自动保留一键返航', 'Open target session with 1-click return'))}">${esc(isdouText('去处理 ↗', 'Open ↗'))}</button>`;
 
           const backChipHtml = returnAnchor
-            ? `<button type="button" class="isdou-apb-btn" data-apb-act="return" title="回到「${esc(returnAnchor.title)}」(⌥⇧←)">← 返航</button>`
+            ? `<button type="button" class="isdou-apb-btn" data-apb-act="return" title="${esc(isdouText(`回到「${returnAnchor.title}」(⌥⇧←)`, `Return to "${returnAnchor.title}" (⌥⇧←)`))}">${esc(isdouText('← 返航', '← Return'))}</button>`
             : '';
 
           el.innerHTML =
