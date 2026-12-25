@@ -1,5 +1,5 @@
 /* ============================================================================
- * 31-composer-bar.css — 输入栏外置推理档位条与双窗口配额徽章 / 详情浮窗
+ * 31-composer-bar.css — 输入栏双窗口配额徽章与上下文详情浮窗
  * 支持独立于主体皮肤开关单独启停，包含无主题模式下的昼夜变量兜底
  * ============================================================================ */
 
@@ -28,68 +28,6 @@
   --isdou-pill-bg: rgba(94, 106, 210, 0.08);
   --isdou-pill-fg: #4854bd;
   --isdou-radius-lg: 12px;
-}
-
-/* 外置 Thinking Effort 单行轻盈圆胶囊档位条（去硬竖线，激活项柔和圆胶囊点亮） */
-.isdou-effort-seg {
-  position: relative !important;
-  display: inline-flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  height: 24px !important;
-  margin-left: 2px !important;
-  padding: 0 2px !important;
-  gap: 2px !important;
-  border: none !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  flex-shrink: 0 !important;
-  white-space: nowrap !important;
-}
-
-.isdou-effort-seg[hidden] {
-  display: none !important;
-}
-
-.agy-composer-footer .isdou-effort-seg button.isdou-effort-btn,
-.isdou-effort-seg button.isdou-effort-btn {
-  width: auto !important;
-  min-width: 24px !important;
-  height: 21px !important;
-  padding: 0 7px !important;
-  border-radius: 999px !important;
-  border: none !important;
-  background: transparent !important;
-  font-family: var(--font-sans, inherit) !important;
-  font-size: 11.5px !important;
-  font-weight: 450 !important;
-  line-height: 1 !important;
-  color: var(--isdou-fg-subtle) !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  transition: background-color 120ms ease, color 120ms ease !important;
-}
-
-.agy-composer-footer .isdou-effort-seg button.isdou-effort-btn:hover:not([data-active="true"]),
-.isdou-effort-seg button.isdou-effort-btn:hover:not([data-active="true"]) {
-  color: var(--isdou-fg-primary) !important;
-  background-color: var(--isdou-sidebar-hover) !important;
-}
-
-.agy-composer-footer .isdou-effort-seg button.isdou-effort-btn[data-active="true"],
-.isdou-effort-seg button.isdou-effort-btn[data-active="true"] {
-  background-color: var(--isdou-accent-soft) !important;
-  color: var(--isdou-accent) !important;
-  font-weight: 560 !important;
-  box-shadow: none !important;
-}
-
-:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) .agy-composer-footer .isdou-effort-seg button.isdou-effort-btn[data-active="true"],
-:is(html[data-ag-theme-mode="dark"], html:has(> body.dark)) .isdou-effort-seg button.isdou-effort-btn[data-active="true"] {
-  background-color: color-mix(in srgb, var(--isdou-accent) 22%, transparent) !important;
-  color: color-mix(in srgb, var(--isdou-accent) 74%, #ffffff) !important;
-  box-shadow: none !important;
 }
 
 /* Usage controls live in the footer. The dialog is portalled to body. */

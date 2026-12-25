@@ -1,5 +1,5 @@
 /**
- * Part 65: Linear Responsive Inline Effort Switcher & Live Quota/Context Meter
+ * Part 65: Live Quota & Context Meter in Composer Footer
  *
  * - Supports every visible `.agy-composer-footer` (Main pane + Side Question pane)
  * - Adapts independent quota and session controls to the measured footer width.
@@ -610,13 +610,6 @@
 
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.composerBar !== false) {
     (function initComposerBar() {
-      const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh'];
-      const EFFORT_LABELS = {
-        low: '低',
-        medium: '中',
-        high: '高',
-        xhigh: '极高'
-      };
       const EFFORT_RE =
         /(?::(low|medium|high|xhigh|extra\s*high|extra|max|ultra|very\s*high)\s*$|\s*(?:\((low|medium|high|xhigh|extra\s*high|extra|max|ultra|very\s*high)\)|\b(extra\s+high|very\s+high|low|medium|high|xhigh)\b)\s*$)/i;
 
@@ -2075,82 +2068,18 @@
         }
       }
 
-      function tidyModelTriggerLabel(modelBtn, hasEffortSeg, family, restoreOnly = false) {
+      function restoreNativeModelTrigger(modelBtn) {
         if (!modelBtn) return;
-        const textNodes = [];
+        modelBtn.querySelectorAll('[data-isdou-effort-hidden]').forEach((el) => {
+          el.removeAttribute('data-isdou-effort-hidden');
+        });
         const walker = document.createTreeWalker(modelBtn, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
-          const t = walker.currentNode;
-          if ((t.nodeValue || '').trim()) textNodes.push(t);
-        }
-        if (textNodes.length === 0) return;
-
-        if (restoreOnly) {
-          modelBtn.querySelectorAll('[data-isdou-effort-hidden]').forEach((el) => {
-            el.removeAttribute('data-isdou-effort-hidden');
-          });
-          for (const tn of textNodes) {
-            if (tn.__isdouOrigLabel) {
-              tn.nodeValue = tn.__isdouOrigLabel;
-              delete tn.__isdouOrigLabel;
-              delete tn.__isdouShortLabel;
-            }
-          }
-          return;
-        }
-
-        if (textNodes.length >= 2) {
-          const lastNode = textNodes[textNodes.length - 1];
-          const lastTxt = (lastNode.nodeValue || '').trim();
-          const lastEffort = normalizeEffortKey(lastTxt);
-          if (hasEffortSeg && family && lastEffort) {
-            const parentSpan = lastNode.parentElement;
-            if (parentSpan && parentSpan !== modelBtn) {
-              parentSpan.setAttribute('data-isdou-effort-hidden', 'true');
-            }
-          } else {
-            modelBtn.querySelectorAll('[data-isdou-effort-hidden]').forEach((el) => {
-              el.removeAttribute('data-isdou-effort-hidden');
-            });
-            // 例如 Orchestrator 下第二个节点为 "Gemini 4 Carbon Medium"，同样精简前缀
-            for (let i = 1; i < textNodes.length; i++) {
-              const tn = textNodes[i];
-              const rawSec = tn.nodeValue || '';
-              const srcSec = rawSec !== tn.__isdouShortLabel ? rawSec : tn.__isdouOrigLabel || rawSec;
-              let cleanSec = formatCompactModelDisplay(srcSec);
-              if (hasEffortSeg) {
-                cleanSec = cleanSec.replace(EFFORT_RE, '').trim();
-              }
-              if (cleanSec && cleanSec !== rawSec) {
-                if (rawSec !== tn.__isdouShortLabel) {
-                  tn.__isdouOrigLabel = rawSec;
-                }
-                tn.__isdouShortLabel = cleanSec;
-                tn.nodeValue = cleanSec;
-              }
-            }
-          }
-        } else {
-          modelBtn.querySelectorAll('[data-isdou-effort-hidden]').forEach((el) => {
-            el.removeAttribute('data-isdou-effort-hidden');
-          });
-        }
-
-        const primaryNode = textNodes[0];
-        const rawCur = primaryNode.nodeValue || '';
-        const sourceText = rawCur !== primaryNode.__isdouShortLabel ? rawCur : primaryNode.__isdouOrigLabel || rawCur;
-        const baseName =
-          hasEffortSeg && family && textNodes.length === 1 ? family : sourceText;
-        const trailingSpace = textNodes.length >= 2 && /\s$/.test(sourceText) ? ' ' : '';
-        const shortLabel = formatCompactModelDisplay(baseName) + trailingSpace;
-
-        if (shortLabel) {
-          if (rawCur !== primaryNode.__isdouShortLabel) {
-            primaryNode.__isdouOrigLabel = rawCur;
-          }
-          primaryNode.__isdouShortLabel = shortLabel;
-          if (primaryNode.nodeValue !== shortLabel) {
-            primaryNode.nodeValue = shortLabel;
+          const tn = walker.currentNode;
+          if (tn.__isdouOrigLabel) {
+            tn.nodeValue = tn.__isdouOrigLabel;
+            delete tn.__isdouOrigLabel;
+            delete tn.__isdouShortLabel;
           }
         }
       }
@@ -2167,113 +2096,19 @@
           } catch {}
         }
 
+        // 清理旧版热升级残留的外置推理档位条并还原原生模型按钮文本
+        footer.querySelectorAll('.isdou-effort-seg').forEach((el) => el.remove());
+        restoreNativeModelTrigger(modelBtn);
+
         const footerW = footer.getBoundingClientRect().width || footer.clientWidth || 0;
         const hasPerm = Boolean(footer.querySelector('[data-testid="permissions-selector-trigger"]'));
-        // 有权限按钮时（主栏）需要更宽松的阈值才会展开 4 档全称；无权限按钮时（Side Question）500px 即可展开
-        const wideEffortThreshold = hasPerm ? 640 : 480;
         const wideUsageThreshold = hasPerm ? 670 : 510;
-        const compactEffort = footerW > 0 && footerW < wideEffortThreshold;
+        const compactLayout = footerW > 0 && footerW < (hasPerm ? 640 : 480);
         const compactUsage = footerW > 0 && footerW < wideUsageThreshold;
         const ultraCompact = footerW > 0 && footerW < 470;
-        footer.setAttribute('data-isdou-density', ultraCompact ? 'ultra' : compactEffort ? 'compact' : 'wide');
+        footer.setAttribute('data-isdou-density', ultraCompact ? 'ultra' : compactLayout ? 'compact' : 'wide');
 
         const ctrl = readModelFiberController(modelBtn);
-        const sel = ctrl?.selectedModel || null;
-        const { family, effort } = splitModelFamilyAndEffort(sel?.label || modelBtn.innerText || '');
-
-        const leftGroup = footer.firstElementChild;
-        if (!leftGroup) return;
-        let modelSlot = modelBtn;
-        while (modelSlot && modelSlot.parentElement && modelSlot.parentElement !== leftGroup) {
-          modelSlot = modelSlot.parentElement;
-        }
-        const anchorNode = modelSlot && modelSlot.parentElement === leftGroup ? modelSlot : modelBtn;
-
-        // 1. 外置 Thinking Effort 控制器（宽屏平铺全档位 / 窄屏自动收为紧凑单钮点击循环切档）
-        let segEl = footer.querySelector('.isdou-effort-seg');
-        const siblingTiers = [];
-        if (ctrl && family) {
-          const byEffort = new Map();
-          for (const opt of ctrl.modelOptions) {
-            if (!opt || opt.disabled) continue;
-            const parsed = splitModelFamilyAndEffort(opt.label);
-            if (parsed.family === family && parsed.effort && !byEffort.has(parsed.effort)) {
-              byEffort.set(parsed.effort, opt);
-            }
-          }
-          for (const k of EFFORT_ORDER) {
-            if (byEffort.has(k)) {
-              siblingTiers.push({ effort: k, label: EFFORT_LABELS[k], option: byEffort.get(k) });
-            }
-          }
-        }
-
-        if (siblingTiers.length >= 2) {
-          if (!segEl) {
-            segEl = document.createElement('div');
-            segEl.className = 'isdou-effort-seg';
-            segEl.setAttribute('role', 'group');
-            segEl.setAttribute('aria-label', '推理强度档位');
-            anchorNode.insertAdjacentElement('afterend', segEl);
-          } else if (segEl.parentElement !== anchorNode.parentElement || segEl.previousElementSibling !== anchorNode) {
-            anchorNode.insertAdjacentElement('afterend', segEl);
-          }
-
-          if (compactEffort) {
-            const curIdx = Math.max(0, siblingTiers.findIndex((t) => t.effort === effort));
-            const curItem = siblingTiers[curIdx] || siblingTiers[0];
-            const nextItem = siblingTiers[(curIdx + 1) % siblingTiers.length];
-            const sig = `compact:${curItem.effort}`;
-            if (segEl.getAttribute('data-sig') !== sig) {
-              segEl.setAttribute('data-sig', sig);
-              segEl.innerHTML = '';
-              const cyc = document.createElement('button');
-              cyc.type = 'button';
-              cyc.className = 'isdou-effort-btn isdou-effort-cycler';
-              cyc.setAttribute('data-active', 'true');
-              cyc.textContent = curItem.label;
-              cyc.title = `推理强度：${curItem.label}（点击切换为 ${nextItem.label}）`;
-              cyc.addEventListener('click', (ev) => {
-                ev.preventDefault();
-                ev.stopPropagation();
-                try {
-                  ctrl.setSelectedModel(nextItem.option);
-                } catch {}
-                setTimeout(syncAllFooters, 30);
-              });
-              segEl.appendChild(cyc);
-            }
-          } else {
-            const sig = 'wide:' + siblingTiers.map((t) => `${t.effort}:${t.effort === effort ? 1 : 0}`).join('|');
-            if (segEl.getAttribute('data-sig') !== sig) {
-              segEl.setAttribute('data-sig', sig);
-              segEl.innerHTML = '';
-              for (const item of siblingTiers) {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'isdou-effort-btn';
-                b.textContent = item.label;
-                b.title = `切换推理强度：${item.option.label}`;
-                if (item.effort === effort) b.setAttribute('data-active', 'true');
-                b.addEventListener('click', (ev) => {
-                  ev.preventDefault();
-                  ev.stopPropagation();
-                  try {
-                    ctrl.setSelectedModel(item.option);
-                  } catch {}
-                  setTimeout(syncAllFooters, 30);
-                });
-                segEl.appendChild(b);
-              }
-            }
-          }
-          segEl.hidden = false;
-          tidyModelTriggerLabel(modelBtn, true, family);
-        } else {
-          if (segEl) segEl.hidden = true;
-          tidyModelTriggerLabel(modelBtn, false, family);
-        }
-
         syncUsage(footer, ctrl, compactUsage);
       }
 
@@ -2401,7 +2236,7 @@
         document.querySelectorAll('.isdou-effort-seg, .isdou-usage-controls').forEach((el) => el.remove());
         if (popoverEl) popoverEl.remove();
         document.querySelectorAll('[data-testid="model-selector-trigger"]').forEach((btn) => {
-          tidyModelTriggerLabel(btn, false, '', true);
+          restoreNativeModelTrigger(btn);
         });
       });
     })();

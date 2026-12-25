@@ -69,18 +69,6 @@ export const FEATURE_GROUPS = Object.freeze({
     ],
     aliases: ['theme', 'linear', 'composerbar', 'companion', 'pet', 'pets', 'style', 'styles', 'css', 'dark', 'light']
   },
-  i18n: {
-    id: 'i18n',
-    label: '启用 Antigravity 官方中文语言包',
-    configKeys: ['i18n'],
-    sparsePaths: [
-      '/core/runtime/60-i18n-engine.js'
-    ],
-    coreRelPaths: [
-      'runtime/60-i18n-engine.js'
-    ],
-    aliases: ['i18n', 'zh', 'cn', 'chinese', 'locale', 'l10n', 'translate']
-  },
   metrics: {
     id: 'metrics',
     label: '实时会话状态指示、一/二级统计面板与每轮尾部统计',
@@ -202,7 +190,7 @@ function parseFeatureTokenList(raw) {
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
   if (tokens.length === 0) {
-    throw new Error('Empty feature list. Expected one or more of: theme, i18n, metrics, fixes, all');
+    throw new Error('Empty feature list. Expected one or more of: theme, metrics, fixes, all');
   }
   const ids = [];
   for (const tok of tokens) {
@@ -211,7 +199,7 @@ function parseFeatureTokenList(raw) {
     }
     const resolved = ALIAS_TO_FEATURE.get(tok);
     if (!resolved) {
-      throw new Error(`Unknown feature "${tok}". Valid options: theme, i18n, metrics, fixes, all`);
+      throw new Error(`Unknown feature "${tok}". Valid options: theme, metrics, fixes, all`);
     }
     if (!ids.includes(resolved)) ids.push(resolved);
   }
@@ -223,7 +211,6 @@ export function parseFeatureSelection({ onlyArg = null, withoutArg = null } = {}
   const hasWithout = withoutArg !== null && withoutArg !== undefined && String(withoutArg).trim() !== '';
   const selected = {
     theme: true,
-    i18n: true,
     metrics: true,
     fixes: true
   };
@@ -256,7 +243,7 @@ export function parseFeatureSelection({ onlyArg = null, withoutArg = null } = {}
   };
 }
 
-export function getSparseCheckoutPaths(selected = { theme: true, i18n: true, metrics: true, fixes: true }) {
+export function getSparseCheckoutPaths(selected = { theme: true, metrics: true, fixes: true }) {
   const out = [...BASE_SPARSE_PATHS];
   for (const [id, meta] of Object.entries(FEATURE_GROUPS)) {
     if (selected[id]) {

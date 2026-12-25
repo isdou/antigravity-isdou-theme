@@ -287,7 +287,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       fs.existsSync(path.join(STYLES_DIR, '10-sidebar.css'));
     const hasComposerBarFiles = fs.existsSync(path.join(RUNTIME_DIR, '65-composer-bar.js'));
     const hasCompanionFiles = fs.existsSync(path.join(RUNTIME_DIR, '66-companion.js'));
-    const hasI18nFiles = fs.existsSync(path.join(RUNTIME_DIR, '60-i18n-engine.js'));
     const hasMetricsFiles =
       fs.existsSync(path.join(RUNTIME_DIR, '50-telemetry-ui.js')) &&
       fs.existsSync(path.join(CORE_DIR, 'daemon', 'sqlite-metrics.mjs'));
@@ -319,7 +318,6 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
     if (!hasThemeFiles) modules.theme = false;
     if (!hasComposerBarFiles) modules.composerBar = false;
     if (!hasCompanionFiles) modules.companion = false;
-    if (!hasI18nFiles) modules.i18n = false;
     if (!hasSqlite || !hasMetricsFiles) modules.metrics = false;
     if (!hasPromptSuggestionsFile) modules.promptSuggestions = false;
     if (!hasProjectHiderFile) modules.projectHider = false;

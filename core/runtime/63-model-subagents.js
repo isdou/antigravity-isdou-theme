@@ -672,9 +672,7 @@
               pill.id = ORCH_PILL_ID;
               pill.setAttribute('data-ag-i18n-exclude', 'true');
             }
-            // 排在推理档位器 (.isdou-effort-seg) 之后，避免与 65-composer-bar.js 互抢 modelSlot 正后方导致来回闪烁
-            const effortSeg = footerLeft.querySelector('.isdou-effort-seg, #isdou-effort-seg');
-            const anchorNode = effortSeg && effortSeg.parentElement === footerLeft ? effortSeg : modelSlot;
+            const anchorNode = modelSlot;
             if (pill.parentElement !== footerLeft || pill.previousElementSibling !== anchorNode) {
               if (anchorNode.nextSibling) footerLeft.insertBefore(pill, anchorNode.nextSibling);
               else footerLeft.appendChild(pill);

@@ -21,7 +21,7 @@ test('applyModuleConfigAction toggles individual modules, presets, master switch
           preset: 'linear-dark',
           contextLimit: 256000,
           assetLibraryDir: '~/custom-assets',
-          modules: { theme: true, i18n: true }
+          modules: { theme: true }
         },
         null,
         2
@@ -47,7 +47,7 @@ test('applyModuleConfigAction toggles individual modules, presets, master switch
       req: { action: 'setModulesBulk', mode: 'core' }
     });
     assert.equal(rCore.snapshot.modules.theme, true);
-    assert.equal(rCore.snapshot.modules.i18n, true);
+    assert.equal(rCore.snapshot.modules.deadlockHealer, true);
     assert.equal(rCore.snapshot.modules.worktreeCleaner, false);
     assert.equal(rCore.snapshot.modules.assetLibrary, false);
 
@@ -162,7 +162,7 @@ test('bundle controller hot-gates optional CSS modules while preserving module-m
     const fullState = ctrl.getState();
     assert.ok(fullState.cachedInjectScript.includes('--mm-bg:'));
     assert.ok(fullState.cachedInjectScript.includes('--al-bg:'));
-    assert.ok(fullState.cachedInjectScript.includes('.isdou-effort-seg'));
+    assert.ok(fullState.cachedInjectScript.includes('.isdou-usage-badge'));
     assert.ok(fullState.cachedInjectScript.includes('data-mm-star="1"'));
     assert.ok(fullState.cachedInjectScript.includes('github.com/isdou/antigravity-isdou-theme'));
 
@@ -179,7 +179,7 @@ test('bundle controller hot-gates optional CSS modules while preserving module-m
     assert.equal(trimmedState.activeConfig.modules.assetLibrary, false);
     assert.equal(trimmedState.activeConfig.modules.theme, false);
     assert.ok(trimmedState.cachedInjectScript.includes('--mm-bg:'));
-    assert.ok(trimmedState.cachedInjectScript.includes('.isdou-effort-seg'));
+    assert.ok(trimmedState.cachedInjectScript.includes('.isdou-usage-badge'));
     assert.ok(!trimmedState.cachedInjectScript.includes('--al-bg:'));
     assert.ok(!trimmedState.cachedInjectScript.includes('Daylight & Obsidian Dark'));
 

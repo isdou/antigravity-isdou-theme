@@ -22,7 +22,6 @@ import {
 
 const CORE_ONLY_PRESET_SET = new Set([
   'theme',
-  'i18n',
   'deadlockHealer',
   'zoomShortcuts',
   'cdpAutoRelaunch',

@@ -321,9 +321,6 @@ async function runInstall() {
   } else if (typeof currentCfg.modules.composerBar !== 'boolean') {
     currentCfg.modules.composerBar = true;
   }
-  if (!fs.existsSync(path.join(targetCore, 'runtime', '60-i18n-engine.js'))) {
-    currentCfg.modules.i18n = false;
-  }
   if (!fs.existsSync(path.join(targetCore, 'runtime', '50-telemetry-ui.js'))) {
     currentCfg.modules.metrics = false;
   }
@@ -686,14 +683,14 @@ switch (subcommand) {
     antigravity-isdou-theme install --auto-update   (via Homebrew / global npm)
 
   Commands (node install.mjs <cmd> or antigravity-isdou-theme <cmd>):
-    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,i18n,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--no-colab-studio] [--auto-update | --no-auto-update] [--ref <source>]
+    install        [--channel auto|stable|insiders] [--dark | --light | --preset linear-light|linear-dark] [--only theme,metrics,fixes] [--without <list>] [--minimal] [--with-launcher] [--sync-user] [--no-plugins | --force-plugins] [--no-colab-studio] [--auto-update | --no-auto-update] [--ref <source>]
     relaunch       [--channel auto|stable|insiders] [--force]
     doctor         [--channel auto|stable|insiders]
     update         [--check | --upgrade | --rollback] [--target-dir <dir>]
     verify         [--safe-mode] [--channel auto|stable|insiders]
     rollback
     uninstall
-    sparse-paths   [--only theme,i18n,metrics,fixes] [--without <list>] [--json]
+    sparse-paths   [--only theme,metrics,fixes] [--without <list>] [--json]
     build-manifest
     pack`);
     break;

@@ -77,7 +77,6 @@
         theme: 'sidebar',
         composerBar: 'sliders',
         companion: 'paw',
-        i18n: 'globe',
         metrics: 'gauge',
         assetLibrary: 'grid',
         filePreview: 'eye',
@@ -187,9 +186,8 @@
       function getFallbackCatalog() {
         return [
           { id: 'theme', group: 'appearance', label: '极简主题与侧栏', shortcut: '' },
-          { id: 'composerBar', group: 'appearance', label: '推理档位与配额徽章', shortcut: '' },
+          { id: 'composerBar', group: 'appearance', label: '实时配额与上下文徽章', shortcut: '' },
           { id: 'companion', group: 'appearance', label: '小豆工作台伴侣', shortcut: '' },
-          { id: 'i18n', group: 'appearance', label: '官方中文语言包', shortcut: '' },
           { id: 'metrics', group: 'appearance', label: '会话与回答统计', shortcut: '' },
           { id: 'assetLibrary', group: 'productivity', label: '项目 UI 资产库', shortcut: '⌥⇧A · @@' },
           { id: 'filePreview', group: 'productivity', label: '右侧文件渲染预览', shortcut: '' },
@@ -528,7 +526,6 @@
           `</div>` +
           `<div class="mm-head-actions">` +
           `<div class="mm-master-pill"><span>总开关</span>${renderSwitch('data-mm-master="1"', masterEnabled, '扩展总开关')}</div>` +
-          `<div class="mm-master-pill"><span>中文界面</span>${renderSwitch('data-mm-toggle="i18n"', modState.i18n !== false, '中文界面')}</div>` +
           `<span class="mm-head-sep" aria-hidden="true"></span>` +
           `<button type="button" class="mm-btn" data-mm-bulk="all" title="提示词联想沿用单项设置" ${busy ? 'disabled' : ''}>开启常规模块</button>` +
           `<button type="button" class="mm-btn" data-mm-bulk="core" ${busy ? 'disabled' : ''}>仅留核心</button>` +
@@ -689,12 +686,6 @@
             const key = btn.getAttribute('data-mm-toggle');
             const modState = (snapshot && snapshot.modules) || MODULES;
             const nextVal = modState[key] === false;
-            if (key === 'i18n') {
-              try {
-                if (nextVal) void window.__ag_native_i18n_bridge?.enable?.();
-                else window.__ag_native_i18n_bridge?.disable?.({ forceEnglish: true });
-              } catch {}
-            }
             void applyMutation({ action: 'toggleModule', key, value: nextVal });
           });
         });

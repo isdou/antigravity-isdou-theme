@@ -12,7 +12,6 @@
     "theme": true,
     "composerBar": true,
     "companion": true,
-    "i18n": true,
     "metrics": true,
     "promptSuggestions": false,
     "projectHider": true,

@@ -132,7 +132,7 @@ test('version changes and styling can hot reload, while program changes require 
 
 test('selective installs keep missing modules and files excluded when consuming a full appearance package', async t => {
   const { dir, manifest, base, next } = installation(t);
-  fs.rmSync(path.join(dir, 'core/runtime/60-i18n-engine.js'));
+  fs.rmSync(path.join(dir, 'core/runtime/55-project-hider.js'));
   fs.rmSync(path.join(dir, 'core/styles/15-topbar.css'));
   const sparse = buildManifest(dir, manifest.programHash);
   assert.equal(buildManifest(dir).programHash, manifest.programHash);
@@ -142,7 +142,7 @@ test('selective installs keep missing modules and files excluded when consuming 
   const loader = createBundleController();
   loader.rebuildBundleIfNeeded();
   assert.equal(sparse.programHash, base.programHash);
-  assert.equal(loader.getState().activeConfig.modules.i18n, false);
+  assert.equal(loader.getState().activeConfig.modules.projectHider, false);
   assert.ok(!loader.getState().cachedInjectScript.includes('--omitted-test'));
   assert.ok(!loader.getState().cachedInjectScript.includes('omitted-marker'));
 });

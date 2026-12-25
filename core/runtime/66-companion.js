@@ -270,22 +270,11 @@
           else if (String(quotaBadge.textContent || '').includes('<1%')) quotaPct = 1;
         }
 
-        let highEffort = false;
-        let lowEffort = false;
-        const activeEff = document.querySelector('.isdou-effort-seg button.is-active, .isdou-effort-seg [aria-pressed="true"]');
-        if (activeEff) {
-          const txt = String(activeEff.textContent || '').trim();
-          highEffort = txt === '高' || txt === '极高' || /high/i.test(txt);
-          lowEffort = txt === '低' || /^low$/i.test(txt);
-        }
-
         const modelLabel =
           (typeof getSelectedModelLabel === 'function' ? getSelectedModelLabel() : '') ||
           (window.__ag_pane_states?.main?.lastModelLabel || '');
-        if (!highEffort && /\b(?:xhigh|extra|opus|pro)\b/i.test(modelLabel)) {
-          // 仅在未显式选低档位时将重模型/高推理视为深度思考态
-          if (!lowEffort && /\b(?:xhigh|extra|opus)\b/i.test(modelLabel)) highEffort = true;
-        }
+        const lowEffort = /\b(?:low)\b/i.test(modelLabel);
+        const highEffort = Boolean(!lowEffort && /\b(?:xhigh|extra|high|opus)\b/i.test(modelLabel));
         const fastModel = Boolean(!highEffort && (lowEffort || /\b(?:flash|lite|haiku|mini|fast)\b/i.test(modelLabel)));
 
         return { sessionState, approvalCount, firstApproval, quotaPct, highEffort, fastModel, modelLabel };

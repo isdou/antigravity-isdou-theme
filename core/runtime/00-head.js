@@ -22,7 +22,6 @@
       theme: true,
       composerBar: true,
       companion: true,
-      i18n: true,
       metrics: true,
       promptSuggestions: false,
       projectHider: true,
@@ -49,14 +48,6 @@
 
   const DEFAULT_PRESET = boot.preset || 'linear-light';
   function isIsdouZhUI() {
-    try {
-      const st = window.__ag_native_i18n?.getState?.();
-      if (st && st.locale) return /^zh(?:-|_|$)/i.test(String(st.locale));
-    } catch {}
-    try {
-      const st2 = window.__ag_native_i18n_status;
-      if (st2 && st2.locale) return /^zh(?:-|_|$)/i.test(String(st2.locale));
-    } catch {}
     const docLang = String(document.documentElement?.lang || '').trim();
     if (docLang) return /^zh(?:-|_|$)/i.test(docLang);
     const navLang = String(typeof navigator !== 'undefined' ? navigator.language || '' : '').trim();
@@ -229,6 +220,10 @@
       if (el) el.remove();
     }
     document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
+    if (window.__ag_native_i18n_bridge?.retryTimer) {
+      try { clearTimeout(window.__ag_native_i18n_bridge.retryTimer); } catch {}
+      window.__ag_native_i18n_bridge.retryTimer = null;
+    }
     if (window.__ag_i18n_observer) {
       try { window.__ag_i18n_observer.disconnect(); } catch (e) {}
       window.__ag_i18n_observer = null;
