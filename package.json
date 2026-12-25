@@ -1,6 +1,6 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Open-source power-user & multi-model workflow suite for Google Antigravity: External Model Orchestrator, @Subagent routing, dual-window quota HUD, inline approvals, conversation fork, and Arc/Dia glass themes.",
   "type": "module",
   "author": "isdou",
