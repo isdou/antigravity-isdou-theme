@@ -1013,8 +1013,14 @@
         domObs.observe(document.body, { childList: true, subtree: true });
       }
 
+      const onLocaleChanged = () => {
+        if (disposed) return;
+        syncSettingsInjection();
+        if (typeof localizeIsdouOwnDom === 'function') localizeIsdouOwnDom();
+      };
       document.addEventListener('click', onDocClick, true);
       document.addEventListener('keydown', onKeyDown, true);
+      window.addEventListener('isdou:locale-changed', onLocaleChanged);
       window.__isdouModuleManager = {
         open: openThemeSettings,
         close: closeFallbackModal,
@@ -1045,6 +1051,7 @@
         if (domObs) domObs.disconnect();
         document.removeEventListener('click', onDocClick, true);
         document.removeEventListener('keydown', onKeyDown, true);
+        window.removeEventListener('isdou:locale-changed', onLocaleChanged);
         const modalRoot = document.querySelector('.settings-modal-container');
         if (modalRoot && document.activeElement && document.getElementById(PANE_ID)?.contains(document.activeElement)) {
           try {

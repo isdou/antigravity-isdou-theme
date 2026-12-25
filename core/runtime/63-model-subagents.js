@@ -2093,12 +2093,21 @@
         if (liveBar) positionMentionBar(liveBar, findActiveComposer());
       };
 
+      const onLocaleChanged = () => {
+        if (disposed) return;
+        syncComposerButton();
+        if (isOpen) renderModal();
+        if (orchPopOpen) renderOrchPop();
+        if (pickerOpen) renderPicker();
+      };
+
       document.addEventListener('keydown', onKeyDown, true);
       document.addEventListener('input', onInputOrCaret, true);
       document.addEventListener('keyup', onInputOrCaret, true);
       document.addEventListener('selectionchange', onInputOrCaret);
       document.addEventListener('click', onDocClickCapture, true);
       window.addEventListener('resize', onResize);
+      window.addEventListener('isdou:locale-changed', onLocaleChanged);
 
       syncTimer = setInterval(syncComposerButton, 1400);
       usagePollTimer = setInterval(() => {
@@ -2131,6 +2140,7 @@
         document.removeEventListener('selectionchange', onInputOrCaret);
         document.removeEventListener('click', onDocClickCapture, true);
         window.removeEventListener('resize', onResize);
+        window.removeEventListener('isdou:locale-changed', onLocaleChanged);
         document.querySelectorAll(`#${COMPOSER_BTN_ID}, #${MODEL_ROW_ID}, #${ORCH_PILL_ID}`).forEach((el) => el.remove());
         hideMentionBar();
         document.getElementById(ORCH_POP_ID)?.remove();

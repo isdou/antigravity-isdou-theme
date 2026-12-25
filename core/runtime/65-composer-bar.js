@@ -2197,6 +2197,14 @@
         scheduleSync(40);
       }
 
+      function onLocaleChanged() {
+        scheduleSync(10);
+        if (popoverEl && !popoverEl.hidden && anchor?.__usageState) {
+          renderPopover(anchor.__usageState);
+        }
+        if (typeof localizeIsdouOwnDom === 'function') setTimeout(() => localizeIsdouOwnDom(), 40);
+      }
+
       const pollId = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return;
         syncAllFooters();
@@ -2210,6 +2218,7 @@
       document.addEventListener('keydown', onDocKeyDown, true);
       window.addEventListener('isdou:account-switched', onAccountSwitched);
       window.addEventListener('isdou:account-snapshots-updated', onAccountSnapshotsUpdated);
+      window.addEventListener('isdou:locale-changed', onLocaleChanged);
 
       syncAllFooters();
 
@@ -2233,6 +2242,7 @@
         document.removeEventListener('keydown', onDocKeyDown, true);
         window.removeEventListener('isdou:account-switched', onAccountSwitched);
         window.removeEventListener('isdou:account-snapshots-updated', onAccountSnapshotsUpdated);
+        window.removeEventListener('isdou:locale-changed', onLocaleChanged);
         document.querySelectorAll('.isdou-effort-seg, .isdou-usage-controls').forEach((el) => el.remove());
         if (popoverEl) popoverEl.remove();
         document.querySelectorAll('[data-testid="model-selector-trigger"]').forEach((btn) => {

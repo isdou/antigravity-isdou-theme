@@ -26,6 +26,7 @@ export const BASE_SPARSE_PATHS = Object.freeze([
   '/core/daemon/cdp-relaunch.mjs',
   '/core/styles/44-module-manager.css',
   '/core/runtime/00-head.js',
+  '/core/runtime/05-ui-locales.js',
   '/core/runtime/54-module-manager.js',
   '/core/runtime/90-tail.js'
 ]);
