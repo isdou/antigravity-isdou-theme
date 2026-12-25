@@ -218,7 +218,7 @@ test('HTTP engine isolates secrets, filters loopback models, and executes parall
     const toolsResp = await mcp.handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     assert.deepEqual(
       toolsResp.result.tools.map((t) => t.name),
-      ['list_model_subagents', 'run_model_subagent', 'run_model_subagents_parallel']
+      ['list_model_subagents', 'run_model_subagent', 'poll_model_subagent', 'run_model_subagents_parallel']
     );
 
     const parallelResp = await mcp.handleJsonRpc({
@@ -429,6 +429,67 @@ test('external orchestrator configures executor/reviewer models directly, runs v
 
     const headSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/00-head.js'), 'utf8');
     assert.match(headSrc, /#isdou-orchestrator-model-row/);
+    assert.match(headSrc, /#isdou-orch-usage-pop/);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('SSE streaming and async background job handoff prevent long reasoning timeouts', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'isdou-msa-stream-'));
+  try {
+    const encoder = new TextEncoder();
+    const fakeFetch = async (url) => {
+      if (String(url).endsWith('/models')) {
+        return { ok: true, status: 200, json: async () => ({ data: [{ id: 'workbuddy/kimi-k3.1-pro' }] }) };
+      }
+      const stream = new ReadableStream({
+        async start(controller) {
+          controller.enqueue(encoder.encode('data: {"model":"workbuddy/kimi-k3.1-pro","choices":[{"delta":{"reasoning_content":"先深思一下"}}]}\n\n'));
+          await new Promise((r) => setTimeout(r, 120));
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"最终结论：通过"}}]}\n\n'));
+          controller.enqueue(encoder.encode('data: {"usage":{"prompt_tokens":120,"completion_tokens":80,"total_tokens":200}}\n\n'));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        }
+      });
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: (k) => (String(k).toLowerCase() === 'content-type' ? 'text/event-stream' : null) },
+        body: stream
+      };
+    };
+
+    const engine = createModelSubagentsEngine({
+      userDir: path.join(tmpRoot, 'user'),
+      stateDir: path.join(tmpRoot, 'state'),
+      pluginsDir: path.join(tmpRoot, 'plugins'),
+      fetchImpl: fakeFetch
+    });
+
+    await engine.handleAction({
+      action: 'saveOrchestrator',
+      orchestrator: { enabled: true, executor: { kind: 'http', providerId: 'magpie-local', model: 'workbuddy/kimi-k3.1-pro' } }
+    });
+
+    const mcp = createModelSubagentsMcpHandler({ engine });
+    // 故意把 syncWaitSec 设为 0.03s，验证立刻切后台返回 jobId 而不掐断流
+    const first = await mcp.callTool('run_model_subagent', {
+      agent: 'orchestrator-executor',
+      task: 'deep think',
+      syncWaitSec: 0.03
+    });
+    assert.equal(first.structuredContent.pending, true);
+    const jobId = first.structuredContent.jobId;
+    assert.ok(jobId);
+
+    // 轮询取回完整 SSE 流式结果与精确 usage
+    const finalRes = await mcp.callTool('poll_model_subagent', { jobId, waitSec: 5 });
+    assert.equal(Boolean(finalRes.isError), false);
+    assert.equal(finalRes.structuredContent.ok, true);
+    assert.equal(finalRes.structuredContent.output, '最终结论：通过');
+    assert.equal(finalRes.structuredContent.usage.totalTokens, 200);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

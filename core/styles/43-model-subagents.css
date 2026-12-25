@@ -1256,12 +1256,12 @@ body.dark .msa-pk-field textarea {
   box-shadow: 0 0 0 1.5px var(--isdou-composer-card, #FFFFFF) !important;
 }
 
-/* 输入框底栏：紧贴模型按钮右侧的外部编排运行态胶囊（一眼看清当前模式，点 × 一键切回单模型） */
+/* 输入框底栏：紧贴模型按钮右侧的外部编排运行态胶囊（一眼看清当前模式与外部消耗，点 × 一键切回单模型） */
 #isdou-orch-composer-pill {
   display: inline-flex !important;
   align-items: center !important;
   height: 24px !important;
-  max-width: 190px !important;
+  max-width: 248px !important;
   padding: 0 2px 0 7px !important;
   gap: 2px !important;
   border-radius: 999px !important;
@@ -1326,6 +1326,27 @@ body.dark .isdou-orch-pill-model {
   color: rgba(241, 243, 248, 0.78) !important;
 }
 
+.isdou-orch-pill-btn.is-usage {
+  padding: 0 5px !important;
+  margin-left: 1px !important;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace) !important;
+  font-size: 10.75px !important;
+  font-weight: 600 !important;
+  color: #D97706 !important;
+  background: rgba(245, 158, 11, 0.13) !important;
+  flex-shrink: 0 !important;
+}
+
+.isdou-orch-pill-btn.is-usage:hover {
+  background: rgba(245, 158, 11, 0.22) !important;
+}
+
+html[data-ag-theme-mode="dark"] .isdou-orch-pill-btn.is-usage,
+body.dark .isdou-orch-pill-btn.is-usage {
+  color: #FBBF24 !important;
+  background: rgba(251, 191, 36, 0.16) !important;
+}
+
 .isdou-orch-pill-btn.is-close {
   width: 18px !important;
   height: 18px !important;
@@ -1342,8 +1363,156 @@ body.dark .isdou-orch-pill-model {
 }
 
 .agy-composer-footer[data-isdou-density="compact"] .isdou-orch-pill-model,
-.agy-composer-footer[data-isdou-density="ultra"] .isdou-orch-pill-model {
+.agy-composer-footer[data-isdou-density="ultra"] .isdou-orch-pill-model,
+.agy-composer-footer[data-isdou-density="ultra"] .isdou-orch-pill-btn.is-usage {
   display: none !important;
+}
+
+/* 外部模型 Token 消耗轻浮层（毛玻璃账单卡） */
+#isdou-orch-usage-pop {
+  position: fixed;
+  z-index: 2147483148;
+  width: 312px;
+  max-width: calc(100vw - 24px);
+  border-radius: 14px;
+  background: var(--isdou-glass-surface, rgba(255, 255, 255, 0.95));
+  backdrop-filter: var(--isdou-glass-blur, blur(22px) saturate(165%));
+  -webkit-backdrop-filter: var(--isdou-glass-blur, blur(22px) saturate(165%));
+  border: 1px solid var(--isdou-glass-border, rgba(15, 23, 42, 0.09));
+  box-shadow: 0 18px 44px -10px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.06);
+  color: var(--isdou-fg-primary, #1B1D24);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px) scale(0.985);
+  transition: opacity 130ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 130ms ease;
+}
+
+#isdou-orch-usage-pop[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+html[data-ag-theme-mode="dark"] #isdou-orch-usage-pop,
+body.dark #isdou-orch-usage-pop {
+  background: rgba(24, 27, 36, 0.95);
+  color: #F1F3F8;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 24px 56px -10px rgba(0, 0, 0, 0.62);
+}
+
+.msa-up-head {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+}
+
+.msa-up-total {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 18px;
+  font-weight: 660;
+  color: #D97706;
+  letter-spacing: -0.02em;
+}
+
+html[data-ag-theme-mode="dark"] .msa-up-total,
+body.dark .msa-up-total {
+  color: #FBBF24;
+}
+
+.msa-up-total span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+.msa-up-note {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+.msa-up-list {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.msa-up-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.msa-up-model {
+  font-weight: 560;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msa-up-tok {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.msa-up-bar {
+  height: 4px;
+  margin: 4px 0 3px;
+  border-radius: 999px;
+  background: var(--isdou-chip-bg, rgba(15, 23, 42, 0.06));
+  overflow: hidden;
+}
+
+.msa-up-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B, #3B82F6);
+}
+
+.msa-up-sub {
+  font-size: 10.75px;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+.msa-up-latest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  font-size: 11px;
+  color: var(--isdou-fg-muted, #6C7384);
+  background: var(--isdou-code-bg, rgba(15, 23, 42, 0.03));
+  border-top: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+}
+
+.msa-up-empty {
+  font-size: 12px;
+  color: var(--isdou-fg-muted, #6C7384);
+  text-align: center;
+  padding: 12px 0;
+}
+
+.msa-up-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--isdou-sidebar-divider, rgba(15, 23, 42, 0.06));
+}
+
+.msa-up-foot .is-muted {
+  margin-left: auto;
+  opacity: 0.72;
 }
 
 /* 官方模型选择下拉框直嵌行（紧跟原生 Orchestrator，左半直接勾选切换 ✓，右半小齿轮换模型） */

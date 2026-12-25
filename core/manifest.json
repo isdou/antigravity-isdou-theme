@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
   "version": "1.1.1",
-  "programHash": "54a01be02e68fe83061207289835a55f6c4b6cb2574871481cd0bea8b5c0c5d0",
+  "programHash": "ed2e244cb6bb2c5fc669f5b8283454aff05ab904a75e2bba1f4fce2ccef77706",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -62,8 +62,8 @@
       "bytes": 2123
     },
     "daemon/model-subagents.mjs": {
-      "sha256": "f408e089aae4c4fc758547fe459f8d3d17264bc1032fc449aab155a563c7691e",
-      "bytes": 59211
+      "sha256": "0937631e0c92a8753e045fb845a5354464fb5ffbb6f8105b4f9bd4a8b0e5e2bc",
+      "bytes": 67247
     },
     "daemon/module-config.mjs": {
       "sha256": "d7a05a5da91afb86f6dd778b02ba156a91b2216afb99357ecff6b2dbf9548198",
@@ -150,8 +150,8 @@
       "bytes": 22586
     },
     "runtime/00-head.js": {
-      "sha256": "5579ca01192845c8a02ee3780552510dc6257b6335079841bc6e3e9c144114b3",
-      "bytes": 20770
+      "sha256": "6f1a9ba37c3566364cc96e17667a679b32e24a46f0a44222f59f9b201b199ba1",
+      "bytes": 20817
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
@@ -214,8 +214,8 @@
       "bytes": 28491
     },
     "runtime/63-model-subagents.js": {
-      "sha256": "89ac7350bdcc56a288b21105617be3ddb85b6845ea18c318eb651d2a66f6b8b3",
-      "bytes": 98743
+      "sha256": "0ff510d97ad74a8ebf4f2d1f5660b4875dcf069bd32d38bf6209684327b8c408",
+      "bytes": 107252
     },
     "runtime/64-file-preview.js": {
       "sha256": "665e4fa9fab1bd2f3502c4f87886441274c12b10335af8e2a79e7c0cd778e201",
@@ -310,8 +310,8 @@
       "bytes": 14611
     },
     "styles/43-model-subagents.css": {
-      "sha256": "a3af21101f90b065ab375b642c9c397031b263f4e73e690a3d3c957e6013bc6c",
-      "bytes": 40842
+      "sha256": "2ab2edf37aa2c613977d6836744959147f95690b6bb8e02d8c44095342d69734",
+      "bytes": 45068
     },
     "styles/44-module-manager.css": {
       "sha256": "fa8c08fd8ce0c8a756b789382f499c58bb96a364a137198574ae6ef4abdc7c88",

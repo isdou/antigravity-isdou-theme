@@ -22,9 +22,10 @@ const execFileAsync = promisify(execFile);
 export const DEFAULT_MAGPIE_BASE_URL = 'http://127.0.0.1:3425/v1';
 export const DEFAULT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434/v1';
 export const MAX_CONCURRENCY = 4;
-export const DEFAULT_TIMEOUT_SEC = 120;
+export const DEFAULT_TIMEOUT_SEC = 180;
 export const MIN_TIMEOUT_SEC = 15;
-export const MAX_TIMEOUT_SEC = 300;
+export const MAX_TIMEOUT_SEC = 600;
+export const DEFAULT_SYNC_WAIT_SEC = 85;
 export const DEFAULT_MAX_CONTEXT_BYTES = 256 * 1024;
 export const MAX_OUTPUT_CHARS = 32 * 1024;
 export const MAX_AUDIT_ENTRIES = 60;
@@ -817,6 +818,8 @@ export function createModelSubagentsEngine({
   const secretsPath = path.join(resolvedStateDir, 'subagent-secrets.json');
   const auditPath = path.join(resolvedStateDir, 'subagent-audit.json');
   const outputsDir = path.join(resolvedStateDir, 'subagent-outputs');
+  const jobsDir = path.join(resolvedStateDir, 'subagent-jobs');
+  const activeJobs = new Map();
   const rulesFilePath = path.join(resolvedPluginsDir, 'model-subagents', 'rules', 'AGENTS.md');
 
   function syncOrchestratorRulesFile(cfg) {
@@ -1080,7 +1083,7 @@ export function createModelSubagentsEngine({
     };
   }
 
-  async function runHttpSubagent({ agent, provider, cfg, task, cwd = '', files = [], timeoutSec }) {
+  async function runHttpSubagent({ agent, provider, cfg, task, cwd = '', files = [], timeoutSec, onProgress } = {}) {
     const startMs = Date.now();
     if (cfg.defaults.blockAntigravityLoopback && isBlockedLoopbackModel(agent.model)) {
       return {
@@ -1137,7 +1140,8 @@ export function createModelSubagentsEngine({
     const payload = {
       model: agent.model,
       messages,
-      stream: false
+      stream: true,
+      stream_options: { include_usage: true }
     };
     if (agent.temperature !== null && agent.temperature !== undefined) {
       payload.temperature = agent.temperature;
@@ -1153,13 +1157,13 @@ export function createModelSubagentsEngine({
     try {
       const res = await fetchImpl(`${provider.baseUrl}/chat/completions`, {
         method: 'POST',
-        headers,
+        headers: { ...headers, accept: 'text/event-stream, application/json' },
         body: JSON.stringify(payload),
         redirect: 'error',
         signal: controller.signal
       });
-      const rawText = await res.text();
       if (!res.ok) {
+        const rawErr = await res.text();
         return {
           ok: false,
           agent: agent.id,
@@ -1169,27 +1173,89 @@ export function createModelSubagentsEngine({
           output: '',
           includedFiles: packed.included,
           skippedFiles: packed.skipped,
-          error: `网关返回 HTTP ${res.status}: ${rawText.slice(0, 260)}`
+          error: `网关返回 HTTP ${res.status}: ${rawErr.slice(0, 260)}`
         };
       }
-      const data = JSON.parse(rawText);
-      const choice = Array.isArray(data?.choices) ? data.choices[0] : null;
-      const msgContent = choice?.message?.content;
-      const text = Array.isArray(msgContent)
-        ? msgContent.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('')
-        : String(msgContent || choice?.text || '');
+
+      const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+      let text = '';
+      let reasoningText = '';
+      let respModel = agent.model;
+      let rawUsage = null;
+
+      if (contentType.includes('text/event-stream') && res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let sseBuf = '';
+        let lastProgressAt = 0;
+        const emitProgress = (force = false) => {
+          if (typeof onProgress !== 'function') return;
+          const now = Date.now();
+          if (!force && now - lastProgressAt < 800) return;
+          lastProgressAt = now;
+          try {
+            onProgress({
+              phase: text.length > 0 ? 'writing' : reasoningText.length > 0 ? 'reasoning' : 'waiting',
+              reasoningChars: reasoningText.length,
+              outputChars: text.length,
+              elapsedMs: now - startMs
+            });
+          } catch {}
+        };
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          sseBuf += decoder.decode(value, { stream: true });
+          let idx;
+          while ((idx = sseBuf.indexOf('\n')) !== -1) {
+            const line = sseBuf.slice(0, idx).trim();
+            sseBuf = sseBuf.slice(idx + 1);
+            if (!line || !line.startsWith('data:')) continue;
+            const dataStr = line.slice(5).trim();
+            if (!dataStr || dataStr === '[DONE]') continue;
+            try {
+              const evt = JSON.parse(dataStr);
+              if (evt?.model) respModel = String(evt.model);
+              if (evt?.usage) rawUsage = evt.usage;
+              const delta = Array.isArray(evt?.choices) ? evt.choices[0]?.delta : null;
+              if (delta) {
+                const rc = delta.reasoning_content ?? delta.reasoning ?? '';
+                if (typeof rc === 'string' && rc) reasoningText += rc;
+                const dc = delta.content;
+                if (typeof dc === 'string' && dc) text += dc;
+                else if (Array.isArray(dc)) {
+                  text += dc.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('');
+                }
+              }
+              emitProgress(false);
+            } catch {}
+          }
+        }
+        emitProgress(true);
+      } else {
+        const rawText = await res.text();
+        const data = JSON.parse(rawText);
+        const choice = Array.isArray(data?.choices) ? data.choices[0] : null;
+        const msgContent = choice?.message?.content;
+        text = Array.isArray(msgContent)
+          ? msgContent.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('')
+          : String(msgContent || choice?.text || '');
+        if (data?.model) respModel = String(data.model);
+        rawUsage = data?.usage || null;
+      }
+
       const trunc = truncateOutputIfNeeded(agent.id, text.trim());
       const durationMs = Date.now() - startMs;
-      const usage = normalizeSubagentUsage(data?.usage, {
+      const usage = normalizeSubagentUsage(rawUsage, {
         promptText: `${agent.systemPrompt || ''}\n${userBody}`,
-        outputText: text,
+        outputText: `${reasoningText}\n${text}`,
         durationMs
       });
       return {
         ok: true,
         agent: agent.id,
         engine: 'http',
-        model: String(data?.model || agent.model),
+        model: String(respModel || agent.model),
         durationMs,
         output: trunc.output,
         truncated: trunc.truncated,
@@ -1395,7 +1461,7 @@ export function createModelSubagentsEngine({
     };
   }
 
-  async function runSubagent({ agent: agentRef, task, cwd = '', files = [], timeoutSec } = {}) {
+  async function runSubagent({ agent: agentRef, task, cwd = '', files = [], timeoutSec, onProgress } = {}) {
     const rawRef = String(agentRef || '').trim().replace(/^@+/, '').trim();
     const cleanId = normalizeAgentId(rawRef);
     const cleanTask = String(task || '').trim();
@@ -1428,7 +1494,7 @@ export function createModelSubagentsEngine({
       result = await runCliSubagent({ agent, cfg, task: cleanTask, cwd, files, timeoutSec });
     } else {
       const provider = cfg.providers.find((p) => p.id === agent.providerId) || null;
-      result = await runHttpSubagent({ agent, provider, cfg, task: cleanTask, cwd, files, timeoutSec });
+      result = await runHttpSubagent({ agent, provider, cfg, task: cleanTask, cwd, files, timeoutSec, onProgress });
     }
 
     const u = result?.usage || null;
@@ -1452,6 +1518,166 @@ export function createModelSubagentsEngine({
     });
 
     return result;
+  }
+
+  function persistJobSnapshot(jobId, data) {
+    try {
+      fs.mkdirSync(jobsDir, { recursive: true });
+      writeJsonAtomic(path.join(jobsDir, `${jobId}.json`), data, 0o600);
+    } catch {}
+  }
+
+  function readPersistedJob(jobId) {
+    const safe = String(jobId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safe) return null;
+    return readJsonSafe(path.join(jobsDir, `${safe}.json`), null);
+  }
+
+  function pruneOldJobs() {
+    const now = Date.now();
+    for (const [id, j] of activeJobs.entries()) {
+      if (j.status !== 'running' && now - (j.finishedAt || j.startedAt) > 30 * 60 * 1000) {
+        activeJobs.delete(id);
+      }
+    }
+  }
+
+  async function startSubagentJob({
+    agent: agentRef,
+    task,
+    cwd = '',
+    files = [],
+    timeoutSec,
+    syncWaitSec = DEFAULT_SYNC_WAIT_SEC
+  } = {}) {
+    pruneOldJobs();
+    const jobId = `job_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+    const startedAt = Date.now();
+    const job = {
+      id: jobId,
+      agentRef: String(agentRef || ''),
+      startedAt,
+      finishedAt: 0,
+      status: 'running',
+      progress: { phase: 'waiting', reasoningChars: 0, outputChars: 0, elapsedMs: 0 },
+      result: null,
+      promise: null
+    };
+    activeJobs.set(jobId, job);
+    persistJobSnapshot(jobId, { id: jobId, agentRef: job.agentRef, startedAt, status: 'running', progress: job.progress });
+
+    const effTimeout = clampInt(timeoutSec || 360, MIN_TIMEOUT_SEC, MAX_TIMEOUT_SEC, 360);
+    const runPromise = runSubagent({
+      agent: agentRef,
+      task,
+      cwd,
+      files,
+      timeoutSec: effTimeout,
+      onProgress: (p) => {
+        job.progress = p;
+      }
+    })
+      .then((res) => {
+        job.status = res?.ok ? 'completed' : 'failed';
+        job.finishedAt = Date.now();
+        job.result = res;
+        persistJobSnapshot(jobId, {
+          id: jobId,
+          agentRef: job.agentRef,
+          startedAt,
+          finishedAt: job.finishedAt,
+          status: job.status,
+          result: res
+        });
+        return res;
+      })
+      .catch((err) => {
+        const fail = { ok: false, agent: String(agentRef || ''), durationMs: Date.now() - startedAt, output: '', error: err?.message || '后台任务执行异常' };
+        job.status = 'failed';
+        job.finishedAt = Date.now();
+        job.result = fail;
+        persistJobSnapshot(jobId, { id: jobId, agentRef: job.agentRef, startedAt, finishedAt: job.finishedAt, status: 'failed', result: fail });
+        return fail;
+      });
+    job.promise = runPromise;
+
+    const waitMs = Math.max(0, Number(syncWaitSec) || 0) * 1000;
+    if (waitMs <= 0) {
+      return {
+        ok: true,
+        pending: true,
+        status: 'running',
+        jobId,
+        agent: String(agentRef || ''),
+        elapsedMs: 0,
+        progress: job.progress
+      };
+    }
+
+    let timer = null;
+    const raceWinner = await Promise.race([
+      runPromise.then((res) => ({ kind: 'done', res })),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ kind: 'pending' }), waitMs);
+      })
+    ]);
+    if (timer) clearTimeout(timer);
+    if (raceWinner.kind === 'done') {
+      return raceWinner.res;
+    }
+    return {
+      ok: true,
+      pending: true,
+      status: 'running',
+      jobId,
+      agent: String(agentRef || ''),
+      elapsedMs: Date.now() - startedAt,
+      progress: { ...job.progress, elapsedMs: Date.now() - startedAt }
+    };
+  }
+
+  async function pollSubagentJob({ jobId, waitSec = 30 } = {}) {
+    const safeId = String(jobId || '').trim();
+    if (!safeId) return { ok: false, error: '缺少 jobId' };
+    const mem = activeJobs.get(safeId);
+    if (mem) {
+      if (mem.status !== 'running' && mem.result) {
+        return mem.result;
+      }
+      const waitMs = clampInt(waitSec, 0, 75, 30) * 1000;
+      if (waitMs > 0 && mem.promise) {
+        let timer = null;
+        const winner = await Promise.race([
+          mem.promise.then((res) => ({ kind: 'done', res })),
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve({ kind: 'pending' }), waitMs);
+          })
+        ]);
+        if (timer) clearTimeout(timer);
+        if (winner.kind === 'done') return winner.res;
+      }
+      return {
+        ok: true,
+        pending: true,
+        status: 'running',
+        jobId: safeId,
+        agent: mem.agentRef,
+        elapsedMs: Date.now() - mem.startedAt,
+        progress: { ...mem.progress, elapsedMs: Date.now() - mem.startedAt }
+      };
+    }
+    const disk = readPersistedJob(safeId);
+    if (!disk) return { ok: false, error: `未找到后台任务: ${safeId}` };
+    if (disk.status !== 'running' && disk.result) return disk.result;
+    return {
+      ok: true,
+      pending: true,
+      status: disk.status || 'running',
+      jobId: safeId,
+      agent: disk.agentRef || '',
+      elapsedMs: Date.now() - Number(disk.startedAt || Date.now()),
+      progress: disk.progress || { phase: 'waiting', reasoningChars: 0, outputChars: 0 }
+    };
   }
 
   async function runSubagentsParallel({ tasks = [], cwd = '', timeoutSec } = {}) {
@@ -1638,6 +1864,11 @@ export function createModelSubagentsEngine({
       return await buildSnapshot({ probe: false });
     }
 
+    if (action === 'clearAudit') {
+      writeJsonAtomic(auditPath, [], 0o600);
+      return await buildSnapshot({ probe: false });
+    }
+
     if (action === 'probeProvider') {
       const id = normalizeAgentId(req?.id);
       const cfg = readConfig();
@@ -1658,6 +1889,8 @@ export function createModelSubagentsEngine({
     readSecrets,
     buildSnapshot,
     runSubagent,
+    startSubagentJob,
+    pollSubagentJob,
     runSubagentsParallel,
     handleAction
   };

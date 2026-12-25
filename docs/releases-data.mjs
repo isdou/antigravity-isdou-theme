@@ -1,6 +1,17 @@
 export const releases = [
   {
-    version: '1.1.1', date: '2026-12-25', status: 'source',
+    version: '1.2.0', date: '2026-12-25', status: 'source',
+    en: [
+      ['SSE streaming & async background jobs for slow reasoning models', 'Upgraded the HTTP external subagent engine to SSE streaming (capturing reasoning_content and content chunks with non-streaming fallback), raised max timeout to 600s, and added automatic 85s background job handoff with poll_model_subagent so long reasoning models never hit MCP host 3-minute timeouts.'],
+      ['Inline composer external token badge & glass breakdown popover', 'Added a live amber external token counter (↗ XX.Xk) inside the External Orchestrator composer pill with 12-second silent refresh and a compact glassmorphic breakdown popover showing per-model input/output/cache tokens, tok/s, latest call summary, and 1-click clear.']
+    ],
+    zh: [
+      ['慢思考模型 SSE 流式接收与异步后台任务防超时', 'HTTP 外部子 Agent 引擎升级为 SSE 流式接收（兼容非流式网关，实时追踪思考与正文分片），总超时上限放宽至 600 秒，并新增 85 秒自动转后台任务与 poll_model_subagent 轮询工具，彻底绕开 MCP 单次 3 分钟硬超时。'],
+      ['底栏外部 Token 实时微徽标与毛玻璃账单浮层', '在输入框底栏编排胶囊内新增琥珀色外部累计消耗微徽标（↗ XX.Xk，12 秒静默刷新），点击原地弹出极简毛玻璃账单卡，按模型展示输入/输出/缓存 Token、tok/s、最近一次调用明细及一键清空统计。']
+    ]
+  },
+  {
+    version: '1.1.1', date: '2026-12-25', status: 'published',
     en: [
       ['Fix External Orchestrator composer pill flicker', 'Anchored the External Orchestrator status pill cleanly after the .isdou-effort-seg reasoning-effort selector instead of competing for the slot immediately after the model button, eliminating periodic DOM repositioning flicker.'],
       ['Clean custom subagent model label', 'Stripped trailing parentheses when shortening custom subagent labels (e.g., rendering kimi-k3.1-pro cleanly instead of kimi-k3.1-pro)).']

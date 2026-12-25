@@ -60,6 +60,7 @@
       const MENTION_ID = 'isdou-subagents-mention';
       const MODEL_ROW_ID = 'isdou-orchestrator-model-row';
       const ORCH_PILL_ID = 'isdou-orch-composer-pill';
+      const ORCH_POP_ID = 'isdou-orch-usage-pop';
       const TOAST_ID = 'isdou-drop-toast';
       const L = (zh, en) => isdouText(zh, en);
       const ORCH_SVG =
@@ -123,7 +124,11 @@
       let backdropEl = null;
       let modalEl = null;
       let pickerEl = null;
+      let orchPopEl = null;
+      let orchPopOpen = false;
+      let orchPopAnchor = null;
       let syncTimer = 0;
+      let usagePollTimer = 0;
       let mentionRaf = 0;
       let activeMentionState = null; // { matches, replaceLen, query }
 
@@ -674,8 +679,11 @@
               if (anchorNode.nextSibling) footerLeft.insertBefore(pill, anchorNode.nextSibling);
               else footerLeft.appendChild(pill);
             }
+            const sum = snapshot?.usageSummary || null;
+            const totalTok = Number(sum?.totalTokens || 0);
+            const tokStr = totalTok > 0 ? `${sum?.hasEstimated ? '~' : ''}${formatTok(totalTok)}` : '';
             const pillLabel = L('编排', 'Orch');
-            const sig = `${pillLabel}|${shortModel}|${fullDetail}`;
+            const sig = `${pillLabel}|${shortModel}|${tokStr}|${fullDetail}`;
             if (pill.dataset.sig !== sig) {
               pill.dataset.sig = sig;
               pill.innerHTML =
@@ -684,17 +692,30 @@
                 `<span class="isdou-orch-pill-label">${esc(pillLabel)}</span>` +
                 `<span class="isdou-orch-pill-model">${esc(shortModel)}</span>` +
                 `</button>` +
+                (tokStr
+                  ? `<button type="button" class="isdou-orch-pill-btn is-usage" title="${esc(L('外部模型累计消耗（点击展开明细）', 'External model token usage (click for breakdown)'))}">↗ ${esc(tokStr)}</button>`
+                  : '') +
                 `<button type="button" class="isdou-orch-pill-btn is-close" title="${esc(L('切回单模型模式', 'Switch back to single-model mode'))}" aria-label="${esc(L('退出外部模型编排', 'Exit External Orchestrator'))}">×</button>`;
               pill.querySelector('.is-open')?.addEventListener('mousedown', (e) => e.preventDefault());
               pill.querySelector('.is-open')?.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                closeOrchUsagePopover();
                 openModal('orchestrator');
+              });
+              const usageBtn = pill.querySelector('.is-usage');
+              usageBtn?.addEventListener('mousedown', (e) => e.preventDefault());
+              usageBtn?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (orchPopOpen && orchPopAnchor === usageBtn) closeOrchUsagePopover();
+                else openOrchUsagePopover(usageBtn);
               });
               pill.querySelector('.is-close')?.addEventListener('mousedown', (e) => e.preventDefault());
               pill.querySelector('.is-close')?.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                closeOrchUsagePopover();
                 void setOrchestratorEnabled(false);
               });
             }
@@ -702,6 +723,141 @@
             existingPill.remove();
           }
         }
+        if (orchPopOpen) renderOrchUsagePopover();
+      }
+
+      function ensureOrchPopDom() {
+        if (orchPopEl && orchPopEl.isConnected) return orchPopEl;
+        if (!document.body) return null;
+        document.getElementById(ORCH_POP_ID)?.remove();
+        orchPopEl = document.createElement('div');
+        orchPopEl.id = ORCH_POP_ID;
+        orchPopEl.setAttribute('data-ag-i18n-exclude', 'true');
+        orchPopEl.setAttribute('data-open', 'false');
+        orchPopEl.setAttribute('role', 'dialog');
+        orchPopEl.setAttribute('aria-label', L('外部模型 Token 消耗明细', 'External Model Token Usage'));
+        document.body.appendChild(orchPopEl);
+        return orchPopEl;
+      }
+
+      function positionOrchPop() {
+        if (!orchPopEl || !orchPopOpen) return;
+        const anchor = (orchPopAnchor && orchPopAnchor.isConnected ? orchPopAnchor : null) || document.getElementById(ORCH_PILL_ID);
+        if (!anchor) return;
+        const r = anchor.getBoundingClientRect();
+        const pw = Math.min(312, window.innerWidth - 24);
+        const left = Math.min(Math.max(12, r.left - 36), Math.max(12, window.innerWidth - pw - 12));
+        const bottom = Math.max(12, window.innerHeight - r.top + 8);
+        orchPopEl.style.left = `${Math.round(left)}px`;
+        orchPopEl.style.bottom = `${Math.round(bottom)}px`;
+        orchPopEl.style.top = 'auto';
+      }
+
+      function openOrchUsagePopover(anchorEl) {
+        if (disposed) return;
+        closePicker();
+        hideMentionBar();
+        ensureOrchPopDom();
+        if (!orchPopEl) return;
+        orchPopAnchor = anchorEl;
+        orchPopOpen = true;
+        orchPopEl.setAttribute('data-open', 'true');
+        positionOrchPop();
+        renderOrchUsagePopover();
+        void refreshSnapshot(false);
+      }
+
+      function closeOrchUsagePopover() {
+        orchPopOpen = false;
+        if (orchPopEl) orchPopEl.setAttribute('data-open', 'false');
+      }
+
+      function renderOrchUsagePopover() {
+        if (!orchPopEl || !orchPopOpen) return;
+        positionOrchPop();
+        const sum = snapshot?.usageSummary || { totalCalls: 0, totalInputTokens: 0, totalOutputTokens: 0, totalTokens: 0 };
+        const audit = (snapshot?.audit || []).filter((r) => r && r.ok);
+        const byModel = new Map();
+        for (const r of audit) {
+          const key = r.model || r.agentName || r.agentId || 'unknown';
+          const prev = byModel.get(key) || { model: key, calls: 0, inTok: 0, outTok: 0, cacheTok: 0, totalTok: 0, tpsSum: 0, tpsCount: 0 };
+          prev.calls += 1;
+          prev.inTok += Number(r.inputTokens || 0);
+          prev.outTok += Number(r.outputTokens || 0);
+          prev.cacheTok += Number(r.cachedTokens || 0);
+          prev.totalTok += Number(r.totalTokens || 0) || Number(r.inputTokens || 0) + Number(r.outputTokens || 0);
+          if (r.tokensPerSec) {
+            prev.tpsSum += Number(r.tokensPerSec);
+            prev.tpsCount += 1;
+          }
+          byModel.set(key, prev);
+        }
+        const rows = [...byModel.values()].sort((a, b) => b.totalTok - a.totalTok).slice(0, 5);
+        const maxTok = rows[0]?.totalTok || 1;
+        const pre = sum.hasEstimated ? '~' : '';
+        const latest = audit[0] || null;
+        const rowsHtml = rows.length
+          ? rows
+              .map((m) => {
+                const shortM = m.model.includes('/') ? m.model.split('/').pop() : m.model;
+                const pct = Math.max(8, Math.round((m.totalTok / maxTok) * 100));
+                const avgTps = m.tpsCount > 0 ? ` · ${(m.tpsSum / m.tpsCount).toFixed(0)} tok/s` : '';
+                return (
+                  `<div class="msa-up-row">` +
+                  `<div class="msa-up-row-top">` +
+                  `<span class="msa-up-model" title="${esc(m.model)}">${esc(shortM)}</span>` +
+                  `<span class="msa-up-tok">${formatTok(m.totalTok)} tok</span>` +
+                  `</div>` +
+                  `<div class="msa-up-bar"><span style="width:${pct}%"></span></div>` +
+                  `<div class="msa-up-sub">${L('输入', 'In')} ${formatTok(m.inTok)} · ${L('输出', 'Out')} ${formatTok(m.outTok)}${m.cacheTok > 0 ? ` · ${L('缓存', 'Cache')} ${formatTok(m.cacheTok)}` : ''}${avgTps} · ${m.calls}${L('次', 'x')}</div>` +
+                  `</div>`
+                );
+              })
+              .join('')
+          : `<div class="msa-up-empty">${esc(L('暂无外部执行器消耗记录', 'No external model usage recorded yet'))}</div>`;
+
+        const latestHtml = latest
+          ? `<div class="msa-up-latest">` +
+            `<span>${esc(L('最近一次', 'Latest'))}</span>` +
+            `<span>${((latest.durationMs || 0) / 1000).toFixed(1)}s · ↗ ${formatTok(latest.totalTokens || 0)} tok</span>` +
+            `</div>`
+          : '';
+
+        orchPopEl.innerHTML =
+          `<div class="msa-up-head">` +
+          `<div>` +
+          `<div class="msa-up-total">↗ ${pre}${formatTok(sum.totalTokens || 0)} <span>tok</span></div>` +
+          `<div class="msa-up-note">${esc(L(`${sum.totalCalls || 0} 次外部调用 · 独立计费，不计入主额度`, `${sum.totalCalls || 0} external calls · billed separately from primary quota`))}</div>` +
+          `</div>` +
+          `</div>` +
+          `<div class="msa-up-list">${rowsHtml}</div>` +
+          `${latestHtml}` +
+          `<div class="msa-up-foot">` +
+          `<button type="button" class="msa-pk-link" data-up-act="orch">${esc(L('编排设置', 'Settings'))}</button>` +
+          `<button type="button" class="msa-pk-link" data-up-act="audit">${esc(L('完整记录', 'Full log'))}</button>` +
+          (sum.totalCalls > 0
+            ? `<button type="button" class="msa-pk-link is-muted" data-up-act="clear">${esc(L('清空', 'Clear'))}</button>`
+            : '') +
+          `</div>`;
+
+        orchPopEl.querySelector('[data-up-act="orch"]')?.addEventListener('click', () => {
+          closeOrchUsagePopover();
+          openModal('orchestrator');
+        });
+        orchPopEl.querySelector('[data-up-act="audit"]')?.addEventListener('click', () => {
+          closeOrchUsagePopover();
+          openModal('audit');
+        });
+        orchPopEl.querySelector('[data-up-act="clear"]')?.addEventListener('click', async () => {
+          const res = await callSubagents({ action: 'clearAudit' });
+          if (res?.ok) {
+            snapshot = res;
+            lastSnapshotAt = Date.now();
+            syncComposerButton();
+            closeOrchUsagePopover();
+            showToast(L('已清空外部模型调用统计', 'Cleared external model usage log'), 'ok');
+          }
+        });
       }
 
       async function setOrchestratorEnabled(nextEnabled) {
@@ -1894,6 +2050,11 @@
           return;
         }
         if (e.key === 'Escape') {
+          if (orchPopOpen) {
+            e.preventDefault();
+            closeOrchUsagePopover();
+            return;
+          }
           if (pickerOpen) {
             e.preventDefault();
             closePicker();
@@ -1916,6 +2077,9 @@
         if (e.target?.closest?.('[data-testid="model-selector-trigger"]')) {
           scheduleModelMenuInjection();
         }
+        if (orchPopOpen && orchPopEl && !orchPopEl.contains(e.target) && !e.target?.closest?.(`#${ORCH_PILL_ID}`)) {
+          closeOrchUsagePopover();
+        }
         if (pickerOpen && pickerEl && !pickerEl.contains(e.target) && !e.target?.closest?.(`#${COMPOSER_BTN_ID}`)) {
           closePicker();
         }
@@ -1926,6 +2090,7 @@
 
       const onResize = () => {
         if (pickerOpen) positionPicker();
+        if (orchPopOpen) positionOrchPop();
         const liveBar = document.getElementById(MENTION_ID);
         if (liveBar) positionMentionBar(liveBar, findActiveComposer());
       };
@@ -1938,6 +2103,11 @@
       window.addEventListener('resize', onResize);
 
       syncTimer = setInterval(syncComposerButton, 1400);
+      usagePollTimer = setInterval(() => {
+        if (!disposed && snapshot?.orchestrator?.enabled && document.visibilityState !== 'hidden') {
+          void refreshSnapshot(false);
+        }
+      }, 12000);
       setTimeout(() => {
         syncComposerButton();
         void refreshSnapshot(false);
@@ -1954,6 +2124,7 @@
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
         if (syncTimer) clearInterval(syncTimer);
+        if (usagePollTimer) clearInterval(usagePollTimer);
         if (mentionRaf) cancelAnimationFrame(mentionRaf);
         if (modelMenuWatcher) clearInterval(modelMenuWatcher);
         document.removeEventListener('keydown', onKeyDown, true);
@@ -1964,6 +2135,7 @@
         window.removeEventListener('resize', onResize);
         document.querySelectorAll(`#${COMPOSER_BTN_ID}, #${MODEL_ROW_ID}, #${ORCH_PILL_ID}`).forEach((el) => el.remove());
         hideMentionBar();
+        document.getElementById(ORCH_POP_ID)?.remove();
         document.getElementById(PICKER_ID)?.remove();
         document.getElementById(BACKDROP_ID)?.remove();
         delete window.__ag_on_subagents_response;

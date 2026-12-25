@@ -115,10 +115,42 @@ export function buildToolDefinitions() {
           },
           timeoutSec: {
             type: 'number',
-            description: 'Optional timeout in seconds (15 to 300).'
+            description: 'Optional total timeout in seconds (15 to 600). Long reasoning models that exceed 85s automatically continue in the background and return a jobId for poll_model_subagent.'
+          },
+          syncWaitSec: {
+            type: 'number',
+            description: 'Optional initial synchronous wait window in seconds (0 to 90, default 85) before switching to background job polling.'
           }
         },
         required: ['agent', 'task'],
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'poll_model_subagent',
+      title: 'Poll Background External Subagent Job',
+      description:
+        'Wait for and retrieve the result of a long-running external model subagent job that switched to background execution (returned status="running" and a jobId from run_model_subagent). Call repeatedly until completed.',
+      annotations: {
+        title: 'Poll Background External Subagent Job',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          jobId: {
+            type: 'string',
+            description: 'Background job ID returned by run_model_subagent.'
+          },
+          waitSec: {
+            type: 'number',
+            description: 'Seconds to wait before returning current progress (0 to 75, default 30).'
+          }
+        },
+        required: ['jobId'],
         additionalProperties: false
       }
     },
@@ -231,18 +263,81 @@ export function createModelSubagentsMcpHandler({ engine, getEngine }) {
       return ` · ${parts.join(' · ')}`;
     }
 
+    function formatPendingText(res) {
+      const p = res?.progress || {};
+      const sec = ((Number(res?.elapsedMs || p.elapsedMs || 0)) / 1000).toFixed(1);
+      const phaseLabel =
+        p.phase === 'writing'
+          ? `正在输出正文（已输出 ${p.outputChars || 0} 字）`
+          : p.phase === 'reasoning'
+            ? `深度思考中（已思考 ${p.reasoningChars || 0} 字）`
+            : '等待模型响应中';
+      return (
+        `[${res.agent || 'subagent'} · 后台持续运行中 · 已耗时 ${sec}s · ${phaseLabel}]\n` +
+        `jobId: ${res.jobId}\n` +
+        `任务未中断，正在后台继续接收完整输出。请调用 poll_model_subagent({ jobId: "${res.jobId}", waitSec: 45 }) 取回结果。`
+      );
+    }
+
     if (name === 'run_model_subagent') {
-      const res = await activeEngine.runSubagent({
-        agent: args?.agent,
-        task: args?.task,
-        cwd: args?.cwd || '',
-        files: Array.isArray(args?.files) ? args.files : [],
-        timeoutSec: args?.timeoutSec
-      });
+      const runner = typeof activeEngine.startSubagentJob === 'function'
+        ? activeEngine.startSubagentJob({
+            agent: args?.agent,
+            task: args?.task,
+            cwd: args?.cwd || '',
+            files: Array.isArray(args?.files) ? args.files : [],
+            timeoutSec: args?.timeoutSec,
+            syncWaitSec: args?.syncWaitSec
+          })
+        : activeEngine.runSubagent({
+            agent: args?.agent,
+            task: args?.task,
+            cwd: args?.cwd || '',
+            files: Array.isArray(args?.files) ? args.files : [],
+            timeoutSec: args?.timeoutSec
+          });
+      const res = await runner;
+      if (res?.pending && res?.jobId) {
+        return {
+          content: [{ type: 'text', text: formatPendingText(res) }],
+          structuredContent: res
+        };
+      }
       if (!res.ok) {
         return {
           isError: true,
           content: [{ type: 'text', text: `[${res.agent || args?.agent || 'subagent'}] 执行失败：${res.error || '未知错误'}` }],
+          structuredContent: res
+        };
+      }
+      const header = `[${res.agent} · ${res.engine}:${res.model} · ${(res.durationMs / 1000).toFixed(1)}s${formatUsageBadge(res.usage)}]`;
+      return {
+        content: [{ type: 'text', text: `${header}\n\n${res.output}` }],
+        structuredContent: res
+      };
+    }
+
+    if (name === 'poll_model_subagent') {
+      if (typeof activeEngine.pollSubagentJob !== 'function') {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: '当前引擎版本不支持后台轮询，请升级 antigravity-isdou-theme。' }]
+        };
+      }
+      const res = await activeEngine.pollSubagentJob({
+        jobId: args?.jobId,
+        waitSec: args?.waitSec
+      });
+      if (res?.pending && res?.jobId) {
+        return {
+          content: [{ type: 'text', text: formatPendingText(res) }],
+          structuredContent: res
+        };
+      }
+      if (!res.ok) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: `[${res.agent || args?.jobId || 'subagent'}] 执行失败：${res.error || '未知错误'}` }],
           structuredContent: res
         };
       }
