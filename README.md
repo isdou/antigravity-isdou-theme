@@ -15,7 +15,7 @@
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="https://theme.isdou.dev/"><strong>Website &amp; Guides</strong></a> ·
   <a href="https://github.com/isdou/antigravity-isdou-theme"><strong>⭐ Star on GitHub</strong></a> ·
-  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">Latest Release v1.2.0</a>
+  <a href="https://github.com/isdou/antigravity-isdou-theme/releases/latest">Latest Release v1.2.1</a>
 </p>
 
 <p align="center">

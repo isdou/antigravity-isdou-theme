@@ -1,7 +1,7 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "1.2.0",
-  "programHash": "ed2e244cb6bb2c5fc669f5b8283454aff05ab904a75e2bba1f4fce2ccef77706",
+  "version": "1.2.1",
+  "programHash": "4bd4a446c961bbbae6fab0c5b188bfeee2ad3133316c92e9ce175dc0b085af6f",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
@@ -66,16 +66,16 @@
       "bytes": 67247
     },
     "daemon/module-config.mjs": {
-      "sha256": "d7a05a5da91afb86f6dd778b02ba156a91b2216afb99357ecff6b2dbf9548198",
-      "bytes": 10804
+      "sha256": "69f819e9a759be44daec815df9b57ca864db300346c9f86992ff571af5dcbd36",
+      "bytes": 10794
     },
     "daemon/node-scanner.mjs": {
       "sha256": "e30c5672da7053d3570c18473a0be3d60dac59f03f8b3ce3b01c4e0abce193f3",
       "bytes": 25863
     },
     "daemon/paths.mjs": {
-      "sha256": "d89f1bb669cca2b33e333b27a74fe92b08567b29d58c5987b3128d819befbe81",
-      "bytes": 22009
+      "sha256": "2826e8884e8a2a3c9c21eecc00788d4fd19045aa95709b226a1c75c3521d9972",
+      "bytes": 21879
     },
     "daemon/project-board.mjs": {
       "sha256": "1ccefcd19ecee62bc524b594050c6c6ad13d2d540034d27e8bd97131938940af",
@@ -122,8 +122,8 @@
       "bytes": 13341
     },
     "installer/features.mjs": {
-      "sha256": "b04fdd86968f96657400698903ebeaf8e11ec477e4238e6fb39563a89aeb83ea",
-      "bytes": 9524
+      "sha256": "319f5f66ca249b7de2cd713b5a6605981a6da5e5896bc5a65a33ce1e0129d21d",
+      "bytes": 9169
     },
     "installer/managed-file.mjs": {
       "sha256": "ec6dffb8a302f3e9c8442ae4614903a16aced3bd139812a5930f9e8862ceb004",
@@ -150,8 +150,8 @@
       "bytes": 22586
     },
     "runtime/00-head.js": {
-      "sha256": "6f1a9ba37c3566364cc96e17667a679b32e24a46f0a44222f59f9b201b199ba1",
-      "bytes": 20817
+      "sha256": "29841f9b9b85878425909ad74712b3ecb9a697b67c3801823a8cc28ceec5eacc",
+      "bytes": 20686
     },
     "runtime/10-guards.js": {
       "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
@@ -178,8 +178,8 @@
       "bytes": 141727
     },
     "runtime/54-module-manager.js": {
-      "sha256": "6d1df93f79e7809b083abcd4ebcccb490cb4b525013366e6e03de290f8c25c27",
-      "bytes": 64992
+      "sha256": "bfea698811b22e6518ca9e7fa3e2795e6844630912658028a7102f2cfd6f51e5",
+      "bytes": 64465
     },
     "runtime/55-project-hider.js": {
       "sha256": "cb5c121f70a085889503b132514a9b1fe1076e80f3d95864cfba0eb4ff640373",
@@ -205,29 +205,25 @@
       "sha256": "bb1d2c01712217a95f591a7ceebc8767764f188e2b2672f67b3037ec28ca1a92",
       "bytes": 24819
     },
-    "runtime/60-i18n-engine.js": {
-      "sha256": "d6d9296df2e5f3dc51681e40b07d5a15b5e2d6851598bf2acbd795874653ff1b",
-      "bytes": 28472
-    },
     "runtime/62-account-switcher.js": {
       "sha256": "408e8f8b8a3e388ef6868cac1d3e64a47d0cdabfbb5ae71e02b1ad18ea63166a",
       "bytes": 28491
     },
     "runtime/63-model-subagents.js": {
-      "sha256": "0ff510d97ad74a8ebf4f2d1f5660b4875dcf069bd32d38bf6209684327b8c408",
-      "bytes": 107252
+      "sha256": "28628db18f9bf43700cbc4318272aa6e7fa6666dc04a3407b1a91c20e7432ece",
+      "bytes": 106950
     },
     "runtime/64-file-preview.js": {
       "sha256": "665e4fa9fab1bd2f3502c4f87886441274c12b10335af8e2a79e7c0cd778e201",
       "bytes": 50511
     },
     "runtime/65-composer-bar.js": {
-      "sha256": "058bb7aaa1768c077b573e49d73e08f1bc69167dfababf7316dbcf21ab1f3da4",
-      "bytes": 128962
+      "sha256": "3c7a5a9021b5002ead4db7037d7f35bf00dc73b10333ae5d3252060065040cf7",
+      "bytes": 121596
     },
     "runtime/66-companion.js": {
-      "sha256": "2b939be7cad9816cbb7ee47ed7f987c8298a20db5ad1359077606e08c853ce1e",
-      "bytes": 53539
+      "sha256": "0678753160bbbb5e97471644262b498f28c13ed35b2aee59a26b868216d25284",
+      "bytes": 52998
     },
     "runtime/67-approval-bar.js": {
       "sha256": "8121ed1f474d0fd4aad13ec1438b22adf18a8e6342a656cb25476676753138f8",
@@ -258,8 +254,8 @@
       "bytes": 2567
     },
     "shared.mjs": {
-      "sha256": "494ffc288b171ff76c036df7faccc344e827ab45f6e67c6dec8a6ec455e80b89",
-      "bytes": 12813
+      "sha256": "4e9884d86c83910e2447da271e136f461780e825dca87094007f0a3899971878",
+      "bytes": 12731
     },
     "styles/00-tokens.css": {
       "sha256": "c2de8901fb1fa28a9635070a0aef634c0404305b02b3cd0b7ea86423b68cbaf2",
@@ -278,12 +274,12 @@
       "bytes": 17014
     },
     "styles/30-composer.css": {
-      "sha256": "e3b24bd70242a59a7216c7cb02383b8359fd17f72374a48a5b24af2f9aaf580b",
-      "bytes": 14743
+      "sha256": "4c6cc08aa000c8097db3165e8b7bef5acea3b4b5532d7eae5f8d2ed649fb320b",
+      "bytes": 14497
     },
     "styles/31-composer-bar.css": {
-      "sha256": "07fa7bc8fa6dc1f6db2a8e19d5212f52c3304daddd83a134d7e15c84bd413f21",
-      "bytes": 19897
+      "sha256": "d7c27bb109803d3cb81e26d56729c738643e02956451a00d10cf9792cc0311ba",
+      "bytes": 17545
     },
     "styles/32-prompt-suggestions.css": {
       "sha256": "84aa67efa1d9588bc0fe76bc8ea257e4dadabdf5d464f7e85f1a50073ee2e7d3",

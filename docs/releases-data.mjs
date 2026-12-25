@@ -1,6 +1,17 @@
 export const releases = [
   {
-    version: '1.2.0', date: '2026-12-25', status: 'source',
+    version: '1.2.1', date: '2026-12-25', status: 'source',
+    en: [
+      ['Restore native model selector & remove custom effort bar', 'Removed the custom inline reasoning-effort switcher (.isdou-effort-seg) and model trigger label rewriting so Antigravity renders its native model selector untouched, while keeping the live dual-window quota and context meter in the composer footer.'],
+      ['Retire legacy i18n localization module', 'Removed 60-i18n-engine.js and its module toggle now that Antigravity ships full native multi-language support; theme UI modals automatically follow the native document/system locale.']
+    ],
+    zh: [
+      ['恢复原生模型选择器并移除外置推理档位条', '移除了底栏外置推理档位条（.isdou-effort-seg）以及对原生模型按钮文案的改写，完整保留 Antigravity 官方原生模型选择器，同时继续保留实时双窗口配额与上下文徽章。'],
+      ['下线独立语言汉化模块', '鉴于 Antigravity 官方已完整支持全语言，正式移除 60-i18n-engine.js 及其设置开关；主题自身弹窗直接跟随原生页面与系统语言。']
+    ]
+  },
+  {
+    version: '1.2.0', date: '2026-12-25', status: 'published',
     en: [
       ['SSE streaming & async background jobs for slow reasoning models', 'Upgraded the HTTP external subagent engine to SSE streaming (capturing reasoning_content and content chunks with non-streaming fallback), raised max timeout to 600s, and added automatic 85s background job handoff with poll_model_subagent so long reasoning models never hit MCP host 3-minute timeouts.'],
       ['Inline composer external token badge & glass breakdown popover', 'Added a live amber external token counter (↗ XX.Xk) inside the External Orchestrator composer pill with 12-second silent refresh and a compact glassmorphic breakdown popover showing per-model input/output/cache tokens, tok/s, latest call summary, and 1-click clear.']
