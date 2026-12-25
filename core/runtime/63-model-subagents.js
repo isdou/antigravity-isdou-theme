@@ -652,7 +652,9 @@
           const existingPill = box.querySelector(`#${ORCH_PILL_ID}`);
           if (orchActive && footerLeft && modelSlot) {
             const rawLabel = orch.executorLabel || orch.reviewerLabel || '';
-            const shortModel = rawLabel.includes('/') ? rawLabel.split('/').pop() : rawLabel;
+            const innerMatch = rawLabel.match(/\(([^)]+)\)/);
+            const baseName = innerMatch ? innerMatch[1] : rawLabel;
+            const shortModel = (baseName.includes('/') ? baseName.split('/').pop() : baseName).replace(/[()]+/g, '').trim();
             const fullDetail = [
               orch.executorLabel ? `${L('执行器', 'Executor')}: ${orch.executorLabel}` : '',
               orch.reviewerLabel ? `${L('审核', 'Reviewer')}: ${orch.reviewerLabel}` : ''
@@ -665,8 +667,11 @@
               pill.id = ORCH_PILL_ID;
               pill.setAttribute('data-ag-i18n-exclude', 'true');
             }
-            if (pill.parentElement !== footerLeft || pill.previousElementSibling !== modelSlot) {
-              if (modelSlot.nextSibling) footerLeft.insertBefore(pill, modelSlot.nextSibling);
+            // 排在推理档位器 (.isdou-effort-seg) 之后，避免与 65-composer-bar.js 互抢 modelSlot 正后方导致来回闪烁
+            const effortSeg = footerLeft.querySelector('.isdou-effort-seg, #isdou-effort-seg');
+            const anchorNode = effortSeg && effortSeg.parentElement === footerLeft ? effortSeg : modelSlot;
+            if (pill.parentElement !== footerLeft || pill.previousElementSibling !== anchorNode) {
+              if (anchorNode.nextSibling) footerLeft.insertBefore(pill, anchorNode.nextSibling);
               else footerLeft.appendChild(pill);
             }
             const pillLabel = L('编排', 'Orch');

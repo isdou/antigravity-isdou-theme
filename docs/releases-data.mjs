@@ -1,6 +1,17 @@
 export const releases = [
   {
-    version: '1.1.0', date: '2026-12-24', status: 'source',
+    version: '1.1.1', date: '2026-12-25', status: 'source',
+    en: [
+      ['Fix External Orchestrator composer pill flicker', 'Anchored the External Orchestrator status pill cleanly after the .isdou-effort-seg reasoning-effort selector instead of competing for the slot immediately after the model button, eliminating periodic DOM repositioning flicker.'],
+      ['Clean custom subagent model label', 'Stripped trailing parentheses when shortening custom subagent labels (e.g., rendering kimi-k3.1-pro cleanly instead of kimi-k3.1-pro)).']
+    ],
+    zh: [
+      ['修复外部编排底栏胶囊闪烁', '将外部模型编排运行态胶囊准确锚定在 .isdou-effort-seg 推理档位器之后，不再与档位器互抢模型按钮正后方位置，彻底消除周期性闪烁。'],
+      ['修正自定义助手短模型名残留括号', '在底栏胶囊提取自定义助手的模型短名时自动剥离括号，避免出现多余右括号。']
+    ]
+  },
+  {
+    version: '1.1.0', date: '2026-12-24', status: 'published',
     en: [
       ['Native-style External Model Orchestrator', 'Added a streamlined External Orchestrator settings card (Orchestrator primary model, Executor model, and optional Reviewer model), an inline toggleable External Orchestrator row directly beneath the native Orchestrator entry in the model selector, and a live composer status pill with 1-click exit back to single-model mode.'],
       ['Global English-first positioning & bilingual UI', 'Promoted the repository README to an English-first global workflow suite (with README.zh-CN.md for Simplified Chinese), updated default i18n behavior to respect the user OS language instead of forcing Chinese on non-Chinese systems, and added live English/Chinese UI switching across External Subagents, Background Approval Bar, and AI Region Check.'],
