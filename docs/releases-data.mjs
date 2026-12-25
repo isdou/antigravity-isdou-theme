@@ -1,6 +1,15 @@
 export const releases = [
   {
-    version: '1.2.1', date: '2026-12-25', status: 'source',
+    version: '1.2.2', date: '2026-12-26', status: 'source',
+    en: [
+      ['Live 5-language UI localization (EN / ZH-CN / ZH-TW / JA / KO)', 'Added a lightweight 5-locale UI translation engine (05-ui-locales.js) that follows Antigravity\'s native language setting in real time—translating theme settings, module catalog, quota/context HUD, sidebar, companion, approval bar, external subagents, and workspace tools into Simplified Chinese, Traditional Chinese, English, Japanese, or Korean (falling back to English for other locales) without touching native UI or chat content.']
+    ],
+    zh: [
+      ['功能界面 5 语种实时跟随翻译（简中 / 繁中 / 英 / 日 / 韩）', '新增轻量 5 语种 UI 本地化引擎（05-ui-locales.js），实时监听并跟随 Antigravity 原生语言切换，自动将主题设置、模块目录、配额与上下文 HUD、侧栏、小豆伴侣、审批条、外部子 Agent 工坊及各效率工具界面切换为简体中文、繁体中文、英文、日文或韩文（其余语种默认回退英文），全程零侵入原生界面与对话内容。']
+    ]
+  },
+  {
+    version: '1.2.1', date: '2026-12-25', status: 'published',
     en: [
       ['Restore native model selector & remove custom effort bar', 'Removed the custom inline reasoning-effort switcher (.isdou-effort-seg) and model trigger label rewriting so Antigravity renders its native model selector untouched, while keeping the live dual-window quota and context meter in the composer footer.'],
       ['Retire legacy i18n localization module', 'Removed 60-i18n-engine.js and its module toggle now that Antigravity ships full native multi-language support; theme UI modals automatically follow the native document/system locale.']
