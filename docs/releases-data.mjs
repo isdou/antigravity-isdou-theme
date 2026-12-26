@@ -1,5 +1,14 @@
 export const releases = [
   {
+    version: '1.2.3', date: '2026-12-26', status: 'source',
+    en: [
+      ['Background automatic program updates', 'When auto-check is enabled, the daemon now downloads, verifies, and installs program updates in the background and restarts only the theme daemon instead of waiting for a manual click. Installs still on 0.x or 1.0–1.2.2 need one manual update first to receive this behavior.']
+    ],
+    zh: [
+      ['后台自动升级程序本体', '开启自动检查更新后，守护进程会在后台自动下载、校验并安装程序更新，仅重启主题守护进程，无需手动点击；仍停留在 0.x 或 1.0–1.2.2 的安装需要先手动更新一次才能获得该能力。']
+    ]
+  },
+  {
     version: '1.2.2', date: '2026-12-26', status: 'source',
     en: [
       ['Live 5-language UI localization (EN / ZH-CN / ZH-TW / JA / KO)', 'Added a lightweight 5-locale UI translation engine (05-ui-locales.js) that follows Antigravity\'s native language setting in real time—translating theme settings, module catalog, quota/context HUD, sidebar, companion, approval bar, external subagents, and workspace tools into Simplified Chinese, Traditional Chinese, English, Japanese, or Korean (falling back to English for other locales) without touching native UI or chat content.']
