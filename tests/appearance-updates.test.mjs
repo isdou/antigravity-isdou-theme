@@ -13,7 +13,8 @@ import {
   prepareProgramUpgrade,
   readPresentation,
   rollbackPresentation,
-  writePresentationAsset
+  writePresentationAsset,
+  autoUpgradeProgram
 } from '../core/installer/updates.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -276,4 +277,42 @@ test('anonymous heartbeat reports installRef and defaults to direct', async t =>
     }
   });
   assert.match(seenDefault[0], /[?&]ref=direct(&|$)/);
+});
+
+
+test('autoUpgradeProgram prepares, verifies and spawns the detached installer only when ready', async () => {
+  const calls = [];
+  const out = await autoUpgradeProgram('/tmp/root', {
+    verifyIntegrity: () => ({ ok: true }),
+    prepare: async (root, opts) => {
+      calls.push(['prepare', root, typeof opts.verifyIntegrity]);
+      return {
+        ok: true,
+        status: 'ready',
+        version: '9.9.9',
+        currentVersion: '1.0.0',
+        pkgDir: '/tmp/pkg',
+        tmpDir: '/tmp/tmp',
+        installerPath: '/tmp/pkg/install.mjs'
+      };
+    },
+    spawnUpgrade: (opts) => {
+      calls.push(['spawn', opts]);
+      return 4321;
+    }
+  });
+  assert.deepEqual(out, { ok: true, status: 'upgrading', version: '9.9.9', currentVersion: '1.0.0', pid: 4321 });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], ['prepare', '/tmp/root', 'function']);
+  assert.equal(calls[1][1].installerPath, '/tmp/pkg/install.mjs');
+
+  const skipped = await autoUpgradeProgram('/tmp/root', {
+    verifyIntegrity: () => ({ ok: true }),
+    prepare: async () => ({ ok: false, status: 'missing-archive', version: '9.9.9' }),
+    spawnUpgrade: () => {
+      throw new Error('must not spawn');
+    }
+  });
+  assert.equal(skipped.ok, false);
+  assert.equal(skipped.status, 'missing-archive');
 });

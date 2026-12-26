@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createExtensionRegistry } from './daemon/extensions.mjs';
 import { startPresentationChecks } from './installer/updates.mjs';
+import { verifyCoreIntegrity } from './installer/manifest.mjs';
 import {
   parseDaemonCliArgs,
   createBundleController,
@@ -178,7 +179,7 @@ export async function startDaemon() {
     process.exit(0);
   } else {
     setInterval(() => cdpManager.sync(), 2500);
-    if (!cliOpts.safeMode) startPresentationChecks(path.dirname(__dirname));
+    if (!cliOpts.safeMode) startPresentationChecks(path.dirname(__dirname), { verifyIntegrity: verifyCoreIntegrity });
   }
 }
 

@@ -93,7 +93,7 @@ Customize or manage it anytime in plain language:
 - **Daylight Cloud & Obsidian Mist Presets (`⌥⇧M`)**: Embedded inside Antigravity `Settings → isdou Theme`, with 24 live-toggleable modules, custom accent sync, Windows titlebar polish, and compact-screen layouts.
 - **Xiaodou Pixel Companion & Codex Pet Compatibility**: Docks the animated pixel-art Xiaodou on your composer perch with dynamic overlays (high-effort glasses, fast-model spark, error extinguisher, celebration fireworks, 90m tea break, late-night moon, seasonal hats), 12 alternate skins, and `~/.codex/pets` (`pet.json`) support.
 - **Respects Your System Language (Optional 31-Language Unlocker)**: Automatically follows your OS/Antigravity language out of the box, while keeping Antigravity's built-in 31-language picker unlocked in **Settings → Appearance → Language**.
-- **SHA-256 In-App Hot Updater & `user/extensions/`**: Check and hot-apply signed updates from the sidebar footer, or drop `style.css` / `runtime.js` / `daemon.mjs` into `user/extensions/<id>/` for zero-build personal extensions.
+- **SHA-256 In-App Hot Updater & `user/extensions/`**: With **Auto-check updates** enabled (default on), the daemon hot-applies appearance updates and automatically downloads, verifies, and installs program updates in the background — restarting only the theme daemon, no manual click needed. You can still trigger a manual check from the sidebar footer, or drop `style.css` / `runtime.js` / `daemon.mjs` into `user/extensions/<id>/` for zero-build personal extensions.
 
 ---
 

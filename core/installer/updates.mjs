@@ -485,10 +485,54 @@ export function rollbackPresentation(root) {
   });
 }
 
-export function startPresentationChecks(root) {
-  const tick = () => checkPresentation(root, { automatic: true }).then(result => {
-    if (['applied', 'requires-install'].includes(result.status)) console.log('[Theme update]', result.status, result.version, result.release);
-  }).catch(err => console.warn('[Theme update]', err.message));
+export async function autoUpgradeProgram(
+  root,
+  { verifyIntegrity, prepare = prepareProgramUpgrade, spawnUpgrade = spawnDetachedUpgrade } = {}
+) {
+  if (typeof verifyIntegrity !== 'function') return { ok: false, status: 'missing-verifier' };
+  const prep = await prepare(root, { verifyIntegrity });
+  if (!prep?.ok || prep.status !== 'ready') {
+    return { ok: false, status: prep?.status || 'failed', version: prep?.version, error: prep?.error || '' };
+  }
+  const pid = spawnUpgrade({
+    root,
+    pkgDir: prep.pkgDir,
+    tmpDir: prep.tmpDir,
+    installerPath: prep.installerPath,
+    delayMs: 1500
+  });
+  return {
+    ok: true,
+    status: 'upgrading',
+    version: prep.version,
+    currentVersion: prep.currentVersion,
+    pid
+  };
+}
+
+export function startPresentationChecks(root, { verifyIntegrity, autoProgramUpgrade = true } = {}) {
+  let upgrading = false;
+  const tick = async () => {
+    if (upgrading) return;
+    try {
+      const result = await checkPresentation(root, { automatic: true });
+      if (['applied', 'requires-install'].includes(result.status)) {
+        console.log('[Theme update]', result.status, result.version, result.release);
+      }
+      if (!autoProgramUpgrade || result.status !== 'requires-install') return;
+      upgrading = true;
+      const out = await autoUpgradeProgram(root, { verifyIntegrity });
+      if (out.ok) {
+        console.log('[Theme update] auto-upgrade', out.version, 'spawned', out.pid);
+      } else {
+        console.warn('[Theme update] auto-upgrade skipped', out.status, out.error || '');
+      }
+    } catch (err) {
+      console.warn('[Theme update]', err.message);
+    } finally {
+      upgrading = false;
+    }
+  };
   const first = setTimeout(tick, 15_000);
   const timer = setInterval(tick, INTERVAL);
   first.unref();
