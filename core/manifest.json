@@ -1,13 +1,13 @@
 {
   "name": "antigravity-isdou-theme",
-  "version": "1.2.2",
-  "programHash": "86e294e12cd86da69586adecdc7ef6c9a7416c7bb52d2f71c239e37c0c0b9502",
+  "version": "1.2.3",
+  "programHash": "e73c095c6bb55a24b1d7c981c9deac4522dafddde6ee0ca99c412f9cd90cee04",
   "minNodeVersion": "22.13.0",
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
     "daemon.mjs": {
-      "sha256": "1409b8ac759c823cfe067fc21e4c2f8b03172b9bbf73e466794a9044a6cf3240",
-      "bytes": 6827
+      "sha256": "9cb660bfb5f2cf90d5f475b57256dd422279697fe0c6c58629758b0bb36a16ea",
+      "bytes": 6933
     },
     "daemon/account-snapshots.mjs": {
       "sha256": "41466cbc3c6c6039e00e324e57288ca5c31df07f837adfd01dedaee7afdae237",
@@ -142,8 +142,8 @@
       "bytes": 13504
     },
     "installer/updates.mjs": {
-      "sha256": "faeddb6c7169cf546f8a10c4ab5ef95b835028ac0404d489beee6ffe1af8b13c",
-      "bytes": 20705
+      "sha256": "8778e7928bd8132c9d30c9caac427efe369689819daac46e079d94dcbf59d004",
+      "bytes": 22059
     },
     "installer/wsl.mjs": {
       "sha256": "3f7aa7dc4c8956b861ca8de9d9ce129fa9bfc0ace0afdaf188a7f0f6ff4f02d0",
