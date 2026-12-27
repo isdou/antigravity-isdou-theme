@@ -419,6 +419,22 @@
         const prodItems = catalog.filter((m) => m.group === 'productivity');
         const sysItems = catalog.filter((m) => m.group === 'system');
 
+        const buildSidebarLayoutRow = () => {
+          if (modState.theme === false) return '';
+          const curLayout =
+            snapshot?.sidebarLayout === 'classic' || (!snapshot && boot.sidebarLayout === 'classic')
+              ? 'classic'
+              : 'rail';
+          return (
+            `<div class="mm-row mm-row-sub" data-mm-sidebar-layout-sub="1">` +
+            `<div class="mm-row-meta"><span class="mm-icon-box">${svgIcon('sidebar', 13)}</span><span class="mm-row-name">侧栏布局</span></div>` +
+            `<div class="mm-row-right"><div class="mm-seg" role="group" aria-label="侧栏布局">` +
+            `<button type="button" class="mm-seg-btn${curLayout === 'rail' ? ' is-active' : ''}" data-mm-pref="sidebarLayout" data-mm-val="rail">双层图标轨</button>` +
+            `<button type="button" class="mm-seg-btn${curLayout === 'classic' ? ' is-active' : ''}" data-mm-pref="sidebarLayout" data-mm-val="classic">经典单栏</button>` +
+            `</div></div></div>`
+          );
+        };
+
         const buildMetricsCacheRow = () =>
           modState.metrics === false
             ? ''
@@ -444,6 +460,7 @@
             .map(
               (item) =>
                 buildModuleRowMarkup(item, modState, prefState) +
+                (item.id === 'theme' ? buildSidebarLayoutRow() : '') +
                 (item.id === 'companion' ? buildCompanionGalleryMarkup(modState, prefState) : '') +
                 (item.id === 'metrics' ? buildMetricsCacheRow() : '')
             )
@@ -610,6 +627,16 @@
           anonBtn.setAttribute('aria-checked', String(anonStats));
           anonBtn.disabled = busy;
         }
+
+        const sidebarLayoutVal =
+          snapshot?.sidebarLayout === 'classic' || (!snapshot && boot.sidebarLayout === 'classic')
+            ? 'classic'
+            : 'rail';
+        container.querySelectorAll('[data-mm-pref="sidebarLayout"]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-mm-val') === sidebarLayoutVal);
+        });
+        const sidebarLayoutSubEl = container.querySelector('[data-mm-sidebar-layout-sub]');
+        if (sidebarLayoutSubEl) sidebarLayoutSubEl.hidden = modState.theme === false;
 
         const cacheVal = snapshot?.telemetryCacheMode || boot.telemetryCacheMode || 'session';
         window.__agTelemetryCacheMode = cacheVal;

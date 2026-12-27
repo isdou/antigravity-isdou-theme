@@ -13,6 +13,7 @@
   <link rel="alternate" hreflang="ko" href="https://theme.isdou.dev/ko/" />
   <link rel="alternate" hreflang="x-default" href="https://theme.isdou.dev/" />
   <link rel="stylesheet" href="../site.css" />
+  <link rel="stylesheet" href="../workspace.css" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="antigravity-isdou-theme · isdou" />
   <meta property="og:title" content="Antigravity 效率工作台：多项目、多模型二审与额度管理" />
@@ -91,9 +92,22 @@
     .text-action { color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #9cbcdf; }
     .hero-note { color: var(--subtle); font-size: 12px; line-height: 1.7; margin-top: 20px; max-width: 490px; }
     .workspace-shot { display: block; position: relative; margin-right: -120px; border: 1px solid #cddce7; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 34px 80px -34px #4560784d, 0 4px 18px -8px #45607833; margin-top: 12px; }
-    .workspace-shot img { display: block; width: 100%; aspect-ratio: 1.49; object-fit: cover; object-position: left top; }
-    .workspace-shot span { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 18px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
-    .workspace-shot span::after { content: "Live"; color: #397654; font-size: 11px; }
+    .workspace-shot > img { display: block; width: 100%; aspect-ratio: 1.49; object-fit: cover; object-position: left top; }
+    .workspace-shot > span { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 18px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+    .workspace-shot > span::after { content: "Live"; color: #397654; font-size: 11px; }
+    .workspace-interactive { margin-right: -40px; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+    .workspace-interactive .ws-window { pointer-events: auto; }
+    @media (min-width: 1500px) {
+      .hero-workspace { grid-template-columns: .70fr 1.30fr; gap: 30px; }
+      .workspace-interactive { margin-right: -120px; }
+    }
+    @media (min-width: 821px) and (max-width: 1200px) {
+      .workspace-interactive { margin-right: -24px; }
+    }
+    @media (max-width: 820px) {
+      .workspace-interactive { margin: 0; }
+      .workspace-interactive .ws-window { height: 680px; }
+    }
     .workspace-shot:hover { border-color: #91b2d2; }
     .session-note { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-top: 28px; }
     .session-note img { width: 32px; height: 32px; object-fit: contain; }
@@ -173,7 +187,7 @@
       .hero-workspace { grid-template-columns: 1fr; gap: 34px; padding: 44px 0 64px; }
       .hero-workspace h1 { font-size: 44px; max-width: 620px; }
       .workspace-shot { margin: 0; }
-      .workspace-shot img { aspect-ratio: 1.48; }
+      .workspace-shot > img { aspect-ratio: 1.48; }
       .session-note { margin-top: 20px; }
       .proof-item { grid-template-columns: 30px 1fr; gap: 12px; }
       .proof-key { grid-column: 2; text-align: left; padding-top: 0; }
@@ -222,10 +236,7 @@
         <div class="session-note"><img src="../images/bot-xiaodou.webp" alt="" /><span data-i18n="sessionNote">Xiaodou keeps an eye on the background work.</span></div>
         <p class="hero-note" data-i18n="heroNote">For macOS, Windows, Linux and WSL. Open source, modular and reversible. Uses your configured models and CLIs.</p>
       </div>
-      <a class="workspace-shot" href="/zh-cn/features/multi-project-workspace/">
-        <img src="../images/workspace/workspace-overview.webp" alt="Real Antigravity workspace with project conversations, quota HUD, reusable assets and Xiaodou" fetchpriority="high" />
-        <span data-i18n="heroShot">Your current Antigravity workspace, with the missing workflow tools in place</span>
-      </a>
+      <div class="workspace-shot workspace-interactive" id="daylight-workspace" role="region" aria-label="Interactive Antigravity feature workspace"></div>
     </section>
 
     <section class="install-section" id="install">
@@ -294,6 +305,8 @@
 
   <footer><div class="wrap"><span>MIT · Crafted by <a href="https://isdou.com">isdou</a></span><a href="https://github.com/isdou/antigravity-isdou-theme">GitHub</a><a href="https://github.com/isdou/antigravity-isdou-theme/releases">Releases</a><a href="/privacy/">Privacy</a><span data-i18n="unofficial">Independent project; not affiliated with Google.</span></div></footer>
 
+  <script src="../workspace-i18n.js"></script>
+  <script src="../workspace.js"></script>
   <script>
     const refParam = new URLSearchParams(location.search).get('ref') || '';
     const installRef = /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(refParam.trim()) ? refParam.trim().toLowerCase() : 'site';

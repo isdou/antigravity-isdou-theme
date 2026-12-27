@@ -305,7 +305,7 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   outline-offset: 1px !important;
 }
 
-:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar {
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) .isdou-t3-acct-avatar {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -326,34 +326,36 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   box-sizing: border-box !important;
 }
 
-:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.is-md {
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) .isdou-t3-acct-avatar.is-md {
   width: 22px !important;
   height: 22px !important;
   font-size: 11px !important;
 }
 
-:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.is-lg {
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) .isdou-t3-acct-avatar.is-lg {
   width: 26px !important;
   height: 26px !important;
   font-size: 12px !important;
 }
 
-:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.has-img {
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) .isdou-t3-acct-avatar.has-img {
   border-color: var(--isdou-sidebar-border) !important;
   background-color: var(--isdou-chip-bg) !important;
 }
 
-:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-img {
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) .isdou-t3-acct-img {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  border-radius: 999px !important;
   object-fit: cover !important;
   display: block !important;
 }
 
-:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover) .isdou-t3-acct-avatar.has-img .isdou-t3-acct-initial {
+:is(#isdou-t3-sidebar-account, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) .isdou-t3-acct-avatar.has-img .isdou-t3-acct-initial {
   opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 #isdou-t3-sidebar-account .isdou-t3-acct-label {
@@ -653,6 +655,66 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   color: var(--isdou-t3-failed) !important;
 }
 
+#isdou-sidebar-account-popover .isdou-ap-billing {
+  margin-top: 6px !important;
+  padding: 7px 6px 3px !important;
+  border-top: 1px solid var(--isdou-composer-divider) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-billing-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 11px !important;
+  font-weight: 550 !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-billing-sub {
+  font-family: var(--font-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: var(--isdou-fg-subtle) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-billing-seg {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 2px !important;
+  border-radius: 7px !important;
+  background-color: color-mix(in srgb, var(--isdou-fg-muted) 9%, transparent) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-bseg-btn {
+  flex: 1 1 50% !important;
+  height: 24px !important;
+  padding: 0 8px !important;
+  border: none !important;
+  border-radius: 5.5px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 520 !important;
+  cursor: pointer !important;
+  transition: background-color 110ms ease, color 110ms ease, box-shadow 110ms ease !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-bseg-btn:hover:not(.is-active):not(:disabled) {
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-sidebar-account-popover .isdou-ap-bseg-btn.is-active {
+  background-color: var(--isdou-composer-card) !important;
+  color: var(--isdou-fg-primary) !important;
+  font-weight: 580 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
 /* 3. 底部横向工具栏（#isdou-t3-sidebar-footer） */
 #isdou-t3-sidebar-footer {
   display: flex !important;
@@ -707,6 +769,10 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar:not([data-testid="settings-sidebar"]
   font-weight: 560 !important;
   letter-spacing: -0.01em !important;
   white-space: nowrap !important;
+}
+
+#isdou-t3-sidebar-footer .isdou-t3-update-btn[hidden] {
+  display: none !important;
 }
 
 #isdou-t3-sidebar-footer .isdou-t3-update-btn.is-busy svg {
@@ -784,27 +850,27 @@ body[data-isdou-t3-sidebar="1"] .bg-sidebar [data-testid="section-header"]:focus
 }
 
 /* 5. 10 色项目 Monogram 与账号头像调色板（浅色 600 阶 / 深色 400 阶） */
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="violet"]  { --isdou-mono-fg: #7C3AED; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="teal"]    { --isdou-mono-fg: #0D9488; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="emerald"] { --isdou-mono-fg: #059669; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="blue"]    { --isdou-mono-fg: #2563EB; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="amber"]   { --isdou-mono-fg: #D97706; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="rose"]    { --isdou-mono-fg: #E11D48; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="indigo"]  { --isdou-mono-fg: #4F46E5; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="cyan"]    { --isdou-mono-fg: #0891B2; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="orange"]  { --isdou-mono-fg: #EA580C; }
-:is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #C026D3; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="violet"]  { --isdou-mono-fg: #7C3AED; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="teal"]    { --isdou-mono-fg: #0D9488; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="emerald"] { --isdou-mono-fg: #059669; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="blue"]    { --isdou-mono-fg: #2563EB; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="amber"]   { --isdou-mono-fg: #D97706; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="rose"]    { --isdou-mono-fg: #E11D48; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="indigo"]  { --isdou-mono-fg: #4F46E5; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="cyan"]    { --isdou-mono-fg: #0891B2; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="orange"]  { --isdou-mono-fg: #EA580C; }
+:is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #C026D3; }
 
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="violet"]  { --isdou-mono-fg: #A78BFA; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="teal"]    { --isdou-mono-fg: #2DD4BF; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="emerald"] { --isdou-mono-fg: #34D399; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="blue"]    { --isdou-mono-fg: #60A5FA; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="amber"]   { --isdou-mono-fg: #FBBF24; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="rose"]    { --isdou-mono-fg: #FB7185; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="indigo"]  { --isdou-mono-fg: #818CF8; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="cyan"]    { --isdou-mono-fg: #22D3EE; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="orange"]  { --isdou-mono-fg: #FB923C; }
-:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover) [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #E879F9; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="violet"]  { --isdou-mono-fg: #A78BFA; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="teal"]    { --isdou-mono-fg: #2DD4BF; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="emerald"] { --isdou-mono-fg: #34D399; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="blue"]    { --isdou-mono-fg: #60A5FA; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="amber"]   { --isdou-mono-fg: #FBBF24; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="rose"]    { --isdou-mono-fg: #FB7185; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="indigo"]  { --isdou-mono-fg: #818CF8; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="cyan"]    { --isdou-mono-fg: #22D3EE; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="orange"]  { --isdou-mono-fg: #FB923C; }
+:is(html[data-ag-theme-mode="dark"], body.dark) :is(.bg-sidebar, #isdou-sidebar-account-popover, #isdou-t3-icon-rail) [data-isdou-tone="fuchsia"] { --isdou-mono-fg: #E879F9; }
 
 /* 6. 项目折叠头与彩色双字母 / 单汉字徽标 */
 .bg-sidebar button[data-testid="project-header"],
@@ -1803,9 +1869,296 @@ body[data-isdou-t3-sidebar="1"] aside.bg-sidebar[data-isdou-conv-sidebar="1"][da
 
 @media (prefers-reduced-motion: reduce) {
   .isdou-t3-icon-btn:active,
+  .isdou-rail-btn:active,
   #isdou-t3-feed-panel .isdou-t3-feed-seg-btn:active,
   #isdou-t3-feed-panel .isdou-t3-feed-act-btn:active,
   #isdou-t3-feed-panel .isdou-t3-feed-card:active {
     transform: none !important;
   }
+}
+
+/* ============================================================================
+ * 12. 双层图标轨 + 可折叠抽屉侧边栏（Codex App 同款布局，data-isdou-sidebar-layout="rail"）
+ * ============================================================================ */
+
+html[data-isdou-sidebar-layout="rail"] [data-testid="sidebar-split"] {
+  padding-left: 48px !important;
+  box-sizing: border-box !important;
+}
+
+/* 双层模式下移除 .agy-sheet 外壳顶栏区框线与阴影（避免侧栏收起时圆角/竖线穿过左上角绿色红绿灯），
+   让 42px 顶栏完全通透平整，由下方 [data-main-content-body] 承载圆角主画布 */
+html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .agy-sheet[data-sheet-inset],
+html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sheet-inset] {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
+html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sheet-inset] [data-main-content-body] {
+  border-radius: 14px !important;
+  box-shadow: var(--isdou-sheet-shadow) !important;
+}
+
+/* 双层模式下隐藏旧版底部横栏、底部账号条与已迁入图标轨的独立侧栏入口行 */
+html[data-isdou-sidebar-layout="rail"] #isdou-t3-sidebar-footer,
+html[data-isdou-sidebar-layout="rail"] #isdou-t3-sidebar-account,
+html[data-isdou-sidebar-layout="rail"] #isdou-assetlib-sidebar-row,
+html[data-isdou-sidebar-layout="rail"] #isdou-projboard-sidebar-row {
+  display: none !important;
+}
+
+/* 最左侧常驻 48px 图标轨（位于 macOS 红绿灯下方，展开与收起抽屉时均保持常驻） */
+#isdou-t3-icon-rail {
+  position: fixed !important;
+  left: 0 !important;
+  top: 42px !important;
+  bottom: 0 !important;
+  width: 48px !important;
+  z-index: 45 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 6px 0 12px !important;
+  box-sizing: border-box !important;
+  background-color: var(--isdou-shell-bg, var(--isdou-sidebar-bg)) !important;
+  user-select: none !important;
+  -webkit-app-region: no-drag !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-top,
+#isdou-t3-icon-rail .isdou-rail-bottom {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-btn {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-btn:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-btn:active {
+  transform: scale(0.94) !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-btn.is-active {
+  background-color: var(--isdou-sidebar-selected, var(--isdou-sidebar-hover)) !important;
+  color: var(--isdou-fg-primary) !important;
+}
+
+/* 更新按钮：有新版本时呈现醒目温暖橙色圆形下载徽标，平时保持柔和低调 */
+#isdou-t3-icon-rail .isdou-rail-upd-btn {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+  color: var(--isdou-fg-muted) !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-upd-btn.has-update {
+  background-color: #ea580c !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.32) !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-upd-btn.has-update:hover {
+  background-color: #dc4c05 !important;
+  color: #ffffff !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-upd-btn[hidden] {
+  display: none !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-upd-btn.is-busy svg {
+  animation: isdouSpin360 0.9s linear infinite !important;
+}
+
+/* 底部用户头像圆钮 */
+#isdou-t3-icon-rail .isdou-rail-acct-btn {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  margin-top: 2px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: transform 120ms ease, box-shadow 120ms ease !important;
+}
+
+#isdou-t3-icon-rail .isdou-rail-acct-btn:hover {
+  box-shadow: 0 0 0 2px var(--isdou-sidebar-border) !important;
+}
+
+#isdou-t3-icon-rail .isdou-t3-acct-avatar.is-rail-avatar {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+}
+
+/* 更多工具浮层（点击左侧轨 "···" 弹出） */
+#isdou-t3-rail-more-pop {
+  position: fixed !important;
+  z-index: 2147483005 !important;
+  min-width: 196px !important;
+  padding: 6px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--isdou-glass-border, var(--isdou-sidebar-border)) !important;
+  background: var(--isdou-glass-surface, var(--isdou-composer-card, #ffffff)) !important;
+  backdrop-filter: var(--isdou-glass-blur, blur(20px)) !important;
+  -webkit-backdrop-filter: var(--isdou-glass-blur, blur(20px)) !important;
+  box-shadow: var(--isdou-popover-shadow, 0 10px 30px rgba(0, 0, 0, 0.14)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+#isdou-t3-rail-more-pop[hidden] {
+  display: none !important;
+}
+
+#isdou-t3-rail-more-pop .isdou-rail-more-item {
+  width: 100% !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 460 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background-color 110ms ease !important;
+}
+
+#isdou-t3-rail-more-pop .isdou-rail-more-item:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+/* 双层模式下的内层抽屉视觉精简（贴合 Codex App 扁平清爽抽屉） */
+html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-conv-sidebar="1"] {
+  background-color: color-mix(in srgb, var(--isdou-canvas-bg) 62%, var(--isdou-shell-bg)) !important;
+  border-top-left-radius: 14px !important;
+  border-left: 1px solid var(--isdou-sidebar-border) !important;
+  border-top: 1px solid var(--isdou-sidebar-border) !important;
+  border-right: 1px solid var(--isdou-sidebar-divider) !important;
+  margin-top: 42px !important;
+  height: calc(100% - 42px) !important;
+  overflow: hidden !important;
+}
+
+/* 抽屉外已有 42px margin-top，隐藏内部多余的顶部拖拽占位条 */
+html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-conv-sidebar="1"] > div:first-child:not(#isdou-t3-sidebar-header) {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  height: auto !important;
+  gap: 6px !important;
+  padding: 12px 12px 6px !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  height: 28px !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-brand-title {
+  font-family: var(--font-sans) !important;
+  font-size: 14.5px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--isdou-fg-primary) !important;
+  padding-left: 4px !important;
+  user-select: none !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-search-btn {
+  flex: 0 0 auto !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  justify-content: center !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-search-btn:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+  box-shadow: none !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-subtle-act {
+  opacity: 0.55 !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr:hover .isdou-t3-subtle-act {
+  opacity: 1 !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 32px !important;
+  padding: 0 8px !important;
+  border: none !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 480 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background-color 110ms ease !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat:hover {
+  background-color: var(--isdou-sidebar-hover) !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat svg {
+  color: var(--isdou-fg-muted) !important;
+  flex-shrink: 0 !important;
 }

@@ -15,6 +15,7 @@ import { ROOT_DIR, USER_DIR } from './paths.mjs';
 import { applyModuleConfigAction } from './module-config.mjs';
 import { applyHiddenProjectsAction, hiddenProjectsProfile } from './hidden-projects.mjs';
 import { applyAccountSnapshotsAction } from './account-snapshots.mjs';
+import { createGeminiKeyVault } from './gemini-key-vault.mjs';
 import { ownsWorkbenchEndpoint } from './host-endpoint.mjs';
 import { createCdpRelaunchController } from './cdp-relaunch.mjs';
 import {
@@ -26,6 +27,7 @@ import {
 import { verifyCoreIntegrity } from '../installer/manifest.mjs';
 
 const __bridgeDir = path.dirname(fileURLToPath(import.meta.url));
+const geminiKeyVault = createGeminiKeyVault({ installDir: ROOT_DIR });
 let getLsLogSig = () => '';
 let getDbSignature = () => null;
 if (fs.existsSync(path.join(__bridgeDir, 'ls-log.mjs'))) {
@@ -462,7 +464,7 @@ export function createCdpManager({
             const bindings = ['__agRequestMetrics', '__agSyncHostThemeMode', '__agRequestPromptSuggestion',
               '__agSkillDexRequest', '__agWorktreeRequest', '__agForkRequest', '__agUpdateRequest',
               '__agExtensionRequest', '__agConfigRequest', '__agAssetRequest', '__agProjectBoardRequest', '__agFilePreviewRequest', '__agHiddenProjectsRequest',
-              '__agAccountSnapshotsRequest', '__agMagpieQuotaRequest', '__agSubagentsRequest', '__agNodeScannerRequest'];
+              '__agAccountSnapshotsRequest', '__agGeminiKeyVaultRequest', '__agMagpieQuotaRequest', '__agSubagentsRequest', '__agNodeScannerRequest'];
             const added = await Promise.all(bindings.map(name =>
               send('Runtime.addBinding', { name, executionContextId: documentContext.id })));
             if (added.some(result => !result || result.error)) { revokeDocument(); return; }
@@ -560,6 +562,40 @@ export function createCdpManager({
                   expression: `window.__ag_on_account_snapshots?.(${JSON.stringify(sender ? reqId : null)},${JSON.stringify(snapshot)})`
                 }).catch(() => {});
               }
+              return;
+            }
+            if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agGeminiKeyVaultRequest') {
+              const { activeConfig } = bundleCtrl.getState();
+              if (!activeConfig.enabled || activeConfig.modules.accountSwitcher === false) return;
+              let req = {};
+              try {
+                req = msg.params.payload ? JSON.parse(String(msg.params.payload)) : {};
+              } catch {}
+              const reqId = String(req?.reqId || '');
+              void (async () => {
+                let out;
+                try {
+                  out = await geminiKeyVault.handleAction(req, { channel: endpoint.channel });
+                } catch (err) {
+                  out = { ok: false, error: err?.message || String(err || 'Gemini Key Vault error') };
+                }
+                const broadcastSafe = out && typeof out === 'object' ? { ...out } : { ok: false };
+                delete broadcastSafe.apiKey;
+                for (const entry of attachedTargets.values()) {
+                  if (!entry.hostConfirmed || entry.isSwarmIframe) continue;
+                  const sender = entry.ws === ws;
+                  const payloadObj = sender ? out : broadcastSafe;
+                  if (!sender && req?.action === 'getStatus') continue;
+                  const payloadJson = JSON.stringify(payloadObj)
+                    .replace(/\u2028/g, '\\u2028')
+                    .replace(/\u2029/g, '\\u2029');
+                  void entry
+                    .send('Runtime.evaluate', {
+                      expression: `window.__ag_on_gemini_key_vault?.(${JSON.stringify(sender ? reqId : null)}, ${payloadJson})`
+                    })
+                    .catch(() => {});
+                }
+              })();
               return;
             }
             if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agRequestMetrics') {
@@ -1018,6 +1054,8 @@ export function createCdpManager({
                   if (action === 'upgrade') {
                     const info = await inspectLatestUpdate(ROOT_DIR, { recordPending: false });
                     if (info.status === 'current' || info.status === 'no-release') {
+                      bundleCtrl.rebuildBundleIfNeeded(true);
+                      void sync();
                       await replyUpdate(info);
                       return;
                     }

@@ -110,6 +110,7 @@ export function buildModuleSnapshot({ userDir, activeConfig = null, codexPetsDir
     ? activeConfig.disabledExtensions
     : [];
   const quotaSource = diskCfg.quotaSource === 'magpie' ? 'magpie' : 'official';
+  const sidebarLayout = diskCfg.sidebarLayout === 'classic' ? 'classic' : activeConfig?.sidebarLayout === 'classic' ? 'classic' : 'rail';
   const companionId = normalizeCompanionId(diskCfg.companionId || activeConfig?.companionId);
   const companionOffsetRatio = normalizeCompanionOffset(
     diskCfg.companionOffsetRatio ?? activeConfig?.companionOffsetRatio
@@ -135,6 +136,7 @@ export function buildModuleSnapshot({ userDir, activeConfig = null, codexPetsDir
     autoUpdate: Boolean(diskCfg.autoUpdate),
     anonymousStats: diskCfg.anonymousStats !== false,
     quotaSource,
+    sidebarLayout,
     companionId: companions.activeId,
     companionOffsetRatio,
     companionRoaming,
@@ -229,6 +231,8 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
       nextCfg.promptSuggestionModel = m;
     } else if (key === 'quotaSource') {
       nextCfg.quotaSource = val === 'magpie' ? 'magpie' : 'official';
+    } else if (key === 'sidebarLayout') {
+      nextCfg.sidebarLayout = val === 'classic' ? 'classic' : 'rail';
     } else if (key === 'autoUpdate') {
       nextCfg.autoUpdate = Boolean(val);
     } else if (key === 'anonymousStats') {
@@ -259,6 +263,7 @@ export function applyModuleConfigAction({ userDir, req = {}, activeConfig = null
     ? {
         enabled: nextCfg.enabled !== false,
         preset: nextCfg.preset || activeConfig?.preset || 'linear-light',
+        sidebarLayout: nextCfg.sidebarLayout === 'classic' ? 'classic' : 'rail',
         companionId: nextCfg.companionId || activeConfig?.companionId,
         companionOffsetRatio: nextCfg.companionOffsetRatio ?? activeConfig?.companionOffsetRatio,
         companionRoaming:

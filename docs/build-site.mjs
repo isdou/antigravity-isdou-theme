@@ -83,6 +83,7 @@ function layout(page, lang, text, body, { article = true, customSchema = null } 
   <link rel="canonical" href="${url}">
 ${hreflangTags}
   <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/workspace.css">
   <link rel="icon" type="image/png" href="${site}/images/logo.png">
   <meta property="og:type" content="${article ? 'article' : 'website'}">
   <meta property="og:title" content="${esc(text.title)}">
@@ -242,6 +243,8 @@ function renderJaKoHome(lang) {
 <header class="hero"><p class="eyebrow">${esc(h.eyebrow)}</p><h1>${esc(h.headline)}</h1><p class="answer">${esc(h.answer)}</p><div class="byline"><span>${l.read}: <time datetime="${contentDate}">${contentDate}</time></span><span>macOS · Windows · Linux / WSL</span><span>MIT</span></div><div class="hero-actions"><a class="button" href="#install">${esc(h.ctaInstall)}</a><a class="button secondary" href="${urlFor('features', lang)}">${esc(h.ctaFeatures)}</a><a class="button secondary" href="${repository}">GitHub</a></div></header>
 ${installBlock(lang, `home-${lang}`)}
 <figure class="screenshot"><img src="${site}/images/workspace/workspace-overview.webp" alt="${esc(h.title)}" width="1120" height="700"><figcaption>${esc(h.description)}</figcaption></figure>
+<div id="daylight-workspace" class="workspace-shot workspace-interactive" role="region" aria-label="Interactive Antigravity feature workspace"></div>
+<script src="/workspace-i18n.js"></script><script src="/workspace.js"></script>
 <section><h2>${esc(h.highlightsTitle)}</h2><div class="directory">${cards}</div></section>
 <section class="prose"><h2>${esc(h.boundariesTitle)}</h2>${h.boundaries.map(([title, p]) => `<section><h3>${esc(title)}</h3><p>${esc(p)}</p></section>`).join('')}</section>
 <section id="faq" class="faq"><h2>${l.faq}</h2>${h.faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>

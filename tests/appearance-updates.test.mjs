@@ -225,6 +225,18 @@ test('inspectLatestUpdate and prepareProgramUpgrade verify ZIP archives and guar
   assert.equal(inspected.hasZipAsset, true);
   assert.equal(readPresentation(dir, manifest).pending, newVer);
 
+  // 当远端已经是当前版本时，自动清掉残留的 pending 状态，避免侧栏更新圆钮长亮不退
+  const currentReq = async () =>
+    Response.json({
+      tag_name: `v${manifest.version}`,
+      draft: false,
+      prerelease: false,
+      assets: []
+    });
+  const currentRes = await inspectLatestUpdate(dir, { request: currentReq });
+  assert.equal(currentRes.status, 'current');
+  assert.equal(readPresentation(dir, manifest).pending, null);
+
   const prep = await prepareProgramUpgrade(dir, { request, verifyIntegrity: verifyCoreIntegrity });
   t.after(() => fs.rmSync(prep.tmpDir, { recursive: true, force: true }));
   assert.equal(prep.ok, true);

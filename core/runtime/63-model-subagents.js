@@ -59,6 +59,7 @@
       const PICKER_ID = 'isdou-subagents-picker';
       const MENTION_ID = 'isdou-subagents-mention';
       const MODEL_ROW_ID = 'isdou-orchestrator-model-row';
+      const SETTINGS_ORCH_ID = 'isdou-settings-models-ext-orch';
       const ORCH_PILL_ID = 'isdou-orch-composer-pill';
       const ORCH_POP_ID = 'isdou-orch-usage-pop';
       const TOAST_ID = 'isdou-drop-toast';
@@ -111,6 +112,9 @@
       let modelMenuWatcher = 0;
       let snapshot = null;
       let lastSnapshotAt = 0;
+      let lastSettingsProbeAt = 0;
+      let settingsDomObs = null;
+      let settingsSyncRaf = 0;
       let loading = false;
       let editingAgent = null; // null | object
       let customModelInput = false;
@@ -532,8 +536,10 @@
         if (res?.ok) {
           snapshot = res;
           lastSnapshotAt = Date.now();
+          if (probe) lastSettingsProbeAt = lastSnapshotAt;
           syncComposerButton();
           injectOrchestratorIntoModelMenu();
+          syncNativeModelsSettingsCard();
         } else if (res?.error && (isOpen || pickerOpen)) {
           showToast(res.error, 'warn');
         }
@@ -876,6 +882,7 @@
           lastSnapshotAt = Date.now();
           syncComposerButton();
           injectOrchestratorIntoModelMenu();
+          syncNativeModelsSettingsCard();
           if (isOpen) renderModal();
           const label = [res.orchestrator?.executorLabel, res.orchestrator?.reviewerLabel].filter(Boolean).join(' · ');
           showToast(
@@ -1007,6 +1014,201 @@
         };
         setTimeout(tick, 40);
         modelMenuWatcher = setInterval(tick, 90);
+      }
+
+      /* ----------------------------------------------------------------------
+       * 系统设置 -> 「智能体 · 模型」页原生同卡直嵌「外部模型编排」选项行
+       * （直接长在原生 Orchestrator 设置卡片内部最底下，作为它的第 3/4 行；无原生卡时自动兜底成卡）
+       * ---------------------------------------------------------------------- */
+      function findNativeModelsSettingsOrchestratorAnchor() {
+        const modal = document.querySelector('.settings-modal-container');
+        if (!modal) return null;
+
+        // 确认左侧导航中「模型 / Models」当前处于激活页（aria-current="page"）
+        const modelsNav = modal.querySelector('[data-testid="settings-nav-item-Models"]');
+        const isModelsNavActive = Boolean(modelsNav && modelsNav.getAttribute('aria-current') === 'page');
+        if (modelsNav && !isModelsNavActive) return null;
+
+        // 情况 A：原生 Orchestrator 设置卡片存在时，直接锚定进它自己的 .agy-card 内部底部（同卡无缝续行）
+        const execRow =
+          modal.querySelector('#models-executor-model') ||
+          modal.querySelector('[data-testid="orchestrator-executor-model"]')?.closest?.('#models-executor-model') ||
+          modal.querySelector('#models-orchestrator-model') ||
+          modal.querySelector('#models-orchestrator-mode') ||
+          modal.querySelector('[data-testid="orchestrator-model"]')?.parentElement;
+        if (execRow) {
+          const nativeScreen = execRow.closest('.max-w-2xl')?.parentElement;
+          if (nativeScreen && nativeScreen.style.display === 'none') return null;
+          const agyCard = execRow.closest('.agy-card') || execRow.parentElement;
+          if (agyCard) {
+            return { modal, mode: 'inside-card', cardHost: agyCard, hostStack: null, beforeEl: null };
+          }
+        }
+
+        // 情况 B：自带 Gemini API Key 导致原生 Orchestrator 卡片被官方隐藏时，在原位置兜底渲染同款卡片
+        if (!isModelsNavActive) return null;
+        const apiKeysSec = modal.querySelector('[data-testid="api-keys-section"]');
+        if (apiKeysSec && apiKeysSec.parentElement) {
+          const nativeScreen = apiKeysSec.closest('.max-w-2xl')?.parentElement;
+          if (nativeScreen && nativeScreen.style.display === 'none') return null;
+          return { modal, mode: 'standalone-section', cardHost: null, hostStack: apiKeysSec.parentElement, beforeEl: apiKeysSec };
+        }
+
+        const mainWrap = modal.querySelector('[data-testid="settings-main-scroller"] .max-w-2xl > .flex.flex-col.gap-8');
+        if (mainWrap) {
+          const nativeScreen = mainWrap.closest('.max-w-2xl')?.parentElement;
+          if (nativeScreen && nativeScreen.style.display === 'none') return null;
+          return { modal, mode: 'standalone-section', cardHost: null, hostStack: mainWrap, beforeEl: mainWrap.firstElementChild || null };
+        }
+        return null;
+      }
+
+      function syncNativeModelsSettingsCard() {
+        if (disposed) return false;
+        const found = findNativeModelsSettingsOrchestratorAnchor();
+        if (!found) {
+          document.getElementById(SETTINGS_ORCH_ID)?.remove();
+          return false;
+        }
+        const { mode, cardHost, hostStack, beforeEl } = found;
+        const isInsideCard = mode === 'inside-card';
+
+        // 进入设置 -> 模型页或超过 20s 未探测网关时，自动静默刷新最新外部模型列表
+        const now = Date.now();
+        if (!loading && (!snapshot || now - lastSettingsProbeAt > 20000)) {
+          lastSettingsProbeAt = now;
+          void refreshSnapshot(true);
+        }
+
+        let block = document.getElementById(SETTINGS_ORCH_ID);
+        if (!block) {
+          block = document.createElement('div');
+          block.id = SETTINGS_ORCH_ID;
+          block.setAttribute('data-ag-i18n-exclude', 'true');
+        }
+        block.setAttribute('data-mode', mode);
+        block.className = isInsideCard ? 'w-full is-inside-card' : 'space-y-2 is-standalone';
+
+        if (isInsideCard && cardHost) {
+          if (block.parentElement !== cardHost || cardHost.lastElementChild !== block) {
+            cardHost.appendChild(block);
+          }
+        } else if (hostStack) {
+          if (beforeEl) {
+            if (block.parentElement !== hostStack || block.nextElementSibling !== beforeEl) {
+              hostStack.insertBefore(block, beforeEl);
+            }
+          } else if (block.parentElement !== hostStack) {
+            hostStack.appendChild(block);
+          }
+        }
+
+        const orch = snapshot?.orchestrator || { enabled: false, executor: {}, reviewer: {}, activeCount: 0 };
+        const isOn = Boolean(orch.enabled);
+        const execOpts = renderOrchestratorModelOptions(orch.executor);
+        const revOpts = renderOrchestratorModelOptions(orch.reviewer);
+        const hasReviewer = Boolean(orch.reviewer?.kind);
+
+        const sig = [
+          mode,
+          getIsdouLocale(),
+          isOn ? '1' : '0',
+          loading ? '1' : '0',
+          hasReviewer ? '1' : '0',
+          orch.activeCount || 0,
+          execOpts,
+          revOpts
+        ].join('||');
+
+        if (block.dataset.sig === sig) return true;
+        block.dataset.sig = sig;
+
+        const rowsHtml =
+          `<div class="isdou-smo-row">` +
+          `<div class="isdou-smo-copy">` +
+          `<div class="isdou-smo-title-line">` +
+          `<span class="isdou-smo-row-title">${esc(L('外部模型编排', 'External Orchestrator'))}</span>` +
+          (isOn && orch.activeCount > 0
+            ? `<span class="isdou-smo-badge is-on">${esc(L('已启用', 'Active'))}</span>`
+            : '') +
+          `</div>` +
+          `<div class="isdou-smo-row-desc">${esc(
+            L(
+              '将检索、实现起草与排查子任务分流到 Magpie、本机 CLI 或自定义网关模型（独立计费，不占主模型额度）。',
+              'Route search, drafting, and debugging subtasks to Magpie, local CLIs, or custom API models without using primary quota.'
+            )
+          )}</div>` +
+          `</div>` +
+          `<div class="isdou-smo-ctrl">` +
+          `<div class="isdou-smo-select-wrap">` +
+          `<select class="isdou-smo-select" data-smo-slot="executor" aria-label="${esc(L('外部模型编排', 'External Orchestrator'))}">${execOpts}</select>` +
+          `<span class="isdou-smo-chevron" aria-hidden="true"></span>` +
+          `</div>` +
+          `<button type="button" class="isdou-smo-gear" data-smo-act="open-studio" title="${esc(L('配置模型来源、API 网关与二审模型…', 'Configure providers, API gateways & reviewer model…'))}" aria-label="${esc(L('打开外部模型设置', 'Open External Model Settings'))}">${GEAR_SVG}</button>` +
+          `</div>` +
+          `</div>` +
+          ((isOn || hasReviewer)
+            ? `<div class="isdou-smo-row is-sub">` +
+              `<div class="isdou-smo-copy">` +
+              `<div class="isdou-smo-title-line"><span class="isdou-smo-row-title">${esc(L('外部审核模型（可选）', 'External Reviewer (optional)'))}</span></div>` +
+              `<div class="isdou-smo-row-desc">${esc(L('关键方案或较大改动完成前做跨模型独立二审与边界挑刺。', 'Independent cross-model second opinion and edge-case review before major changes.'))}</div>` +
+              `</div>` +
+              `<div class="isdou-smo-ctrl">` +
+              `<div class="isdou-smo-select-wrap">` +
+              `<select class="isdou-smo-select" data-smo-slot="reviewer" aria-label="${esc(L('外部审核模型（可选）', 'External Reviewer (optional)'))}">${revOpts}</select>` +
+              `<span class="isdou-smo-chevron" aria-hidden="true"></span>` +
+              `</div>` +
+              `</div>` +
+              `</div>`
+            : '');
+
+        if (isInsideCard) {
+          block.innerHTML = rowsHtml;
+        } else {
+          block.innerHTML =
+            `<div class="flex flex-col gap-1">` +
+            `<div class="flex items-center justify-between"><h3 class="m-0 font-medium">${esc(L('Orchestrator 设置', 'Orchestrator settings'))}</h3></div>` +
+            `<div class="text-sm text-muted-foreground leading-relaxed">${esc(
+              L(
+                '选择与当前主模型搭配协同的外部执行器或二审模型，用更少的主模型额度获得高质量结果。',
+                'Pair your primary model with faster or specialized external models to save primary quota while keeping high quality.'
+              )
+            )}</div>` +
+            `</div>` +
+            `<div class="agy-card isdou-smo-card">${rowsHtml}</div>`;
+        }
+
+        block.querySelector('[data-smo-act="open-studio"]')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openModal('orchestrator');
+        });
+
+        block.querySelectorAll('select[data-smo-slot]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const slotKey = sel.getAttribute('data-smo-slot') === 'reviewer' ? 'reviewer' : 'executor';
+            const nextSlot = decodeOrchSlotValue(sel.value);
+            const cur = snapshot?.orchestrator || { enabled: false, executor: {}, reviewer: {} };
+            const updated = { ...cur, [slotKey]: nextSlot };
+            const nextHasAny = Boolean(updated.executor?.kind || updated.reviewer?.kind);
+            void persistOrchestrator(
+              { ...updated, enabled: nextHasAny },
+              nextHasAny
+                ? L('已切换至外部模型编排', 'External Orchestrator updated')
+                : L('已关闭外部模型编排', 'External Orchestrator disabled')
+            );
+          });
+        });
+
+        return true;
+      }
+
+      function scheduleSettingsModelsSync() {
+        if (settingsSyncRaf || disposed) return;
+        settingsSyncRaf = requestAnimationFrame(() => {
+          settingsSyncRaf = 0;
+          syncNativeModelsSettingsCard();
+        });
       }
 
       function renderPicker() {
@@ -1688,7 +1890,9 @@
           snapshot = res;
           lastSnapshotAt = Date.now();
           syncComposerButton();
-          renderModal();
+          injectOrchestratorIntoModelMenu();
+          syncNativeModelsSettingsCard();
+          if (isOpen) renderModal();
           if (toastMsg) showToast(toastMsg, 'ok');
         } else {
           showToast(res?.error || '保存编排失败', 'warn');
@@ -2096,8 +2300,9 @@
       const onLocaleChanged = () => {
         if (disposed) return;
         syncComposerButton();
+        syncNativeModelsSettingsCard();
         if (isOpen) renderModal();
-        if (orchPopOpen) renderOrchPop();
+        if (orchPopOpen) renderOrchUsagePopover();
         if (pickerOpen) renderPicker();
       };
 
@@ -2109,7 +2314,26 @@
       window.addEventListener('resize', onResize);
       window.addEventListener('isdou:locale-changed', onLocaleChanged);
 
-      syncTimer = setInterval(syncComposerButton, 1400);
+      if (document.body && typeof MutationObserver !== 'undefined') {
+        settingsDomObs = new MutationObserver((mutations) => {
+          if (document.querySelector('.settings-modal-container')) {
+            for (let i = 0; i < mutations.length; i++) {
+              const t = mutations[i].target;
+              if (t && t.nodeType === 1 && t.closest?.(`#${SETTINGS_ORCH_ID}`)) continue;
+              scheduleSettingsModelsSync();
+              return;
+            }
+          } else if (document.getElementById(SETTINGS_ORCH_ID)) {
+            document.getElementById(SETTINGS_ORCH_ID)?.remove();
+          }
+        });
+        settingsDomObs.observe(document.body, { childList: true, subtree: true });
+      }
+
+      syncTimer = setInterval(() => {
+        syncComposerButton();
+        syncNativeModelsSettingsCard();
+      }, 1400);
       usagePollTimer = setInterval(() => {
         if (!disposed && snapshot?.orchestrator?.enabled && document.visibilityState !== 'hidden') {
           void refreshSnapshot(false);
@@ -2117,6 +2341,7 @@
       }, 12000);
       setTimeout(() => {
         syncComposerButton();
+        syncNativeModelsSettingsCard();
         void refreshSnapshot(false);
       }, 650);
 
@@ -2125,6 +2350,7 @@
         close: closeModal,
         openPicker: (view) => openPicker(document.getElementById(COMPOSER_BTN_ID), view || 'list'),
         closePicker,
+        syncSettingsCard: syncNativeModelsSettingsCard,
         isOpen: () => isOpen
       };
 
@@ -2133,6 +2359,8 @@
         if (syncTimer) clearInterval(syncTimer);
         if (usagePollTimer) clearInterval(usagePollTimer);
         if (mentionRaf) cancelAnimationFrame(mentionRaf);
+        if (settingsSyncRaf) cancelAnimationFrame(settingsSyncRaf);
+        if (settingsDomObs) settingsDomObs.disconnect();
         if (modelMenuWatcher) clearInterval(modelMenuWatcher);
         document.removeEventListener('keydown', onKeyDown, true);
         document.removeEventListener('input', onInputOrCaret, true);
@@ -2141,7 +2369,9 @@
         document.removeEventListener('click', onDocClickCapture, true);
         window.removeEventListener('resize', onResize);
         window.removeEventListener('isdou:locale-changed', onLocaleChanged);
-        document.querySelectorAll(`#${COMPOSER_BTN_ID}, #${MODEL_ROW_ID}, #${ORCH_PILL_ID}`).forEach((el) => el.remove());
+        document
+          .querySelectorAll(`#${COMPOSER_BTN_ID}, #${MODEL_ROW_ID}, #${SETTINGS_ORCH_ID}, #${ORCH_PILL_ID}`)
+          .forEach((el) => el.remove());
         hideMentionBar();
         document.getElementById(ORCH_POP_ID)?.remove();
         document.getElementById(PICKER_ID)?.remove();

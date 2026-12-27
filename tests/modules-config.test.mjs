@@ -85,6 +85,12 @@ test('applyModuleConfigAction toggles individual modules, presets, master switch
 
     const defaultQuotaSource = buildModuleSnapshot({ userDir: tmpDir });
     assert.equal(defaultQuotaSource.quotaSource, 'official');
+    assert.equal(defaultQuotaSource.sidebarLayout, 'rail');
+    const rPrefSidebarLayout = applyModuleConfigAction({
+      userDir: tmpDir,
+      req: { action: 'setPreference', key: 'sidebarLayout', value: 'classic' }
+    });
+    assert.equal(rPrefSidebarLayout.snapshot.sidebarLayout, 'classic');
     const rPrefQuotaSource = applyModuleConfigAction({
       userDir: tmpDir,
       req: { action: 'setPreference', key: 'quotaSource', value: 'magpie' }

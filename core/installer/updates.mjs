@@ -335,6 +335,13 @@ export async function inspectLatestUpdate(root, { request = fetch, recordPending
     return { ok: true, status: 'no-release', currentVersion: current, version: current, isDevTree: devTree };
   }
   if (ev.upToDate) {
+    if (!devTree && fs.existsSync(presentationDbPath(root))) {
+      try {
+        transaction(root, db => {
+          db.prepare('UPDATE presentation SET pending=NULL WHERE id=1 AND pending IS NOT NULL').run();
+        });
+      } catch {}
+    }
     return {
       ok: true,
       status: 'current',

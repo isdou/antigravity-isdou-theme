@@ -365,6 +365,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         ? userCfg.promptSuggestionModel.trim()
         : 'gemini-3.8-flash-low';
     const quotaSource = userCfg.quotaSource === 'magpie' ? 'magpie' : 'official';
+    const sidebarLayout = userCfg.sidebarLayout === 'classic' ? 'classic' : 'rail';
 
     const disabledExtensions = Array.isArray(userCfg.disabledExtensions)
       ? userCfg.disabledExtensions.map((x) => String(x || '').trim()).filter(Boolean)
@@ -398,6 +399,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       enabled,
       channel,
       preset,
+      sidebarLayout,
       telemetryLayout,
       telemetryCacheMode,
       contextLimit,
@@ -405,6 +407,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       fallbackContextLimit,
       promptSuggestionModel,
       quotaSource,
+      sidebarLayout,
       companionId,
       companionOffsetRatio,
       companionRoaming,
@@ -459,6 +462,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
           telemetryLayout,
           telemetryCacheMode,
           quotaSource,
+          sidebarLayout,
           companionId: activeCompanion ? activeCompanion.id : '',
           modules,
           themeVars,
@@ -479,6 +483,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
       platform: process.platform,
       enabled,
       preset,
+      sidebarLayout,
       telemetryLayout,
       telemetryCacheMode,
       cssText: baseCss,
@@ -502,6 +507,7 @@ export function createBundleController({ safeMode = false, cliChannel = null, ha
         telemetryCacheMode,
         promptSuggestionModel,
         quotaSource,
+        sidebarLayout,
         companionId,
         companionOffsetRatio,
         companionRoaming,

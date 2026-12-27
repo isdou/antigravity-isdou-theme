@@ -428,8 +428,14 @@ test('external orchestrator configures executor/reviewer models directly, runs v
     assert.equal(fs.existsSync(rulesFile), false);
 
     const headSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/00-head.js'), 'utf8');
+    const runtimeSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/runtime/63-model-subagents.js'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'core/styles/43-model-subagents.css'), 'utf8');
     assert.match(headSrc, /#isdou-orchestrator-model-row/);
+    assert.match(headSrc, /#isdou-settings-models-ext-orch/);
     assert.match(headSrc, /#isdou-orch-usage-pop/);
+    assert.match(runtimeSrc, /#models-executor-model/);
+    assert.match(runtimeSrc, /syncNativeModelsSettingsCard/);
+    assert.match(cssSrc, /#isdou-settings-models-ext-orch\s*\{/);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

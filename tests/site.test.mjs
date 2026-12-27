@@ -55,6 +55,13 @@ test('homepages have independent language, canonical, hreflang and static locali
   assert.ok(!en.includes('images/promo/'));
   assert.ok(!zh.includes('let lang = \'en\';'));
   assert.ok(zh.includes("let lang = 'zh';"));
+  assert.ok(zh.includes('id="daylight-workspace"'));
+  assert.ok(zh.includes('src="../workspace.js"'));
+  assert.ok(en.includes('id="daylight-workspace"'));
+  assert.ok(en.includes('src="./workspace.js"'));
+  assert.ok(fs.existsSync(path.join(root, 'workspace.css')));
+  assert.ok(fs.existsSync(path.join(root, 'workspace.js')));
+  assert.ok(fs.existsSync(path.join(root, 'images/companions/xiaodou-claude-code.webp')));
   assert.ok(zh.includes('poster="../images/workspace/workspace-overview.webp"'));
   assert.ok(zh.includes('src="../images/antigravity-workflow-demo.mp4"'));
   assert.ok(!zh.includes('id="langToggle"'));

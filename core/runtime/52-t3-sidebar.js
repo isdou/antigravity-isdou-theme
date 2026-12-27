@@ -315,6 +315,11 @@
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED && MODULES.theme !== false) {
     (() => {
       const BODY_ATTR = 'data-isdou-t3-sidebar';
+      const LAYOUT_ATTR = 'data-isdou-sidebar-layout';
+      const SIDEBAR_LAYOUT = boot.sidebarLayout === 'classic' ? 'classic' : 'rail';
+      const IS_RAIL_LAYOUT = SIDEBAR_LAYOUT === 'rail';
+      const RAIL_ID = 'isdou-t3-icon-rail';
+      const RAIL_MORE_POP_ID = 'isdou-t3-rail-more-pop';
       const HEADER_ID = 'isdou-t3-sidebar-header';
       const FEED_PANEL_ID = 'isdou-t3-feed-panel';
       const FEED_MODE_ATTR = 'data-isdou-feed-mode';
@@ -405,7 +410,23 @@
         plusUser:
           '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>',
         close:
-          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>'
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>',
+        railHome:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.3 2.5a1.1 1.1 0 0 1 1.4 0l8.2 7.1a1 1 0 0 1-.65 1.76H19v8.14a1.5 1.5 0 0 1-1.5 1.5h-3.6a.9.9 0 0 1-.9-.9v-4.6a1 1 0 0 0-1-1h-0a1 1 0 0 0-1 1v4.6a.9.9 0 0 1-.9.9H6.5A1.5 1.5 0 0 1 5 19.5v-8.14H3.75a1 1 0 0 1-.65-1.76l8.2-7.1Z"/></svg>',
+        railAssets:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.5"></rect><circle cx="7.5" cy="8.5" r="1.2"></circle><path d="m17 13-3.2-3.2a1.4 1.4 0 0 0-2 0L6.5 15"></path><path d="M9 20h9.5A2.5 2.5 0 0 0 21 17.5V9"></path></svg>',
+        railClock:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 13.8"></polyline></svg>',
+        railBooks:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h3v15H5z"></path><path d="M10.5 4.5h3v15h-3z"></path><path d="m15.8 5.2 2.9-.7 2.8 14.3-2.9.7z"></path></svg>',
+        railPlugins:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 5 0c0 1.4-1.1 2-1.8 2.6-.5.4-.7.9-.7 1.4"></path><path d="M12 16.8h.01"></path></svg>',
+        railMore:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.65"></circle><circle cx="12" cy="12" r="1.65"></circle><circle cx="18.5" cy="12" r="1.65"></circle></svg>',
+        railWorktree:
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="6.5" r="2.5"></circle><circle cx="6.5" cy="17.5" r="2.5"></circle><path d="M6.5 9v6"></path><path d="M17.5 9a5 5 0 0 1-5 5H9"></path></svg>',
+        railDownload:
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7.5 11.5 4.5 4.5 4.5-4.5"></path><path d="M5 19.5h14"></path></svg>'
       };
 
       const PROVIDER_SVGS = {
@@ -495,12 +516,16 @@
 
       function renderUpdateButton(btn) {
         if (!btn) return;
-        const curVer = boot.programVersion ? `v${boot.programVersion}` : '';
+        const isRailBtn = btn.classList.contains('isdou-rail-upd-btn');
+        const hasPending = Boolean(pendingUpdateNotice && pendingUpdateNotice.version);
         btn.classList.toggle('is-busy', updateBusy);
-        if (pendingUpdateNotice && pendingUpdateNotice.version) {
+        if (hasPending) {
+          btn.hidden = false;
           btn.classList.add('has-update');
           const verLabel = `v${pendingUpdateNotice.version}`;
-          btn.innerHTML = `${SVG_ICONS.update}<span class="isdou-t3-upd-ver">升级 ${escapeHtml(verLabel)}</span>`;
+          btn.innerHTML = isRailBtn
+            ? SVG_ICONS.railDownload
+            : `${SVG_ICONS.update}<span class="isdou-t3-upd-ver">升级 ${escapeHtml(verLabel)}</span>`;
           btn.setAttribute('aria-label', `升级主题至 ${verLabel}`);
           btn.setAttribute(
             'title',
@@ -509,17 +534,17 @@
               : `发现新版本 ${verLabel}，点击原地升级并保留配置`
           );
         } else {
+          // 已经是最新版时彻底收起侧边栏下载升级圆钮（手动检查更新入口统一在设置 -> isdou 主题）
           btn.classList.remove('has-update');
-          btn.innerHTML = SVG_ICONS.update;
-          btn.setAttribute('aria-label', '检查主题更新');
-          btn.setAttribute('title', curVer ? `检查主题更新 (${curVer})` : '检查主题更新');
+          btn.hidden = !updateBusy;
         }
       }
 
       async function handleUpdateAction(mode = 'auto') {
         if (disposed || updateBusy) return;
-        const footer = document.getElementById(FOOTER_ID);
-        const btn = footer?.querySelector('[data-isdou-action="theme-update"]');
+        const syncAllUpdBtns = () => {
+          document.querySelectorAll('[data-isdou-action="theme-update"]').forEach(renderUpdateButton);
+        };
         const wantUpgrade = mode === 'upgrade' || (mode === 'auto' && Boolean(pendingUpdateNotice?.version));
 
         if (wantUpgrade && boot.isDevTree && pendingUpdateNotice?.url) {
@@ -529,7 +554,7 @@
         }
 
         updateBusy = true;
-        renderUpdateButton(btn);
+        syncAllUpdBtns();
         showToast(wantUpgrade ? `正在下载并校验 v${pendingUpdateNotice?.version || ''}…` : '正在检查主题更新…', 'info');
 
         try {
@@ -574,9 +599,15 @@
           }
         } finally {
           updateBusy = false;
-          renderUpdateButton(document.getElementById(FOOTER_ID)?.querySelector('[data-isdou-action="theme-update"]'));
+          syncAllUpdBtns();
         }
       }
+
+      window.__isdouThemeUpdater = {
+        check: () => handleUpdateAction('check'),
+        upgrade: () => handleUpdateAction('upgrade'),
+        hasPending: () => Boolean(pendingUpdateNotice && pendingUpdateNotice.version)
+      };
 
       function escapeHtml(str) {
         return String(str ?? '')
@@ -1534,28 +1565,57 @@
           hdr = document.createElement('div');
           hdr.id = HEADER_ID;
           hdr.setAttribute('data-ag-i18n-exclude', 'true');
-          hdr.innerHTML =
-            '<button type="button" class="isdou-t3-search-btn" aria-label="搜索会话" title="搜索会话">' +
-            SVG_ICONS.search +
-            '<span class="isdou-t3-search-label">搜索</span>' +
-            '</button>' +
-            '<div class="isdou-t3-hdr-actions">' +
-            '<button type="button" class="isdou-t3-icon-btn isdou-t3-feed-toggle-btn" data-isdou-action="activity-feed" aria-label="按时间排序全局对话" title="按时间排序全局对话 (' +
-            FEED_SHORTCUT_LABEL +
-            ')">' +
-            SVG_ICONS.bell +
-            '<span class="isdou-t3-feed-badge" hidden></span>' +
-            '</button>' +
-            '<button type="button" class="isdou-t3-icon-btn" data-isdou-action="filter" aria-label="显示选项" title="显示选项">' +
-            SVG_ICONS.filter +
-            '</button>' +
-            '<button type="button" class="isdou-t3-icon-btn" data-isdou-action="add-project" aria-label="新建项目" title="新建项目">' +
-            SVG_ICONS.folderPlus +
-            '</button>' +
-            '<button type="button" class="isdou-t3-icon-btn isdou-t3-compose-btn" data-isdou-action="new-chat" aria-label="新建对话" title="新建对话">' +
-            SVG_ICONS.squarePen +
-            '</button>' +
-            '</div>';
+          if (IS_RAIL_LAYOUT) {
+            hdr.className = 'is-rail-drawer-hdr';
+            hdr.innerHTML =
+              '<div class="isdou-t3-drawer-top">' +
+              '<span class="isdou-t3-brand-title">Antigravity</span>' +
+              '<div class="isdou-t3-hdr-actions">' +
+              '<button type="button" class="isdou-t3-icon-btn isdou-t3-feed-toggle-btn" data-isdou-action="activity-feed" aria-label="按时间排序全局对话" title="按时间排序全局对话 (' +
+              FEED_SHORTCUT_LABEL +
+              ')">' +
+              SVG_ICONS.bell +
+              '<span class="isdou-t3-feed-badge" hidden></span>' +
+              '</button>' +
+              '<button type="button" class="isdou-t3-icon-btn isdou-t3-search-btn" aria-label="搜索会话" title="搜索会话">' +
+              SVG_ICONS.search +
+              '</button>' +
+              '<button type="button" class="isdou-t3-icon-btn isdou-t3-subtle-act" data-isdou-action="add-project" aria-label="新建项目" title="新建项目">' +
+              SVG_ICONS.folderPlus +
+              '</button>' +
+              '<button type="button" class="isdou-t3-icon-btn isdou-t3-subtle-act" data-isdou-action="filter" aria-label="显示选项" title="显示选项">' +
+              SVG_ICONS.filter +
+              '</button>' +
+              '</div>' +
+              '</div>' +
+              '<button type="button" class="isdou-t3-drawer-newchat" data-isdou-action="new-chat" aria-label="新对话" title="新对话">' +
+              SVG_ICONS.squarePen +
+              '<span>新对话</span>' +
+              '</button>';
+          } else {
+            hdr.innerHTML =
+              '<button type="button" class="isdou-t3-search-btn" aria-label="搜索会话" title="搜索会话">' +
+              SVG_ICONS.search +
+              '<span class="isdou-t3-search-label">搜索</span>' +
+              '</button>' +
+              '<div class="isdou-t3-hdr-actions">' +
+              '<button type="button" class="isdou-t3-icon-btn isdou-t3-feed-toggle-btn" data-isdou-action="activity-feed" aria-label="按时间排序全局对话" title="按时间排序全局对话 (' +
+              FEED_SHORTCUT_LABEL +
+              ')">' +
+              SVG_ICONS.bell +
+              '<span class="isdou-t3-feed-badge" hidden></span>' +
+              '</button>' +
+              '<button type="button" class="isdou-t3-icon-btn" data-isdou-action="filter" aria-label="显示选项" title="显示选项">' +
+              SVG_ICONS.filter +
+              '</button>' +
+              '<button type="button" class="isdou-t3-icon-btn" data-isdou-action="add-project" aria-label="新建项目" title="新建项目">' +
+              SVG_ICONS.folderPlus +
+              '</button>' +
+              '<button type="button" class="isdou-t3-icon-btn isdou-t3-compose-btn" data-isdou-action="new-chat" aria-label="新建对话" title="新建对话">' +
+              SVG_ICONS.squarePen +
+              '</button>' +
+              '</div>';
+          }
 
           hdr.querySelector('.isdou-t3-search-btn')?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1891,15 +1951,27 @@
 
       function positionAccountPopover() {
         const pop = document.getElementById(ACCOUNT_POPOVER_ID);
+        const railAcct = IS_RAIL_LAYOUT
+          ? document.querySelector(`#${RAIL_ID} [data-isdou-rail="account"]`)
+          : null;
         const bar = document.getElementById(ACCOUNT_BAR_ID);
-        if (!pop || pop.hidden || !bar) return;
-        const rect = bar.getBoundingClientRect();
+        const anchorEl = railAcct || bar;
+        if (!pop || pop.hidden || !anchorEl) return;
+        const rect = anchorEl.getBoundingClientRect();
         if (!rect || rect.width <= 0) {
           closeAccountPopover();
           return;
         }
         const vw = window.innerWidth || 1280;
         const vh = window.innerHeight || 800;
+        if (railAcct) {
+          const width = Math.min(276, vw - 68);
+          pop.style.width = `${Math.round(width)}px`;
+          pop.style.left = `${Math.round(rect.right + 10)}px`;
+          pop.style.bottom = `${Math.max(10, Math.round(vh - rect.bottom))}px`;
+          pop.style.maxHeight = `${Math.max(200, Math.round(vh - 64))}px`;
+          return;
+        }
         const width = Math.min(Math.max(rect.width - 4, 240), Math.min(284, vw - 16));
         const left = Math.max(8, Math.min(rect.left + 2, vw - width - 8));
         const bottom = Math.max(8, vh - rect.top + 6);
@@ -1929,6 +2001,39 @@
             if (act === 'switch') {
               closeAccountPopover();
               sw?.switchAccount?.(email);
+            } else if (act === 'billing-mode') {
+              const mode = actionBtn.getAttribute('data-mode') || 'account';
+              if (mode === 'account' && sw?.getGeminiKeyState) {
+                const ks = sw.getGeminiKeyState();
+                if (ks.active && !ks.hasVaultKey) {
+                  // 首次在弹窗里切回账号且未暂存过密钥时，自动打开设置 -> 模型页引导暂存，绝不删丢 Key
+                  closeAccountPopover();
+                  const sb = findConversationSidebar();
+                  (sb?.querySelector('[data-testid="settings-button"]') ||
+                    document.querySelector('[data-testid="settings-button"]'))?.click();
+                  setTimeout(() => {
+                    document.querySelector('[data-testid="settings-nav-item-Models"]')?.click();
+                    setTimeout(() => sw?.switchBillingMode?.('account'), 120);
+                  }, 100);
+                  return;
+                }
+              }
+              if (mode === 'apikey' && sw?.getGeminiKeyState) {
+                const ks = sw.getGeminiKeyState();
+                if (!ks.hasSavedKey && !ks.hasVaultKey) {
+                  closeAccountPopover();
+                  const sb = findConversationSidebar();
+                  (sb?.querySelector('[data-testid="settings-button"]') ||
+                    document.querySelector('[data-testid="settings-button"]'))?.click();
+                  setTimeout(() => {
+                    document.querySelector('[data-testid="settings-nav-item-Models"]')?.click();
+                    setTimeout(() => sw?.switchBillingMode?.('apikey'), 120);
+                  }, 100);
+                  return;
+                }
+              }
+              closeAccountPopover();
+              void sw?.switchBillingMode?.(mode);
             } else if (act === 'remove') {
               if (email && sw?.removeKnownAccount?.(email)) {
                 renderAccountPopover(true);
@@ -1959,6 +2064,7 @@
         const sw = window.__isdouAccountSwitcher;
         const authPending = Boolean(sw?.isAuthenticating?.());
         const known = sw?.getKnownAccounts ? sw.getKnownAccounts(info.email) : [];
+        const ks = sw?.getGeminiKeyState ? sw.getGeminiKeyState() : null;
         const sig = JSON.stringify([
           info.email,
           info.name,
@@ -1966,6 +2072,7 @@
           info.avatarUrl,
           authPending,
           Boolean(sw?.switchAccount),
+          ks ? [ks.active, ks.hasSavedKey, ks.hasVaultKey, ks.vaultKeySuffix, ks.busy] : null,
           known.map((a) => [a.email, a.tier, a.pct, a.isReset, Math.floor((a.resetSec || 0) / 60)])
         ]);
         if (!force && accountPopoverLastSig === sig && !pop.hidden) {
@@ -1982,6 +2089,21 @@
         const subEmail = info.email ? `<div class="isdou-ap-email" title="${escapeHtml(info.email)}">${escapeHtml(info.email)}</div>` : '';
 
         let bodyHtml = '';
+        const billingHtml =
+          ks && (ks.active || ks.hasSavedKey || ks.hasVaultKey)
+            ? `<div class="isdou-ap-billing">` +
+              `<div class="isdou-ap-billing-head">` +
+              `<span>计费通道</span>` +
+              `<span class="isdou-ap-billing-sub">${escapeHtml(
+                ks.hasVaultKey ? `API ••${ks.vaultKeySuffix}` : ks.savedKeySuffix ? `API ••${ks.savedKeySuffix}` : '免重启秒切'
+              )}</span>` +
+              `</div>` +
+              `<div class="isdou-ap-billing-seg">` +
+              `<button type="button" class="isdou-ap-bseg-btn${!ks.active ? ' is-active' : ''}" data-isdou-acct-action="billing-mode" data-mode="account" ${ks.busy ? 'disabled' : ''}>账号额度</button>` +
+              `<button type="button" class="isdou-ap-bseg-btn${ks.active ? ' is-active' : ''}" data-isdou-acct-action="billing-mode" data-mode="apikey" ${ks.busy ? 'disabled' : ''}>API 密钥</button>` +
+              `</div>` +
+              `</div>`
+            : '';
         if (authPending) {
           bodyHtml =
             `<div class="isdou-ap-auth">` +
@@ -2044,6 +2166,7 @@
           `</div>` +
           `<span class="isdou-ap-cur-dot" title="当前使用中" aria-hidden="true"></span>` +
           `</div>` +
+          billingHtml +
           bodyHtml;
 
         bindAvatarFallbacks(pop);
@@ -2059,6 +2182,7 @@
         accountPopoverOpen = true;
         const btn = document.getElementById(ACCOUNT_BAR_ID)?.querySelector('.isdou-t3-acct-btn');
         if (btn) btn.setAttribute('aria-expanded', 'true');
+        void window.__isdouAccountSwitcher?.refreshGeminiKeyState?.({ force: false });
         renderAccountPopover(true);
       }
 
@@ -2130,14 +2254,261 @@
         }
       }
 
+      let railMorePopOpen = false;
+      let railAcctLastSig = '';
+
+      function closeRailMorePop() {
+        railMorePopOpen = false;
+        const pop = document.getElementById(RAIL_MORE_POP_ID);
+        if (pop) pop.hidden = true;
+        const btn = document.querySelector(`#${RAIL_ID} [data-isdou-rail="more"]`);
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      function toggleRailMorePop(anchorBtn) {
+        if (railMorePopOpen) {
+          closeRailMorePop();
+          return;
+        }
+        closeAccountPopover();
+        let pop = document.getElementById(RAIL_MORE_POP_ID);
+        if (!pop) {
+          pop = document.createElement('div');
+          pop.id = RAIL_MORE_POP_ID;
+          pop.setAttribute('data-ag-i18n-exclude', 'true');
+          pop.setAttribute('role', 'menu');
+          document.body.appendChild(pop);
+        }
+        const items = [];
+        if (MODULES.modelSubagents !== false) {
+          items.push({ id: 'subagents', label: '外部模型 Subagent 工坊', onClick: () => window.__isdouModelSubagents?.open?.() });
+        }
+        if (MODULES.nodeScanner !== false) {
+          items.push({ id: 'nodescan', label: 'AI 节点送中体检台', onClick: () => window.__isdouNodeScanner?.open?.() });
+        }
+        if (MODULES.projectBoard !== false) {
+          items.push({ id: 'board', label: '项目进度看板', onClick: () => window.__isdouProjectBoard?.toggle?.() });
+        }
+        if (MODULES.skillDex !== false) {
+          items.push({ id: 'skilldex', label: 'SkillDex 技能图鉴', onClick: () => window.__isdouSkillDex?.toggle?.() });
+        }
+        items.push({
+          id: 'customizations',
+          label: '技能与自定义',
+          onClick: () => {
+            const sb = findConversationSidebar();
+            (sb?.querySelector('a[href="/customizations"]') || document.querySelector('.bg-sidebar a[href="/customizations"]'))?.click();
+          }
+        });
+        items.push({
+          id: 'theme-settings',
+          label: 'isdou 主题',
+          onClick: () => window.__isdouModuleManager?.open?.()
+        });
+        items.push({
+          id: 'settings',
+          label: '系统设置',
+          onClick: () => {
+            const sb = findConversationSidebar();
+            (sb?.querySelector('[data-testid="settings-button"]') || document.querySelector('[data-testid="settings-button"]'))?.click();
+          }
+        });
+        for (const tool of registeredSidebarTools.values()) {
+          if (['asset-library', 'worktree-cleaner', 'project-board', 'model-subagents', 'node-scanner', 'skilldex'].includes(tool.id)) continue;
+          items.push({ id: 'ext-' + tool.id, label: tool.title || tool.ariaLabel || tool.id, onClick: () => tool.onClick?.() });
+        }
+
+        pop.innerHTML = items
+          .map((it) => `<button type="button" class="isdou-rail-more-item" data-rail-more="${escapeHtml(it.id)}">${escapeHtml(it.label)}</button>`)
+          .join('');
+        pop.querySelectorAll('.isdou-rail-more-item').forEach((el, idx) => {
+          el.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closeRailMorePop();
+            try { items[idx]?.onClick?.(); } catch {}
+          });
+        });
+
+        pop.hidden = false;
+        railMorePopOpen = true;
+        if (anchorBtn) {
+          anchorBtn.setAttribute('aria-expanded', 'true');
+          const r = anchorBtn.getBoundingClientRect();
+          const vh = window.innerHeight || 800;
+          pop.style.left = `${Math.round(r.right + 10)}px`;
+          const popH = pop.offsetHeight || 220;
+          pop.style.top = `${Math.max(48, Math.min(Math.round(r.top), vh - popH - 12))}px`;
+        }
+        if (typeof localizeIsdouOwnDom === 'function') localizeIsdouOwnDom();
+      }
+
+      function readNativeIconSvgHtml(selectors, size = 18) {
+        const list = Array.isArray(selectors) ? selectors : [selectors];
+        for (const sel of list) {
+          const host = document.querySelector(sel);
+          const svg = host?.querySelector?.('svg');
+          if (!svg) continue;
+          const clone = svg.cloneNode(true);
+          clone.setAttribute('width', String(size));
+          clone.setAttribute('height', String(size));
+          clone.setAttribute('aria-hidden', 'true');
+          return clone.outerHTML;
+        }
+        return '';
+      }
+
+      function syncNativeRailIcons(rail) {
+        if (!rail) return;
+        const map = [
+          ['[data-isdou-rail="automations"]', ['[data-testid="automations-button"]'], 18],
+          ['[data-isdou-rail="plugins"]', ['[data-testid="plugins-button"]', '.bg-sidebar a[href="/customizations"]'], 18],
+          ['[data-isdou-rail="settings"]', ['[data-testid="settings-button"]'], 18]
+        ];
+        for (const [btnSel, nativeSels, sz] of map) {
+          const btn = rail.querySelector(btnSel);
+          if (!btn || btn.dataset.nativeSvg === '1') continue;
+          const html = readNativeIconSvgHtml(nativeSels, sz);
+          if (html) {
+            btn.innerHTML = html;
+            btn.dataset.nativeSvg = '1';
+          }
+        }
+      }
+
+      function ensureIconRail() {
+        if (!IS_RAIL_LAYOUT || !document.body) {
+          document.getElementById(RAIL_ID)?.remove();
+          document.getElementById(RAIL_MORE_POP_ID)?.remove();
+          return null;
+        }
+        let rail = document.getElementById(RAIL_ID);
+        if (!rail) {
+          rail = document.createElement('nav');
+          rail.id = RAIL_ID;
+          rail.setAttribute('aria-label', '主导航栏');
+          rail.setAttribute('data-ag-i18n-exclude', 'true');
+          const nativeAutoSvg = readNativeIconSvgHtml(['[data-testid="automations-button"]'], 18) || SVG_ICONS.railClock;
+          const nativePluginsSvg =
+            readNativeIconSvgHtml(['[data-testid="plugins-button"]', '.bg-sidebar a[href="/customizations"]'], 18) ||
+            SVG_ICONS.blocks;
+          const nativeSettingsSvg = readNativeIconSvgHtml(['[data-testid="settings-button"]'], 18) || SVG_ICONS.settings;
+          rail.innerHTML =
+            '<div class="isdou-rail-top">' +
+            `<button type="button" class="isdou-rail-btn is-active" data-isdou-rail="home" aria-label="主页" title="主页">${SVG_ICONS.railHome}</button>` +
+            (MODULES.assetLibrary !== false
+              ? `<button type="button" class="isdou-rail-btn" data-isdou-rail="assets" aria-label="UI 资产库" title="UI 资产库 (⌥⇧A)">${SVG_ICONS.railAssets}</button>`
+              : '') +
+            `<button type="button" class="isdou-rail-btn" data-isdou-rail="automations" aria-label="自动化任务" title="自动化任务">${nativeAutoSvg}</button>` +
+            (MODULES.skillDex !== false
+              ? `<button type="button" class="isdou-rail-btn" data-isdou-rail="skills" aria-label="SkillDex 技能图鉴" title="SkillDex 技能图鉴 (⌘⇧K)">${SVG_ICONS.railBooks}</button>`
+              : '') +
+            `<button type="button" class="isdou-rail-btn" data-isdou-rail="plugins" aria-label="插件" title="插件">${nativePluginsSvg}</button>` +
+            `<button type="button" class="isdou-rail-btn" data-isdou-rail="settings" aria-label="系统设置" title="系统设置">${nativeSettingsSvg}</button>` +
+            (MODULES.worktreeCleaner !== false
+              ? `<button type="button" class="isdou-rail-btn" data-isdou-rail="worktree" aria-label="Worktree 清理工作台" title="Worktree 清理工作台 (⌥⇧W)">${SVG_ICONS.railWorktree}</button>`
+              : '') +
+            '</div>' +
+            '<div class="isdou-rail-bottom">' +
+            `<button type="button" class="isdou-rail-btn isdou-rail-upd-btn" data-isdou-action="theme-update" aria-label="检查主题更新" title="检查主题更新">${SVG_ICONS.railDownload}</button>` +
+            '<button type="button" class="isdou-rail-acct-btn" data-isdou-rail="account" aria-label="当前账号" title="当前账号" aria-haspopup="dialog" aria-expanded="false"></button>' +
+            '</div>';
+
+          rail.addEventListener('click', (e) => {
+            const btn = e.target?.closest?.('button');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const act = btn.getAttribute('data-isdou-rail');
+            if (btn.getAttribute('data-isdou-action') === 'theme-update') {
+              void handleUpdateAction('auto');
+              return;
+            }
+            if (act === 'home') {
+              closeRailMorePop();
+              closeAccountPopover();
+              if (!findConversationSidebar()) {
+                document.querySelector('[data-testid="sidebar-toggle"]')?.click();
+              } else {
+                const homeLink = document.querySelector('.bg-sidebar a[href="/"]');
+                if (homeLink) homeLink.click();
+              }
+            } else if (act === 'assets') {
+              closeRailMorePop();
+              window.__isdouAssetLibrary?.toggle?.();
+            } else if (act === 'automations') {
+              closeRailMorePop();
+              const sb = findConversationSidebar();
+              (sb?.querySelector('[data-testid="automations-button"]') || document.querySelector('[data-testid="automations-button"]'))?.click();
+            } else if (act === 'skills') {
+              closeRailMorePop();
+              window.__isdouSkillDex?.toggle?.();
+            } else if (act === 'plugins') {
+              closeRailMorePop();
+              const sb = findConversationSidebar();
+              (sb?.querySelector('[data-testid="plugins-button"]') ||
+                sb?.querySelector('a[href="/customizations"]') ||
+                document.querySelector('[data-testid="plugins-button"]') ||
+                document.querySelector('.bg-sidebar a[href="/customizations"]'))?.click();
+            } else if (act === 'settings') {
+              closeRailMorePop();
+              closeAccountPopover();
+              const sb = findConversationSidebar();
+              (sb?.querySelector('[data-testid="settings-button"]') || document.querySelector('[data-testid="settings-button"]'))?.click();
+            } else if (act === 'more') {
+              toggleRailMorePop(btn);
+            } else if (act === 'worktree') {
+              closeRailMorePop();
+              window.__isdouWorktreeCleaner?.toggle?.();
+            } else if (act === 'account') {
+              closeRailMorePop();
+              toggleAccountPopover();
+            }
+          });
+
+          document.body.appendChild(rail);
+        }
+
+        syncNativeRailIcons(rail);
+        renderUpdateButton(rail.querySelector('[data-isdou-action="theme-update"]'));
+
+        const info = readCurrentAccountInfo();
+        const sw = window.__isdouAccountSwitcher;
+        const authPending = Boolean(sw?.isAuthenticating?.());
+        const shortTier = formatShortAccountTier(info.tier);
+        const acctSig = JSON.stringify([info.email, info.name, shortTier, info.avatarUrl, authPending]);
+        if (acctSig !== railAcctLastSig) {
+          railAcctLastSig = acctSig;
+          const acctBtn = rail.querySelector('[data-isdou-rail="account"]');
+          if (acctBtn) {
+            const titleParts = [];
+            if (info.name) titleParts.push(info.name);
+            if (info.email && info.email !== info.name) titleParts.push(info.email);
+            if (shortTier) titleParts.push(shortTier);
+            acctBtn.title = titleParts.length > 0 ? titleParts.join(' · ') : '当前账号';
+            acctBtn.setAttribute('aria-label', acctBtn.title);
+            acctBtn.innerHTML = renderAccountAvatarHtml(info.email, info.name, info.avatarUrl, 'is-rail-avatar');
+            bindAvatarFallbacks(acctBtn);
+          }
+        }
+        return rail;
+      }
+
       function onAccountPopoverOutsidePointer(e) {
-        if (!accountPopoverOpen) return;
         const t = e.target;
-        if (t?.closest?.(`#${ACCOUNT_POPOVER_ID}, #${ACCOUNT_BAR_ID}`)) return;
+        if (railMorePopOpen && !t?.closest?.(`#${RAIL_MORE_POP_ID}, #${RAIL_ID} [data-isdou-rail="more"]`)) {
+          closeRailMorePop();
+        }
+        if (!accountPopoverOpen) return;
+        if (t?.closest?.(`#${ACCOUNT_POPOVER_ID}, #${ACCOUNT_BAR_ID}, #${RAIL_ID} [data-isdou-rail="account"]`)) return;
         closeAccountPopover();
       }
 
       function onAccountPopoverKeydown(e) {
+        if (railMorePopOpen && e.key === 'Escape') {
+          e.stopPropagation();
+          closeRailMorePop();
+        }
         if (accountPopoverOpen && e.key === 'Escape') {
           e.stopPropagation();
           closeAccountPopover();
@@ -2146,6 +2517,7 @@
 
       function onAccountSwitchedEvent() {
         accountBarLastSig = '';
+        railAcctLastSig = '';
         accountPopoverLastSig = '';
         scheduleSync();
       }
@@ -2882,9 +3254,13 @@
         if (disposed) return;
 
         document.documentElement.setAttribute(BODY_ATTR, '1');
+        document.documentElement.setAttribute(LAYOUT_ATTR, SIDEBAR_LAYOUT);
         if (document.body) {
           document.body.setAttribute(BODY_ATTR, '1');
+          document.body.setAttribute(LAYOUT_ATTR, SIDEBAR_LAYOUT);
         }
+
+        ensureIconRail();
 
         const sidebarEl = findConversationSidebar();
         document.querySelectorAll(`.bg-sidebar[${SIDEBAR_CONV_ATTR}="1"]`).forEach((el) => {
@@ -3078,6 +3454,7 @@
       window.addEventListener('storage', onStorageSync);
       window.addEventListener('isdou:account-switched', onAccountSwitchedEvent);
       window.addEventListener('isdou:account-snapshots-updated', onAccountSwitchedEvent);
+      window.addEventListener('isdou:api-key-mode-updated', onAccountSwitchedEvent);
       window.addEventListener('resize', positionAccountPopover);
 
       window.__isdouProjectIcons = {
@@ -3120,11 +3497,6 @@
         }
       }, 200);
 
-        window.__isdouThemeUpdater = {
-          check: () => handleUpdateAction('check'),
-          upgrade: () => handleUpdateAction('upgrade')
-        };
-
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
         window.removeEventListener('DOMContentLoaded', mountObservers);
@@ -3138,6 +3510,7 @@
         window.removeEventListener('storage', onStorageSync);
         window.removeEventListener('isdou:account-switched', onAccountSwitchedEvent);
         window.removeEventListener('isdou:account-snapshots-updated', onAccountSwitchedEvent);
+        window.removeEventListener('isdou:api-key-mode-updated', onAccountSwitchedEvent);
         window.removeEventListener('resize', positionAccountPopover);
         if (bodyObs) bodyObs.disconnect();
         if (storeUnsub) {
@@ -3159,11 +3532,15 @@
             el.removeAttribute(FEED_MODE_ATTR);
           });
         document.documentElement.removeAttribute(BODY_ATTR);
+        document.documentElement.removeAttribute(LAYOUT_ATTR);
         document.documentElement.removeAttribute(FEED_MODE_ATTR);
         if (document.body) {
           document.body.removeAttribute(BODY_ATTR);
+          document.body.removeAttribute(LAYOUT_ATTR);
           document.body.removeAttribute(FEED_MODE_ATTR);
         }
+        document.getElementById(RAIL_ID)?.remove();
+        document.getElementById(RAIL_MORE_POP_ID)?.remove();
         document.getElementById(HEADER_ID)?.remove();
         document.getElementById(FEED_PANEL_ID)?.remove();
         document.getElementById(ACCOUNT_BAR_ID)?.remove();

@@ -1,6 +1,19 @@
 export const releases = [
   {
-    version: '1.2.4', date: '2026-12-27', status: 'source',
+    version: '1.2.5', date: '2026-12-27', status: 'published',
+    en: [
+      ['Inline External Model Orchestrator inside native Settings → Models', 'Added an External Orchestrator row directly inside Antigravity\'s native Orchestrator settings card (plus a standalone fallback card when native Orchestrator is hidden under custom API keys) so you can select Magpie gateway models, local official CLIs (Codex / Claude / Gemini), or custom @subagents for execution and optional cross-model review right where you configure models.'],
+      ['1-click Account Quota ⇄ Gemini API Key switcher without deleting keys or quitting', 'Added a 0600-isolated local Gemini API Key Vault (core/daemon/gemini-key-vault.mjs) and an inline billing-mode toggle in both Settings → Models and the sidebar account popover. Stash your Gemini API key once and switch between Google Account subscription quota and API Key billing in ~1 second via seamless background language_server reload—no key deletion, no re-pasting, and no app quit.'],
+      ['Dual Icon Rail sidebar layout & interactive Daylight Workspace', 'Added the optional Dual Icon Rail + collapsible drawer sidebar layout (configurable in Settings → isdou Theme alongside Classic Single), clean circular rail avatar clipping, auto-hiding update indicator when already on the latest release, and an interactive localized Daylight Workspace preview on the documentation homepage.']
+    ],
+    zh: [
+      ['原生「设置 → 模型」同卡直嵌外部模型编排', '在 Antigravity 原生 Orchestrator 设置圆角卡片内部无缝顺延「外部模型编排」与按需展开的「外部审核模型」选择行（自带 API 密钥隐藏原生卡片时自动原位兜底），支持在同一页面下拉直选 Magpie 网关模型、本机官方 CLI（Codex / Claude / Gemini）或自定义 @子Agent，分流执行与独立二审且不占主模型额度。'],
+      ['订阅账号额度 ⇄ Gemini API 密钥免删 Key、免退出窗口一键秒切', '新增本机 0600 权限隔离的 Gemini API 密钥保险箱（core/daemon/gemini-key-vault.mjs），并在「设置 → 模型 → API 密钥」卡片首行与左下角账号浮窗同步提供「账号套餐额度 | API 密钥」分段开关；密钥仅需暂存一次即可通过后台 language_server 子进程热重载在 ~1 秒内无损来回切换，告别删 Key 重填与整机重启。'],
+      ['双层图标轨侧边栏布局与官网交互式工作台预览', '新增「双层图标轨 / 经典单栏」可切换侧栏布局（可在设置 → isdou 主题实时切换），修复图标轨底部圆形头像裁切并在已是最新版时自动收起升级按钮，同时在多语种文档首页上线交互式 Daylight Workspace 实机功能预览。']
+    ]
+  },
+  {
+    version: '1.2.4', date: '2026-12-27', status: 'published',
     en: [
       ['System language distribution in anonymous stats', 'The heartbeat now sends only a coarse system language prefix (zh/en/ja/ko and similar) alongside version, OS, arch, install source, and the random install ID. The worker stores it in D1 and the /stats dashboard shows a cumulative language distribution; existing clients report unknown until they update.']
     ],
@@ -9,7 +22,7 @@ export const releases = [
     ]
   },
   {
-    version: '1.2.3', date: '2026-12-26', status: 'source',
+    version: '1.2.3', date: '2026-12-26', status: 'published',
     en: [
       ['Background automatic program updates', 'When auto-check is enabled, the daemon now downloads, verifies, and installs program updates in the background and restarts only the theme daemon instead of waiting for a manual click. Installs still on 0.x or 1.0–1.2.2 need one manual update first to receive this behavior.']
     ],
@@ -18,7 +31,7 @@ export const releases = [
     ]
   },
   {
-    version: '1.2.2', date: '2026-12-26', status: 'source',
+    version: '1.2.2', date: '2026-12-26', status: 'published',
     en: [
       ['Live 5-language UI localization (EN / ZH-CN / ZH-TW / JA / KO)', 'Added a lightweight 5-locale UI translation engine (05-ui-locales.js) that follows Antigravity\'s native language setting in real time—translating theme settings, module catalog, quota/context HUD, sidebar, companion, approval bar, external subagents, and workspace tools into Simplified Chinese, Traditional Chinese, English, Japanese, or Korean (falling back to English for other locales) without touching native UI or chat content.']
     ],

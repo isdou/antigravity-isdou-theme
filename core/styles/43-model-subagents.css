@@ -1804,5 +1804,186 @@ body.dark .msa-orch-select {
   padding: 0 2px;
 }
 
+/* ============================================================================
+ * 系统设置 -> 「智能体 · 模型」页原生同卡直嵌「外部模型编排」选项行
+ * ============================================================================ */
+#isdou-settings-models-ext-orch {
+  width: 100%;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+}
+
+#isdou-settings-models-ext-orch.is-standalone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-card {
+  overflow: hidden;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  width: 100%;
+  background: transparent;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-row + .isdou-smo-row {
+  border-top: 1px solid var(--isdou-code-border, rgba(15, 23, 42, 0.075));
+}
+
+html[data-ag-theme-mode="dark"] #isdou-settings-models-ext-orch .isdou-smo-row + .isdou-smo-row,
+body.dark #isdou-settings-models-ext-orch .isdou-smo-row + .isdou-smo-row {
+  border-top-color: rgba(255, 255, 255, 0.075);
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-row-title {
+  font-size: 13.5px;
+  font-weight: 460;
+  color: var(--isdou-fg-primary, #1B1D24);
+}
+
+html[data-ag-theme-mode="dark"] #isdou-settings-models-ext-orch .isdou-smo-row-title,
+body.dark #isdou-settings-models-ext-orch .isdou-smo-row-title {
+  color: #F1F3F8;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-row-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--isdou-fg-muted, #6C7384);
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  white-space: nowrap;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-settings-models-ext-orch .isdou-smo-badge,
+body.dark #isdou-settings-models-ext-orch .isdou-smo-badge {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34D399;
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-chevron {
+  position: absolute;
+  right: 9px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  opacity: 0.65;
+  transform: translateY(-1.5px) rotate(45deg);
+  pointer-events: none;
+}
+
+/* 对齐原生 agy-select-trigger 胶囊高度、灰底圆角与悬浮反馈 */
+#isdou-settings-models-ext-orch .isdou-smo-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  height: 28px !important;
+  min-width: 148px !important;
+  max-width: 240px !important;
+  padding: 0 24px 0 10px !important;
+  border-radius: 6px !important;
+  border: none !important;
+  background-color: var(--secondary, rgba(15, 23, 42, 0.055)) !important;
+  color: var(--secondary-foreground, var(--isdou-fg-secondary, #4B5162)) !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 480 !important;
+  cursor: pointer !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-overflow: ellipsis !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-select:hover {
+  background-color: var(--isdou-chip-hover-bg, rgba(15, 23, 42, 0.085)) !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-settings-models-ext-orch .isdou-smo-select,
+body.dark #isdou-settings-models-ext-orch .isdou-smo-select {
+  background-color: rgba(255, 255, 255, 0.075) !important;
+  color: #D4D9E5 !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-settings-models-ext-orch .isdou-smo-select:hover,
+body.dark #isdou-settings-models-ext-orch .isdou-smo-select:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #F1F3F8 !important;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-gear {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--isdou-fg-muted, #6C7384) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+
+#isdou-settings-models-ext-orch .isdou-smo-gear:hover {
+  background: var(--isdou-sidebar-hover, rgba(15, 23, 42, 0.065)) !important;
+  color: var(--isdou-fg-primary, #1B1D24) !important;
+}
+
+html[data-ag-theme-mode="dark"] #isdou-settings-models-ext-orch .isdou-smo-gear:hover,
+body.dark #isdou-settings-models-ext-orch .isdou-smo-gear:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #F1F3F8 !important;
+}
+
 
 

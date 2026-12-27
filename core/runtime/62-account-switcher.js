@@ -11,10 +11,12 @@
       const STORAGE_KEY = 'isdou.accountSnapshotsV1';
       const TOAST_ID = 'isdou-drop-toast';
       const BANNER_ACTIONS_ID = 'isdou-auth-banner-actions';
+      const API_KEY_BAR_ID = 'isdou-api-key-mode-bar';
       const MAX_ACCOUNTS = 10;
       const SWITCH_LOCK_TIMEOUT_MS = 45000;
       const FOCUS_REFRESH_THROTTLE_MS = 3000;
 
+      let cachedCloudCodeService = null;
       let cachedStore = null;
       let disposed = false;
       let isSwitching = false;
@@ -119,6 +121,33 @@
             });
           } catch {}
         }
+      }
+
+      function findCloudCodeService() {
+        if (
+          cachedCloudCodeService &&
+          typeof cachedCloudCodeService.getGeminiApiKeyStatus === 'function' &&
+          typeof cachedCloudCodeService.setGeminiApiKey === 'function'
+        ) {
+          return cachedCloudCodeService;
+        }
+        const svc = scanFiberTree((fiber) => {
+          let dep = fiber.dependencies?.firstContext;
+          while (dep) {
+            const candidate = dep.memoizedValue?.core?.cloudCodeService;
+            if (
+              candidate &&
+              typeof candidate.getGeminiApiKeyStatus === 'function' &&
+              typeof candidate.setGeminiApiKey === 'function'
+            ) {
+              return candidate;
+            }
+            dep = dep.next;
+          }
+          return null;
+        });
+        if (svc) cachedCloudCodeService = svc;
+        return cachedCloudCodeService;
       }
 
       function findReduxStore() {
@@ -732,9 +761,428 @@
         } catch {}
       }
 
+      /* ----------------------------------------------------------------------
+       * Gemini API 密钥保险箱 + 「账号套餐额度 ⇄ API 密钥」免重填免退窗口一键秒切
+       * ---------------------------------------------------------------------- */
+      let keyVaultSeq = 0;
+      const keyVaultPending = new Map();
+      let keyModeBusy = false;
+      let keyVaultInputOpen = false;
+      let lastKeyProbeAt = 0;
+      let keyState = {
+        supported: true,
+        active: false, // 当前 LS 实际生效模式（true = API Key 计费，false = Google 账号套餐额度）
+        hasSavedKey: false, // Keyring 中是否写入了密钥
+        savedKeySuffix: '',
+        savedKeyLength: 0,
+        restartMessage: '',
+        hasVaultKey: false, // 守护进程 0600 保险箱是否已暂存密钥（免重填核心）
+        vaultKeySuffix: '',
+        vaultKeyLength: 0,
+        maskedPreview: ''
+      };
+
+      window.__ag_on_gemini_key_vault = (reqId, reply) => {
+        if (disposed) return;
+        const finish = reqId ? keyVaultPending.get(reqId) : null;
+        if (reply && typeof reply === 'object' && reply.ok) {
+          if (typeof reply.hasVaultKey === 'boolean') {
+            keyState.hasVaultKey = reply.hasVaultKey;
+            keyState.vaultKeySuffix = reply.vaultKeySuffix || '';
+            keyState.vaultKeyLength = Number(reply.vaultKeyLength) || 0;
+            keyState.maskedPreview = reply.maskedPreview || '';
+          }
+          syncApiKeyModeBar();
+          window.dispatchEvent(new CustomEvent('isdou:api-key-mode-updated'));
+        }
+        finish?.(reply);
+      };
+
+      function requestKeyVault(action, extra = {}) {
+        if (typeof window.__agGeminiKeyVaultRequest !== 'function') {
+          return Promise.resolve({ ok: false, error: '主题守护进程未连接密钥保险箱' });
+        }
+        return new Promise((resolve) => {
+          const reqId = `gkv_${Date.now()}_${++keyVaultSeq}`;
+          const finish = (reply) => {
+            clearTimeout(timer);
+            keyVaultPending.delete(reqId);
+            resolve(reply || { ok: false, error: '空响应' });
+          };
+          const timer = setTimeout(() => finish({ ok: false, error: '操作超时' }), 8000);
+          keyVaultPending.set(reqId, finish);
+          try {
+            window.__agGeminiKeyVaultRequest(JSON.stringify({ reqId, action, ...extra }));
+          } catch (err) {
+            finish({ ok: false, error: err?.message || '调用失败' });
+          }
+        });
+      }
+
+      async function refreshGeminiKeyState({ force = false } = {}) {
+        const now = Date.now();
+        if (!force && now - lastKeyProbeAt < 3500) return keyState;
+        lastKeyProbeAt = now;
+
+        const store = findReduxStore();
+        const usUsingKey = store?.getState?.()?.userStatus?.isUsingLocalGeminiApiKey;
+        if (typeof usUsingKey === 'boolean') {
+          keyState.active = usUsingKey;
+        }
+
+        const [ccsRes] = await Promise.all([
+          (async () => {
+            try {
+              const ccs = findCloudCodeService();
+              if (!ccs) return null;
+              return await ccs.getGeminiApiKeyStatus();
+            } catch {
+              return null;
+            }
+          })(),
+          requestKeyVault('getStatus')
+        ]);
+
+        if (ccsRes && typeof ccsRes === 'object') {
+          keyState.supported = ccsRes.supported !== false;
+          keyState.active = Boolean(ccsRes.active);
+          keyState.hasSavedKey = Boolean(ccsRes.hasSavedKey);
+          keyState.savedKeySuffix = ccsRes.savedKeySuffix || '';
+          keyState.savedKeyLength = Number(ccsRes.savedKeyLength) || 0;
+          keyState.restartMessage = ccsRes.restartMessage || '';
+        }
+        syncApiKeyModeBar();
+        window.dispatchEvent(new CustomEvent('isdou:api-key-mode-updated'));
+        return keyState;
+      }
+
+      async function triggerSeamlessBackendReload() {
+        const res = await requestKeyVault('restartLs');
+        if (res?.ok && res.restartedCount > 0) {
+          return true;
+        }
+        if (typeof window.electronNative?.relaunchApp === 'function') {
+          try {
+            await window.electronNative.relaunchApp();
+            return true;
+          } catch {}
+        }
+        return false;
+      }
+
+      async function switchBillingMode(targetMode, { rawNewKey = '' } = {}) {
+        if (keyModeBusy || disposed) return false;
+        const ccs = findCloudCodeService();
+        if (!ccs) {
+          showAccountToast(isdouText('未连接账号服务，请稍后重试', 'Account service unavailable'), 'warn');
+          return false;
+        }
+
+        await refreshGeminiKeyState({ force: true });
+
+        if (targetMode === 'account') {
+          if (!keyState.active && !keyState.hasSavedKey) {
+            showAccountToast(isdouText('当前已是账号套餐额度模式', 'Already using Account Quota'), 'info');
+            return true;
+          }
+          // 若当前在使用 API Key，但保险箱尚未暂存过明文，先提醒暂存一次，绝不悄悄把用户的 Key 删丢
+          if (!keyState.hasVaultKey && !rawNewKey) {
+            keyVaultInputOpen = true;
+            syncApiKeyModeBar();
+            window.dispatchEvent(new CustomEvent('isdou:api-key-mode-updated'));
+            showAccountToast(
+              isdouText(
+                '首次免重填切换：请先在下方暂存一次 API 密钥（本机 0600 隔离保存），之后即可随时一键来回秒切',
+                'Stash your API key once below (0600 local vault) so you can toggle freely anytime without re-entering it'
+              ),
+              'warn'
+            );
+            document.querySelector(`#${API_KEY_BAR_ID} input[data-gkv-input="1"]`)?.focus();
+            return false;
+          }
+          if (rawNewKey) {
+            const stashed = await requestKeyVault('stashKey', { apiKey: rawNewKey });
+            if (!stashed?.ok) {
+              showAccountToast(stashed?.error || '暂存失败', 'warn');
+              return false;
+            }
+          }
+
+          keyModeBusy = true;
+          syncApiKeyModeBar();
+          window.dispatchEvent(new CustomEvent('isdou:api-key-mode-updated'));
+          try {
+            await ccs.setGeminiApiKey('');
+            showAccountToast(
+              isdouText('正在秒切回 Google 账号套餐额度（免退出窗口）…', 'Switching to Google Account Quota…'),
+              'info'
+            );
+            await triggerSeamlessBackendReload();
+            return true;
+          } catch (err) {
+            showAccountToast(err?.message || isdouText('切换回账号额度失败', 'Failed to switch to Account Quota'), 'warn');
+            return false;
+          } finally {
+            keyModeBusy = false;
+            void refreshGeminiKeyState({ force: true });
+          }
+        }
+
+        // targetMode === 'apikey'
+        let keyToApply = String(rawNewKey || '').trim();
+        if (keyToApply) {
+          const stashed = await requestKeyVault('stashKey', { apiKey: keyToApply });
+          if (!stashed?.ok) {
+            showAccountToast(stashed?.error || '密钥格式无效', 'warn');
+            return false;
+          }
+        } else if (!keyState.hasSavedKey) {
+          const taken = await requestKeyVault('takeKeyForApply');
+          if (!taken?.ok || !taken.apiKey) {
+            keyVaultInputOpen = true;
+            syncApiKeyModeBar();
+            window.dispatchEvent(new CustomEvent('isdou:api-key-mode-updated'));
+            showAccountToast(
+              isdouText('请先输入一次你的 Gemini API 密钥，保存后即可随时一键切换', 'Enter your Gemini API key once to enable 1-click switching'),
+              'warn'
+            );
+            document.querySelector(`#${API_KEY_BAR_ID} input[data-gkv-input="1"]`)?.focus();
+            return false;
+          }
+          keyToApply = taken.apiKey;
+        }
+
+        if (keyState.active && keyState.hasSavedKey && !rawNewKey) {
+          showAccountToast(isdouText('当前已是 API 密钥计费模式', 'Already using API Key mode'), 'info');
+          return true;
+        }
+
+        keyModeBusy = true;
+        syncApiKeyModeBar();
+        window.dispatchEvent(new CustomEvent('isdou:api-key-mode-updated'));
+        try {
+          if (keyToApply) {
+            await ccs.setGeminiApiKey(keyToApply);
+          }
+          keyVaultInputOpen = false;
+          showAccountToast(
+            isdouText('正在秒切至 Gemini API 密钥模式（免退出窗口）…', 'Switching to Gemini API Key mode…'),
+            'info'
+          );
+          await triggerSeamlessBackendReload();
+          return true;
+        } catch (err) {
+          showAccountToast(err?.message || isdouText('启用 API 密钥失败，请检查密钥是否有效', 'Failed to apply API key'), 'warn');
+          return false;
+        } finally {
+          keyModeBusy = false;
+          void refreshGeminiKeyState({ force: true });
+        }
+      }
+
+      // 当用户在原生「Gemini API 密钥」输入框填入并回车/失焦保存时，自动同步暂存到 0600 保险箱，从此永久免重填！
+      function interceptNativeApiKeyInput(e) {
+        const input = e.target?.closest?.('input[data-testid="gemini-api-key-input"]');
+        if (!input) return;
+        const val = String(input.value || '').trim();
+        if (val.length >= 20 && !/\s/.test(val)) {
+          void requestKeyVault('stashKey', { apiKey: val });
+        }
+      }
+
+      function syncApiKeyModeBar() {
+        if (disposed) return false;
+        const modal = document.querySelector('.settings-modal-container');
+        const modelsNav = modal?.querySelector('[data-testid="settings-nav-item-Models"]');
+        const isModelsActive = Boolean(modelsNav && modelsNav.getAttribute('aria-current') === 'page');
+        const apiKeyRow = isModelsActive ? modal?.querySelector('[data-testid="gemini-api-key-row"]') : null;
+        const cardHost = apiKeyRow?.closest('.agy-card');
+
+        if (!cardHost) {
+          document.getElementById(API_KEY_BAR_ID)?.remove();
+          return false;
+        }
+        const nativeScreen = cardHost.closest('.max-w-2xl')?.parentElement;
+        if (nativeScreen && nativeScreen.style.display === 'none') {
+          document.getElementById(API_KEY_BAR_ID)?.remove();
+          return false;
+        }
+
+        if (Date.now() - lastKeyProbeAt > 5000) {
+          void refreshGeminiKeyState({ force: false });
+        }
+
+        let bar = document.getElementById(API_KEY_BAR_ID);
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = API_KEY_BAR_ID;
+          bar.setAttribute('data-ag-i18n-exclude', 'true');
+        }
+        if (bar.parentElement !== cardHost || cardHost.firstElementChild !== bar) {
+          cardHost.insertBefore(bar, cardHost.firstElementChild);
+        }
+
+        const isApiOn = Boolean(keyState.active);
+        const pendingRestart = Boolean(
+          (keyState.active && !keyState.hasSavedKey) || (!keyState.active && keyState.hasSavedKey)
+        );
+        const vaultBadge = keyState.hasVaultKey
+          ? isdouText(
+              `保险箱已暂存 (••${keyState.vaultKeySuffix}) · 切回账号不会丢 Key`,
+              `Stashed in vault (••${keyState.vaultKeySuffix}) · switching keeps your key`
+            )
+          : isApiOn
+            ? isdouText(
+                '点右侧「暂存密钥」录入一次，即可免删来回秒切账号额度',
+                'Click "Stash Key" once so you can switch back & forth without losing it'
+              )
+            : isdouText(
+                '在下方填入一次 API 密钥后，即可在账号额度与 API 间一键来回秒切',
+                'Enter an API key once below to toggle freely between Account Quota and API Key'
+              );
+
+        const sig = [
+          isIsdouZhUI() ? 'zh' : 'en',
+          isApiOn ? '1' : '0',
+          keyState.hasSavedKey ? '1' : '0',
+          keyState.hasVaultKey ? '1' : '0',
+          keyState.vaultKeySuffix,
+          pendingRestart ? '1' : '0',
+          keyModeBusy ? '1' : '0',
+          keyVaultInputOpen ? '1' : '0'
+        ].join('|');
+
+        if (bar.dataset.sig === sig) return true;
+        bar.dataset.sig = sig;
+
+        const escHtml = (s) =>
+          String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        bar.innerHTML =
+          `<div class="isdou-gkv-main">` +
+          `<div class="isdou-gkv-copy">` +
+          `<div class="isdou-gkv-title-row">` +
+          `<span class="isdou-gkv-title">${escHtml(isdouText('计费通道快捷切换', 'Quick Billing Switch'))}</span>` +
+          `<span class="isdou-gkv-status ${keyState.hasVaultKey ? 'is-ready' : 'is-hint'}">${escHtml(
+            keyState.hasVaultKey ? isdouText(`已记住 ••${keyState.vaultKeySuffix}`, `Saved ••${keyState.vaultKeySuffix}`) : isdouText('免删免重启', 'No-relaunch toggle')
+          )}</span>` +
+          `</div>` +
+          `<div class="isdou-gkv-desc">${escHtml(vaultBadge)}</div>` +
+          `</div>` +
+          `<div class="isdou-gkv-ops">` +
+          (!keyState.hasVaultKey && isApiOn
+            ? `<button type="button" class="isdou-gkv-stash-btn" data-gkv-act="toggle-input" ${keyModeBusy ? 'disabled' : ''}>${escHtml(
+                isdouText('暂存密钥', 'Stash Key')
+              )}</button>`
+            : '') +
+          (pendingRestart
+            ? `<button type="button" class="isdou-gkv-apply-btn" data-gkv-act="reload-ls" ${keyModeBusy ? 'disabled' : ''}>${escHtml(
+                isdouText('立即秒生效', 'Apply Now')
+              )}</button>`
+            : '') +
+          `<div class="isdou-gkv-seg" role="group" aria-label="${escHtml(isdouText('切换账号额度或 API 密钥', 'Switch Account Quota or API Key'))}">` +
+          `<button type="button" class="isdou-gkv-seg-btn${!isApiOn ? ' is-active' : ''}" data-gkv-mode="account" ${keyModeBusy ? 'disabled' : ''}>${escHtml(
+            isdouText('账号套餐额度', 'Account Quota')
+          )}</button>` +
+          `<button type="button" class="isdou-gkv-seg-btn${isApiOn ? ' is-active' : ''}" data-gkv-mode="apikey" ${keyModeBusy ? 'disabled' : ''}>${escHtml(
+            isdouText('API 密钥', 'API Key')
+          )}</button>` +
+          `</div>` +
+          `</div>` +
+          `</div>` +
+          (keyVaultInputOpen
+            ? `<form class="isdou-gkv-drawer" data-gkv-form="1">` +
+              `<input type="password" data-gkv-input="1" autocomplete="off" spellcheck="false" placeholder="${escHtml(
+                isdouText(
+                  keyState.savedKeySuffix
+                    ? `粘贴当前末尾为 ${keyState.savedKeySuffix} 的 Gemini API 密钥（0600 本机加密隔离，仅需一次）`
+                    : '粘贴你的 Google AI Studio API 密钥（0600 本机隔离保存）',
+                  'Paste your Gemini API key once (stored locally with 0600 permissions)'
+                )
+              )}" />` +
+              `<button type="submit" class="isdou-gkv-btn is-primary" ${keyModeBusy ? 'disabled' : ''}>${escHtml(
+                isApiOn ? isdouText('暂存并切回账号额度', 'Stash & Use Account') : isdouText('保存并启用 API', 'Save & Use API')
+              )}</button>` +
+              `<button type="button" class="isdou-gkv-btn" data-gkv-act="just-stash" ${keyModeBusy ? 'disabled' : ''}>${escHtml(
+                isdouText('仅暂存', 'Stash Only')
+              )}</button>` +
+              `<button type="button" class="isdou-gkv-btn is-ghost" data-gkv-act="close-drawer">×</button>` +
+              `</form>`
+            : '');
+
+        bar.querySelectorAll('[data-gkv-mode]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const targetMode = btn.getAttribute('data-gkv-mode');
+            void switchBillingMode(targetMode);
+          });
+        });
+        bar.querySelector('[data-gkv-act="toggle-input"]')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          keyVaultInputOpen = !keyVaultInputOpen;
+          bar.dataset.sig = '';
+          syncApiKeyModeBar();
+          bar.querySelector('input[data-gkv-input="1"]')?.focus();
+        });
+        bar.querySelector('[data-gkv-act="close-drawer"]')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          keyVaultInputOpen = false;
+          bar.dataset.sig = '';
+          syncApiKeyModeBar();
+        });
+        bar.querySelector('[data-gkv-act="reload-ls"]')?.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          showAccountToast(isdouText('正在秒重载后台服务…', 'Reloading backend service…'), 'info');
+          await triggerSeamlessBackendReload();
+        });
+        bar.querySelector('[data-gkv-act="just-stash"]')?.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const val = String(bar.querySelector('input[data-gkv-input="1"]')?.value || '').trim();
+          const res = await requestKeyVault('stashKey', { apiKey: val });
+          if (res?.ok) {
+            keyVaultInputOpen = false;
+            bar.dataset.sig = '';
+            syncApiKeyModeBar();
+            showAccountToast(isdouText('已暂存至本机保险箱，随时可一键来回秒切！', 'Key stashed! Toggle freely anytime.'), 'info');
+          } else {
+            showAccountToast(res?.error || '暂存失败', 'warn');
+          }
+        });
+        bar.querySelector('form[data-gkv-form="1"]')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const val = String(bar.querySelector('input[data-gkv-input="1"]')?.value || '').trim();
+          void switchBillingMode(isApiOn ? 'account' : 'apikey', { rawNewKey: val });
+        });
+
+        return true;
+      }
+
+      const interceptNativeApiKeySubmit = (e) => {
+        const input = e.target?.querySelector?.('input[data-testid="gemini-api-key-input"]');
+        if (input) interceptNativeApiKeyInput({ target: input });
+      };
+      document.addEventListener?.('change', interceptNativeApiKeyInput, true);
+      document.addEventListener?.('submit', interceptNativeApiKeySubmit, true);
+
       window.addEventListener('focus', onWindowFocus, true);
-      pollTimer = setInterval(syncAuthBanner, 900);
-      setTimeout(syncAuthBanner, 500);
+      pollTimer = setInterval(() => {
+        syncAuthBanner();
+        syncApiKeyModeBar();
+      }, 900);
+      setTimeout(() => {
+        syncAuthBanner();
+        void refreshGeminiKeyState({ force: true });
+      }, 500);
       void requestAccountSnapshots('load');
 
       window.__isdouAccountSwitcher = {
@@ -748,6 +1196,11 @@
         getKnownAccounts,
         removeKnownAccount,
         getCurrentAccountInfo,
+        getGeminiKeyState: () => ({ ...keyState, busy: keyModeBusy }),
+        refreshGeminiKeyState,
+        switchBillingMode,
+        stashGeminiApiKey: (apiKey) => requestKeyVault('stashKey', { apiKey }),
+        clearGeminiKeyVault: () => requestKeyVault('clearVault'),
         hasAuthService: () => Boolean(findAuthService()),
         isSwitching: () => isSwitching
       };
@@ -755,6 +1208,8 @@
       window.__ag_cleanup_fns.push(() => {
         disposed = true;
         window.removeEventListener('focus', onWindowFocus, true);
+        document.removeEventListener?.('change', interceptNativeApiKeyInput, true);
+        document.removeEventListener?.('submit', interceptNativeApiKeySubmit, true);
         if (pollTimer) clearInterval(pollTimer);
         if (switchLockTimer) clearTimeout(switchLockTimer);
         if (toastTimer) clearTimeout(toastTimer);
@@ -762,7 +1217,12 @@
           finish({ ok: false, error: '已卸载' });
         }
         snapshotPending.clear();
+        for (const finish of keyVaultPending.values()) {
+          finish({ ok: false, error: '已卸载' });
+        }
+        keyVaultPending.clear();
         delete window.__ag_on_account_snapshots;
+        delete window.__ag_on_gemini_key_vault;
         if (unsubLoginSession) {
           try {
             unsubLoginSession.dispose?.();
@@ -770,6 +1230,7 @@
           unsubLoginSession = null;
         }
         document.getElementById(BANNER_ACTIONS_ID)?.remove();
+        document.getElementById(API_KEY_BAR_ID)?.remove();
         if (window.__isdouAccountSwitcher) {
           delete window.__isdouAccountSwitcher;
         }
