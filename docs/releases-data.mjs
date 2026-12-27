@@ -1,5 +1,14 @@
 export const releases = [
   {
+    version: '1.2.4', date: '2026-12-27', status: 'source',
+    en: [
+      ['System language distribution in anonymous stats', 'The heartbeat now sends only a coarse system language prefix (zh/en/ja/ko and similar) alongside version, OS, arch, install source, and the random install ID. The worker stores it in D1 and the /stats dashboard shows a cumulative language distribution; existing clients report unknown until they update.']
+    ],
+    zh: [
+      ['匿名统计新增系统语言分布', '心跳现在会在版本、系统、架构、安装来源与匿名安装 ID 之外，仅额外上报系统语言主代码（zh/en/ja/ko 等）；Worker 写入 D1，/stats 看板新增累计语言分布；旧版客户端在升级前显示为 unknown。']
+    ]
+  },
+  {
     version: '1.2.3', date: '2026-12-26', status: 'source',
     en: [
       ['Background automatic program updates', 'When auto-check is enabled, the daemon now downloads, verifies, and installs program updates in the background and restarts only the theme daemon instead of waiting for a manual click. Installs still on 0.x or 1.0–1.2.2 need one manual update first to receive this behavior.']
