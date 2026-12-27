@@ -1,5 +1,16 @@
 export const releases = [
   {
+    version: '1.2.6', date: '2026-12-27', status: 'published',
+    en: [
+      ['Unified 3-column Dual Icon Rail shell & browser-hole topbar fix', 'Unified the Dual Icon Rail, Conversation Drawer, and 40px macOS titlebar onto a single continuous matte shell surface (--isdou-shell-bg) from top: 0 with only the main content pane floating as a 14px rounded card. Eliminated the white top-strip cutoff when embedded browser webviews activate data-has-browser-hole, aligned header/card sightlines across all three columns, and unified drawer header action buttons and active pills.'],
+      ['Fix ghost prompt suggestions vanishing when focusing the composer', 'Ignored Lexical\'s internal artificial selection-anchor nodes, single empty-paragraph placeholder linebreaks, and host auto-context updates in 70-prompt-suggestions.js, and hardened virtualized scrollback turn matching so moving focus from an external browser/editor pane into the chat input box never prematurely dismisses the predicted prompt.']
+    ],
+    zh: [
+      ['双层图标轨三列一体化雾面壳体与内置浏览器顶栏白条修复', '将顶部 40px 红绿灯标题栏、左侧 48px 图标轨与中间会话抽屉统一收敛到从 y=0 通顶铺设的同一块 --isdou-shell-bg 雾面壳体底布，仅保留右侧主内容区作为 14px 圆角浮卡；彻底消除打开内置浏览器（browser-hole 模式）时左上角露白截断、三列底色不一与高度错位问题，并统一抽屉头幽灵按钮与选中胶囊质感。'],
+      ['修复光标从外部移入输入框时预测提示词偶发秒没问题', '在 70-prompt-suggestions.js 中过滤 Lexical 聚焦生成的 artificial 选区锚点节点、单空段落占位换行符及宿主 auto-context 自动上下文同步，并加固虚拟列表重挂载时的轮次指纹比对，确保从右侧浏览器或编辑器切回输入框时已生成的预测输入稳定保留、按 Tab 一键填入。']
+    ]
+  },
+  {
     version: '1.2.5', date: '2026-12-27', status: 'published',
     en: [
       ['Inline External Model Orchestrator inside native Settings → Models', 'Added an External Orchestrator row directly inside Antigravity\'s native Orchestrator settings card (plus a standalone fallback card when native Orchestrator is hidden under custom API keys) so you can select Magpie gateway models, local official CLIs (Codex / Claude / Gemini), or custom @subagents for execution and optional cross-model review right where you configure models.'],

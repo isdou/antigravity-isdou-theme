@@ -916,3 +916,96 @@ test('an empty layout frame during focus cannot unlatch a settled suggestion', (
   assert.equal(h.requestLog.length, 1);
   h.cleanup();
 });
+
+test('moving focus from outside into composer preserves prediction across Lexical artificial anchor, empty linebreak, and auto-context updates', () => {
+  const h = predictedComposer();
+
+  // 1. 模拟光标从外部（如右侧浏览器面板）移入并点击空输入框：
+  //    宿主原生补全与 Lexical 选区锚点插入 { type: "artificial" } + { type: "ghost-text" }，以及空段落占位 { type: "linebreak" }
+  h.doc.activeElement = h.doc.body;
+  h.editor.focus();
+  h.dispatchDoc('focusin', { target: h.editor });
+  h.editor.serializedChildren = [{ type: 'linebreak', version: 1 }];
+  h.editor.onLexicalUpdate({
+    editorState: h.editor.__lexicalEditor.getEditorState(),
+    tags: new Set(['skip-scroll-into-view', 'focus'])
+  });
+  assertVisible(h);
+
+  h.editor.serializedChildren = [
+    { type: 'artificial', version: 1 },
+    { type: 'ghost-text', text: '宿主原生聚焦补全', version: 1 }
+  ];
+  h.editor.onLexicalUpdate({
+    editorState: h.editor.__lexicalEditor.getEditorState(),
+    tags: new Set()
+  });
+  h.advanceTime(350);
+  assertVisible(h);
+
+  // 2. 模拟切换右侧标签页时宿主 auto-context 临时注入自动上下文胶囊并在回到输入框时清空，不得永久销毁已生成的预测
+  h.editor.serializedChildren = [
+    { type: 'contextScopeItemMention', data: { autoContext: 'true', id: 'browser-tab' }, version: 1 },
+    { type: 'text', text: ' ', version: 1 }
+  ];
+  h.editor.onLexicalUpdate({
+    editorState: h.editor.__lexicalEditor.getEditorState(),
+    tags: new Set(['auto-context', 'history-merge'])
+  });
+  assert.equal(h.overlayEl.hidden, true, '存在可见自动上下文胶囊时暂时隐藏浮层防重叠');
+
+  // 回到输入框清空自动上下文胶囊后，原预测提示词立即恢复，无需重发请求
+  h.editor.serializedChildren = [{ type: 'artificial', version: 1 }];
+  h.editor.onLexicalUpdate({
+    editorState: h.editor.__lexicalEditor.getEditorState(),
+    tags: new Set(['auto-context', 'history-merge'])
+  });
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
+
+  // 3. 按 Tab 依然可正常一键填入
+  assert.equal(h.pressKey({ key: 'Tab', code: 'Tab' }).defaultPrevented, true);
+  assert.equal(h.getInsertedText(), prediction);
+  h.cleanup();
+});
+
+test('virtualized scrollback with duplicate short user messages without data-step-index does not wipe prediction when returning to composer', () => {
+  const h = createPromptSuggestionsHarness();
+  const makeConnectedMsg = (text, connected = true) => ({
+    isConnected: connected,
+    innerText: text,
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 500, height: 24 }),
+    compareDocumentPosition: () => 4
+  });
+  const olderContinue = makeConnectedMsg('继续', true);
+  const latestContinue = makeConnectedMsg('继续', true);
+  const latestReply = makeConnectedMsg('已完成重构并通过校验。', true);
+
+  h.setUserNodes([olderContinue, latestContinue]);
+  h.setAssistantNodes([latestReply]);
+  h.advanceTime(450);
+  h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
+  assertVisible(h);
+
+  // 模拟用户往上翻阅历史记录：底部最新一轮被虚拟列表卸载，仅剩早先同文“继续”在视口内
+  latestContinue.isConnected = false;
+  latestReply.isConnected = false;
+  h.setUserNodes([olderContinue]);
+  h.setAssistantNodes([]);
+  h.triggerMutation();
+  h.advanceTime(300);
+  assertVisible(h);
+
+  // 模拟用户滚回底部将光标移入输入框：最新消息重新挂载，绝不能误判为新发送了一轮消息
+  latestContinue.isConnected = true;
+  latestReply.isConnected = true;
+  h.setUserNodes([olderContinue, latestContinue]);
+  h.setAssistantNodes([latestReply]);
+  h.dispatchDoc('focusin', { target: h.editor });
+  h.triggerMutation();
+  h.advanceTime(300);
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
+  h.cleanup();
+});

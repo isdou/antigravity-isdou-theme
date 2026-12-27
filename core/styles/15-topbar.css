@@ -9,30 +9,43 @@
 
 /* 0. Arc / Dia 浮起主画布壳体（Inset Sheet 景深层次） */
 .agy-inset-shell {
+  --card-radius: 14px !important;
+}
+
+.agy-inset-shell:not([data-has-browser-hole="true"]) {
   background-color: var(--isdou-shell-bg) !important;
 }
 
+/* 外层 .agy-sheet 覆盖 y=0..100% 含顶栏区，保持无框通透；圆角与浮影统一交给 y=40px 以下的画布主体承载，
+   同时在 browser-hole 激活时不覆盖原生 --shell-canvas 圆角遮罩阴影 */
 .agy-inset-shell .agy-sheet[data-sheet-inset],
 .agy-sheet[data-sheet-inset] {
-  border-radius: 14px !important;
-  border: 1px solid var(--isdou-sidebar-border) !important;
-  box-shadow: var(--isdou-sheet-shadow) !important;
-  overflow: hidden !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
 }
 
-/* 1. 主内容区顶栏容器（非 Inset 模式退化为极轻底线，Inset 模式完全通透融合） */
+body:not([data-has-browser-hole="true"]) .agy-sheet[data-sheet-inset]:not([data-split-panes] *) [data-main-content-body],
+body:not([data-has-browser-hole="true"]) .agy-inset-shell [data-side-panel-body] {
+  box-shadow: var(--isdou-sheet-shadow) !important;
+}
+
+/* 1. 主内容区顶栏容器（非 Inset 模式退化为极轻底线，Inset 模式与原生 40px 标题栏严丝合缝对齐） */
 [data-main-content-header="true"] {
   background-color: var(--isdou-canvas-bg) !important;
   border-bottom: 1px solid var(--isdou-sidebar-divider) !important;
-  height: 42px !important;
-  min-height: 42px !important;
+  height: 40px !important;
+  min-height: 40px !important;
 }
 
-/* Inset 卡片布局下顶栏需透出外壳底色并去掉底线，与左侧栏及下方圆角卡片自然衔接 */
+/* Inset 卡片布局下顶栏需透出外壳底色并去掉底线，与左侧栏及右侧辅助面板 40px 顶栏完全齐平 */
 .agy-inset-shell [data-main-content-header="true"],
 .agy-sheet[data-sheet-inset] [data-main-content-header="true"] {
   background-color: transparent !important;
   border-bottom: none !important;
+  height: 40px !important;
+  min-height: 40px !important;
 }
 
 /* 2. 顶栏面包屑与会话标题 */

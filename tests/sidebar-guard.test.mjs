@@ -116,4 +116,23 @@ test('15-topbar.css keeps inset-shell main header transparent without bottom bor
     topbarCss,
     /\.agy-inset-shell\s+\[data-main-content-header="true"\][\s\S]*?\.agy-sheet\[data-sheet-inset\]\s+\[data-main-content-header="true"\][\s\S]*?background-color:\s*transparent\s*!important[\s\S]*?border-bottom:\s*none\s*!important/
   );
+  assert.match(
+    topbarCss,
+    /\.agy-inset-shell:not\(\[data-has-browser-hole="true"\]\)\s*\{[\s\S]*?background-color:\s*var\(--isdou-shell-bg\)\s*!important/,
+    'browser-hole 激活时 .agy-inset-shell 不得强制不透明底色遮挡内嵌 WebContentsView'
+  );
+});
+
+test('rail layout unifies icon rail and conversation drawer on --isdou-shell-bg from top: 0 without browser-hole white strip', () => {
+  const sidebarCss = fs.readFileSync(path.join(REPO_ROOT, 'core/styles/10-sidebar.css'), 'utf8');
+  assert.match(
+    sidebarCss,
+    /#isdou-t3-icon-rail\s*\{[\s\S]*?top:\s*0\s*!important[\s\S]*?background-color:\s*var\(--isdou-shell-bg/,
+    '左侧图标轨必须从 top: 0 通顶铺设壳体底色，防止 browser-hole 模式露出顶部白条截断'
+  );
+  assert.match(
+    sidebarCss,
+    /html\[data-isdou-sidebar-layout="rail"\]\s+\.agy-inset-shell\s+\.bg-sidebar\[data-isdou-conv-sidebar="1"\]\s*\{[\s\S]*?background-color:\s*var\(--isdou-shell-bg\)\s*!important[\s\S]*?border-radius:\s*0\s*!important[\s\S]*?margin-top:\s*0\s*!important/,
+    '双栏模式下的会话抽屉必须与图标轨共享 --isdou-shell-bg 且从顶边无缝延伸，不得出现半圆角中间色割裂框'
+  );
 });

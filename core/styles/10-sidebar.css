@@ -1878,7 +1878,7 @@ body[data-isdou-t3-sidebar="1"] aside.bg-sidebar[data-isdou-conv-sidebar="1"][da
 }
 
 /* ============================================================================
- * 12. 双层图标轨 + 可折叠抽屉侧边栏（Codex App 同款布局，data-isdou-sidebar-layout="rail"）
+ * 12. 双层图标轨 + 可折叠抽屉侧边栏（Codex App / Arc 一体化雾面壳体 + 单一浮起主画布）
  * ============================================================================ */
 
 html[data-isdou-sidebar-layout="rail"] [data-testid="sidebar-split"] {
@@ -1886,8 +1886,8 @@ html[data-isdou-sidebar-layout="rail"] [data-testid="sidebar-split"] {
   box-sizing: border-box !important;
 }
 
-/* 双层模式下移除 .agy-sheet 外壳顶栏区框线与阴影（避免侧栏收起时圆角/竖线穿过左上角绿色红绿灯），
-   让 42px 顶栏完全通透平整，由下方 [data-main-content-body] 承载圆角主画布 */
+/* 双层模式下壳体与单浮起画布职责分离：
+   图标轨 + 会话抽屉 + 40px 顶栏共享同一 --isdou-shell-bg 雾面底布，右侧主内容区作为唯一圆角浮卡 */
 html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .agy-sheet[data-sheet-inset],
 html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sheet-inset] {
   border: none !important;
@@ -1896,9 +1896,10 @@ html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sheet-inset] {
   background-color: transparent !important;
 }
 
-html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sheet-inset] [data-main-content-body] {
-  border-radius: 14px !important;
-  box-shadow: var(--isdou-sheet-shadow) !important;
+html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sidebar-closed] [data-main-content-body],
+html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sidebar-closed] [data-main-content-body] .agy-layout-vars,
+html[data-isdou-sidebar-layout="rail"] .agy-sheet[data-sidebar-closed][data-side-panel-maximized] [data-side-panel-body] {
+  --card-gap-left: 2px !important;
 }
 
 /* 双层模式下隐藏旧版底部横栏、底部账号条与已迁入图标轨的独立侧栏入口行 */
@@ -1909,11 +1910,12 @@ html[data-isdou-sidebar-layout="rail"] #isdou-projboard-sidebar-row {
   display: none !important;
 }
 
-/* 最左侧常驻 48px 图标轨（位于 macOS 红绿灯下方，展开与收起抽屉时均保持常驻） */
+/* 最左侧常驻 48px 图标轨：从 y=0 通顶铺满壳体底色（彻底消除 browser-hole 透底白条截断），
+   顶部 40px 留给 macOS 红绿灯并保持原生窗口可拖拽 */
 #isdou-t3-icon-rail {
   position: fixed !important;
   left: 0 !important;
-  top: 42px !important;
+  top: 0 !important;
   bottom: 0 !important;
   width: 48px !important;
   z-index: 45 !important;
@@ -1921,11 +1923,33 @@ html[data-isdou-sidebar-layout="rail"] #isdou-projboard-sidebar-row {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: space-between !important;
-  padding: 6px 0 12px !important;
+  padding: 44px 0 12px !important;
   box-sizing: border-box !important;
   background-color: var(--isdou-shell-bg, var(--isdou-sidebar-bg)) !important;
   user-select: none !important;
-  -webkit-app-region: no-drag !important;
+  -webkit-app-region: drag !important;
+}
+
+html:is([data-ag-os="win32"], [data-ag-os="linux"]) #isdou-t3-icon-rail {
+  top: 36px !important;
+  padding-top: 8px !important;
+}
+
+/* 图标轨与会话抽屉之间的内缩极细分割线（避开顶部 44px 红绿灯区，抽屉收起时自动隐去） */
+#isdou-t3-icon-rail::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 44px !important;
+  bottom: 12px !important;
+  right: 0 !important;
+  width: 1px !important;
+  background-color: var(--isdou-sidebar-divider) !important;
+  pointer-events: none !important;
+  transition: opacity 140ms ease !important;
+}
+
+html:has(.agy-sheet[data-sidebar-closed]) #isdou-t3-icon-rail::after {
+  opacity: 0 !important;
 }
 
 #isdou-t3-icon-rail .isdou-rail-top,
@@ -1933,24 +1957,29 @@ html[data-isdou-sidebar-layout="rail"] #isdou-projboard-sidebar-row {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 5px !important;
   width: 100% !important;
+  -webkit-app-region: no-drag !important;
 }
 
 #isdou-t3-icon-rail .isdou-rail-btn {
-  width: 34px !important;
-  height: 34px !important;
+  width: 32px !important;
+  height: 32px !important;
   padding: 0 !important;
   margin: 0 !important;
   border: none !important;
-  border-radius: 10px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   background: transparent !important;
-  color: var(--isdou-fg-muted) !important;
+  color: var(--isdou-sidebar-meta) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  transition: background-color 120ms ease, color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 #isdou-t3-icon-rail .isdou-rail-btn:hover {
@@ -1963,8 +1992,11 @@ html[data-isdou-sidebar-layout="rail"] #isdou-projboard-sidebar-row {
 }
 
 #isdou-t3-icon-rail .isdou-rail-btn.is-active {
-  background-color: var(--isdou-sidebar-selected, var(--isdou-sidebar-hover)) !important;
+  background-color: var(--isdou-sidebar-card-active) !important;
   color: var(--isdou-fg-primary) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--isdou-sidebar-selected-ring, var(--isdou-sidebar-border)),
+    var(--isdou-sidebar-selected-shadow, none) !important;
 }
 
 /* 更新按钮：有新版本时呈现醒目温暖橙色圆形下载徽标，平时保持柔和低调 */
@@ -2063,24 +2095,23 @@ html[data-isdou-sidebar-layout="rail"] #isdou-projboard-sidebar-row {
   background-color: var(--isdou-sidebar-hover) !important;
 }
 
-/* 双层模式下的内层抽屉视觉精简（贴合 Codex App 扁平清爽抽屉） */
+/* 双层模式下的内层抽屉：与左侧图标轨及 40px 顶栏完全融合在同一 --isdou-shell-bg 雾面壳体上，
+   淘汰半圆角半直角的割裂中间色方框，并延伸 1px 壳体阴影封住 browser-hole 分割缝 */
 html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-conv-sidebar="1"] {
-  background-color: color-mix(in srgb, var(--isdou-canvas-bg) 62%, var(--isdou-shell-bg)) !important;
-  border-top-left-radius: 14px !important;
-  border-left: 1px solid var(--isdou-sidebar-border) !important;
-  border-top: 1px solid var(--isdou-sidebar-border) !important;
-  border-right: 1px solid var(--isdou-sidebar-divider) !important;
-  margin-top: 42px !important;
-  height: calc(100% - 42px) !important;
+  background-color: var(--isdou-shell-bg) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  margin-top: 0 !important;
+  height: 100% !important;
+  box-shadow: 1px 0 0 var(--isdou-shell-bg) !important;
   overflow: hidden !important;
 }
 
-/* 抽屉外已有 42px margin-top，隐藏内部多余的顶部拖拽占位条 */
-html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-conv-sidebar="1"] > div:first-child:not(#isdou-t3-sidebar-header) {
-  height: 0 !important;
-  min-height: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
+/* 保留原生 40px 顶部可拖拽占位条，使下方抽屉头与右侧 y=40px 主画布卡片顶边精准齐平 */
+html[data-ag-os="darwin"][data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-conv-sidebar="1"] > div:first-child:not(#isdou-t3-sidebar-header) {
+  height: 40px !important;
+  min-height: 40px !important;
+  flex-shrink: 0 !important;
 }
 
 #isdou-t3-sidebar-header.is-rail-drawer-hdr {
@@ -2088,8 +2119,8 @@ html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-c
   flex-direction: column !important;
   align-items: stretch !important;
   height: auto !important;
-  gap: 6px !important;
-  padding: 12px 12px 6px !important;
+  gap: 4px !important;
+  padding: 6px 10px 4px !important;
 }
 
 #isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-top {
@@ -2102,37 +2133,47 @@ html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-c
 
 #isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-brand-title {
   font-family: var(--font-sans) !important;
-  font-size: 14.5px !important;
-  font-weight: 620 !important;
-  letter-spacing: -0.02em !important;
+  font-size: 14px !important;
+  font-weight: 610 !important;
+  letter-spacing: -0.018em !important;
   color: var(--isdou-fg-primary) !important;
-  padding-left: 4px !important;
+  padding-left: 6px !important;
   user-select: none !important;
 }
 
+/* 抽屉头右侧 4 个控制图标（提醒 / 搜索 / 新建项目 / 筛选）统一为同款克制幽灵微按钮 */
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-icon-btn,
 #isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-search-btn {
   flex: 0 0 auto !important;
   width: 28px !important;
   height: 28px !important;
   padding: 0 !important;
   border: none !important;
-  border-radius: 8px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   background: transparent !important;
   box-shadow: none !important;
+  color: var(--isdou-sidebar-meta) !important;
+  opacity: 1 !important;
   justify-content: center !important;
 }
 
-#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-search-btn:hover {
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-feed-toggle-btn.is-active {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--isdou-fg-secondary) !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-icon-btn:hover,
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-search-btn:hover,
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-feed-toggle-btn.is-active:hover {
   background-color: var(--isdou-sidebar-hover) !important;
   box-shadow: none !important;
+  color: var(--isdou-fg-primary) !important;
 }
 
-#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-subtle-act {
-  opacity: 0.55 !important;
-}
-
-#isdou-t3-sidebar-header.is-rail-drawer-hdr:hover .isdou-t3-subtle-act {
-  opacity: 1 !important;
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-feed-badge.is-count,
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-feed-badge.is-dot {
+  box-shadow: 0 0 0 1.5px var(--isdou-shell-bg) !important;
 }
 
 #isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat {
@@ -2140,25 +2181,30 @@ html[data-isdou-sidebar-layout="rail"] .agy-inset-shell .bg-sidebar[data-isdou-c
   align-items: center !important;
   gap: 8px !important;
   width: 100% !important;
-  height: 32px !important;
-  padding: 0 8px !important;
+  height: 30px !important;
+  padding: 0 6px !important;
   border: none !important;
-  border-radius: 9px !important;
+  border-radius: var(--isdou-radius-sm) !important;
   background: transparent !important;
-  color: var(--isdou-fg-primary) !important;
+  color: var(--isdou-fg-secondary) !important;
   font-family: var(--font-sans) !important;
   font-size: 13px !important;
-  font-weight: 480 !important;
+  font-weight: 490 !important;
   text-align: left !important;
   cursor: pointer !important;
-  transition: background-color 110ms ease !important;
+  transition: background-color 110ms ease, color 110ms ease !important;
 }
 
 #isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat:hover {
   background-color: var(--isdou-sidebar-hover) !important;
+  color: var(--isdou-fg-primary) !important;
 }
 
 #isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat svg {
-  color: var(--isdou-fg-muted) !important;
+  color: var(--isdou-sidebar-meta) !important;
   flex-shrink: 0 !important;
+}
+
+#isdou-t3-sidebar-header.is-rail-drawer-hdr .isdou-t3-drawer-newchat:hover svg {
+  color: var(--isdou-fg-primary) !important;
 }

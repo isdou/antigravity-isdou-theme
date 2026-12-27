@@ -45,10 +45,35 @@
       return candidates.find(visible) || (includeHidden ? candidates[0] : null) || null;
     }
 
-    function draftText(node) {
-      if (node.type === 'ghost-text') return '';
-      if (Array.isArray(node.children)) return node.children.map(draftText).join('');
-      if (node.type === 'text' || node.text) return node.text || '';
+    const IGNORED_LEXICAL_TYPES = new Set(['ghost-text', 'artificial']);
+
+    function isAutoContextMentionNode(node) {
+      return (
+        (node?.type === 'contextScopeItemMention' || node?.type === 'beautifulMention') &&
+        String(node?.data?.autoContext ?? '') === 'true'
+      );
+    }
+
+    function draftText(node, { isRoot = false, ignoreAutoContext = false } = {}) {
+      if (!node || IGNORED_LEXICAL_TYPES.has(node.type)) return '';
+      if (ignoreAutoContext && isAutoContextMentionNode(node)) return '';
+      if (Array.isArray(node.children)) {
+        if (isRoot) {
+          const parts = node.children.map((child) => draftText(child, { isRoot: false, ignoreAutoContext }));
+          return parts.length > 1 ? parts.join('\n') : (parts[0] || '');
+        }
+        const meaningful = node.children.filter(
+          (child) => child && !IGNORED_LEXICAL_TYPES.has(child.type) && !(ignoreAutoContext && isAutoContextMentionNode(child))
+        );
+        // Chromium / Lexical 在聚焦空 contenteditable 时常在单段落内生成占位 <br>（linebreak），不属于用户输入
+        if (meaningful.length === 1 && meaningful[0].type === 'linebreak') return '';
+        const hasSkippedAutoCtx =
+          ignoreAutoContext && node.children.some((child) => isAutoContextMentionNode(child));
+        const joined = meaningful.map((child) => draftText(child, { isRoot: false, ignoreAutoContext })).join('');
+        // Antigravity auto-context 注入文件胶囊时会附带尾随单空格 gw(" ")，忽略自动上下文时一并剥离空白
+        return hasSkippedAutoCtx && !/\S/.test(joined) ? '' : joined;
+      }
+      if (node.type === 'text' || typeof node.text === 'string') return node.text || '';
       if (node.type === 'linebreak') return '\n';
       if (node.type === 'tab') return '\t';
       // A mention, image or other atomic node is content even without a text label.
@@ -56,13 +81,14 @@
     }
 
     const draftCache = new WeakMap();
+    const userCommittedCache = new WeakMap();
     function committedDraft(state) {
       if (!state?.toJSON) return null;
       if (draftCache.has(state)) return draftCache.get(state);
       try {
         const root = state.toJSON().root;
         if (!root) return null;
-        const text = draftText(root).replace(/^[\u200B-\u200D\uFEFF]+$/, '');
+        const text = draftText(root, { isRoot: true, ignoreAutoContext: false }).replace(/^[\u200B-\u200D\uFEFF]+$/, '');
         draftCache.set(state, text);
         return text;
       } catch {
@@ -70,15 +96,34 @@
       }
     }
 
-    function readDraft(editor) {
+    function userCommittedDraft(state) {
+      if (!state?.toJSON) return null;
+      if (userCommittedCache.has(state)) return userCommittedCache.get(state);
+      try {
+        const root = state.toJSON().root;
+        if (!root) return null;
+        const text = draftText(root, { isRoot: true, ignoreAutoContext: true }).replace(/^[\u200B-\u200D\uFEFF]+$/, '');
+        userCommittedCache.set(state, text);
+        return text;
+      } catch {
+        return null;
+      }
+    }
+
+    function readDraft(editor, { ignoreAutoContext = false } = {}) {
       // The host renders its own completion as a Lexical DecoratorNode. Its DOM
       // label is visible text, but the host excludes it from submitted drafts.
       try {
-        const draft = committedDraft(editor.__lexicalEditor?.getEditorState?.());
+        const state = editor.__lexicalEditor?.getEditorState?.();
+        const draft = ignoreAutoContext ? userCommittedDraft(state) : committedDraft(state);
         if (draft !== null) return draft;
       } catch {}
       const copy = editor.cloneNode(true);
-      copy.querySelectorAll('[data-lexical-placeholder], .ag-prompt-ghost-overlay, [aria-hidden="true"]').forEach((el) => el.remove());
+      copy
+        .querySelectorAll(
+          '[data-lexical-placeholder], .ag-prompt-ghost-overlay, [aria-hidden="true"], [data-lexical-decorator-boundary]'
+        )
+        .forEach((el) => el.remove());
       for (const el of copy.querySelectorAll('[data-lexical-decorator]')) {
         const label = el.firstElementChild;
         const style = label?.style;
@@ -92,6 +137,10 @@
 
     function isEditorEmpty(editor) {
       return Boolean(editor && !readDraft(editor));
+    }
+
+    function hasUserDraft(editor) {
+      return Boolean(editor && readDraft(editor, { ignoreAutoContext: true }));
     }
 
     let reqSeq = 0;
@@ -151,9 +200,14 @@
           // Lexical can consume beforeinput and commit without a native input
           // event. Observe every committed draft, including a type/delete pair
           // that finishes before the next DOM scan.
-          unsubscribeDraft = lex?.registerUpdateListener?.(({ editorState }) => {
-            if (!isComposing && !isAccepting && (currentSuggestion || inflight) &&
-                committedDraft(editorState)) dismiss();
+          unsubscribeDraft = lex?.registerUpdateListener?.(({ editorState, tags }) => {
+            if (isComposing || isAccepting || (!currentSuggestion && !inflight)) return;
+            if (tags?.has?.('auto-context') && !userCommittedDraft(editorState)) {
+              syncOverlay();
+              return;
+            }
+            if (userCommittedDraft(editorState)) dismiss();
+            else if (currentSuggestion || pendingTabEditor) syncOverlay();
           });
         }
         return ownedEditor;
@@ -261,7 +315,7 @@
         return index != null && /^\d+$/.test(index) ? Number(index) : null;
       }
 
-      function observeUserTurn(nodes, scopeKey) {
+      function observeUserTurn(nodes, scopeKey, editor = ownedEditor) {
         const latest = nodes.at(-1);
         if (!latest) return;
         const step = userStep(latest);
@@ -277,7 +331,21 @@
           resetConversationState(scopeKey);
           hideOverlay();
         }
-        if (!lastUserNode || advanced || step !== null || latest.innerText === lastUserNode.innerText) {
+        let remountedSameLatest = false;
+        if (!advanced && !lastUserNode?.isConnected && latest.innerText === lastUserNode?.innerText) {
+          if (lastAssistantNode?.isConnected) {
+            remountedSameLatest = Boolean(
+              latest.compareDocumentPosition(lastAssistantNode) & Node.DOCUMENT_POSITION_FOLLOWING
+            );
+          } else if (currentFingerprint && editor) {
+            const turn = extractLatestTurn(editor, nodes);
+            if (turn && turn.fingerprint === currentFingerprint) {
+              remountedSameLatest = true;
+              lastAssistantNode = turn.assistantNode;
+            }
+          }
+        }
+        if (!lastUserNode || advanced || step !== null || remountedSameLatest) {
           lastUserNode = latest;
           lastUserStep = step ?? lastUserStep;
         }
@@ -364,7 +432,7 @@
           syncOverlay();
           return;
         }
-        if (editor && (isGenerating(editor) || !isEditorEmpty(editor))) {
+        if (editor && (isGenerating(editor) || hasUserDraft(editor))) {
           dismiss();
           return;
         }
@@ -794,7 +862,7 @@
         postGenQuietUntil = 0;
         const users = getUserNodes(editor);
         observeUserTurn(users, scope);
-        if ((currentSuggestion || inflight) && !isComposing && !isAccepting && !isEditorEmpty(editor)) {
+        if ((currentSuggestion || inflight) && !isComposing && !isAccepting && hasUserDraft(editor)) {
           dismiss();
           return;
         }
@@ -900,7 +968,7 @@
       function onInput(ev) {
         if (isAccepting || isComposing || ev.isComposing || (!currentSuggestion && !inflight)) return;
         if ((ev.data && (ev.type === 'compositionend' || ev.inputType?.startsWith('insert'))) ||
-            !isEditorEmpty(ownedEditor)) dismiss();
+            hasUserDraft(ownedEditor)) dismiss();
         else scheduleTick(60);
       }
 
