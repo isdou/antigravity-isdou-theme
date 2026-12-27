@@ -15,14 +15,14 @@
 export const jaKoHome = {
   ja: {
     langTag: 'ja',
-    title: 'Google Antigravity ワークフロー拡張｜外部モデル Orchestrator・クォータ可視化・会話フォーク',
-    description: 'Google Antigravity 向けオープンソース拡張スイート。外部モデル Orchestrator（Claude Code / Codex / Ollama / Magpie）、@Subagent 委任、5時間＋週間クォータ HUD、会話フォーク、バックグラウンド承認バーをバイナリ改変なしで追加。',
+    title: 'Google Antigravity ワークフロー拡張｜Tab 予測入力・API キー切替・外部モデル Orchestrator・クォータ HUD',
+    description: 'Google Antigravity 向けオープンソース拡張スイート。Claude Code 風の Tab 次プロンプト予測入力、サブスク枠 ⇄ Gemini API キー 1 秒切替（キー削除・再起動不要）、外部モデル Orchestrator（Claude Code / Codex / Ollama / Magpie）、5時間＋週間クォータ HUD、会話フォークをバイナリ改変なしで追加。',
     eyebrow: 'Google Antigravity オープンソース拡張スイート',
     headline: '複数プロジェクトとマルチモデル開発を、Antigravity の中で完結させる。',
-    answer: 'antigravity-isdou-theme は、Google Antigravity の公式バイナリを一切改変せず、ローカル CDP 経由で外部モデル Orchestrator、@Subagent 連携、5時間／週間クォータ HUD、バックグラウンド承認バー、会話フォーク、SkillDex、UI アセットライブラリを追加する MIT ライセンスのワークフロー拡張です。',
+    answer: 'antigravity-isdou-theme は、Google Antigravity の公式バイナリを一切改変せず、ローカル CDP 経由で Claude Code / Codex 風の Tab プロンプト予測入力、サブスク枠 ⇄ Gemini API キーのワンクリック切替、ネイティブ設定直結の外部モデル Orchestrator、@Subagent 連携、5時間／週間クォータ HUD、会話フォーク、SkillDex、UI アセットライブラリを追加する MIT ライセンスのワークフロー拡張です。',
     ctaInstall: '1コマンドで導入',
     ctaFeatures: '主要機能を見る',
-    highlightsTitle: 'Antigravity 開発者のための 5 つのコアワークフロー',
+    highlightsTitle: 'Antigravity 開発者のためのコアワークフロー',
     boundariesTitle: 'できること・やらないこと（透明な設計境界）',
     boundaries: [
       ['公式バイナリ改変ゼロ・いつでも復元可能', 'ローカル CDP とネイティブ設定統合のみを使用し、署名済みバイナリは変更しません。uninstall コマンド 1 回で元の状態に戻せます。'],
@@ -38,14 +38,14 @@ export const jaKoHome = {
   },
   ko: {
     langTag: 'ko',
-    title: 'Google Antigravity 워크플로우 확장｜외부 모델 Orchestrator·쿼터 HUD·대화 포크',
-    description: 'Google Antigravity용 오픈소스 파워유저 확장 스위트. 외부 모델 Orchestrator(Claude Code / Codex / Ollama / Magpie), @Subagent 호출, 5시간·주간 쿼터 HUD, 백그라운드 승인 바, 대화 포크를 바이너리 패치 없이 제공합니다.',
+    title: 'Google Antigravity 워크플로우 확장｜Tab 프롬프트 예측 입력·API 키 1초 전환·외부 모델 Orchestrator',
+    description: 'Google Antigravity용 오픈소스 파워유저 확장 스위트. Claude Code 스타일 Tab 다음 프롬프트 예측 입력, 구독 쿼터 ⇄ Gemini API 키 원클릭 전환(키 삭제·재시작 불필요), 외부 모델 Orchestrator, 5시간·주간 쿼터 HUD, 대화 포크를 바이너리 패치 없이 제공합니다.',
     eyebrow: 'Google Antigravity 오픈소스 워크플로우 스위트',
     headline: '멀티 프로젝트와 외부 모델 협업을 Antigravity 안에서 끝내세요.',
-    answer: 'antigravity-isdou-theme은 Google Antigravity 공식 바이너리를 수정하지 않고 로컬 CDP를 통해 외부 모델 Orchestrator, @Subagent 라우팅, 5시간·주간 쿼터 HUD, 백그라운드 인라인 승인 바, 대화 포크, SkillDex, UI 에셋 라이브러리를 추가하는 MIT 라이선스 오픈소스 도구입니다.',
+    answer: 'antigravity-isdou-theme은 Google Antigravity 공식 바이너리를 수정하지 않고 로컬 CDP를 통해 Claude Code / Codex 스타일 Tab 프롬프트 예측 입력, 구독 플랜 ⇄ Gemini API 키 1초 전환, 네이티브 설정 내장형 외부 모델 Orchestrator, @Subagent 라우팅, 5시간·주간 쿼터 HUD, 대화 포크, SkillDex, UI 에셋 라이브러리를 추가하는 MIT 라이선스 오픈소스 도구입니다.',
     ctaInstall: '한 줄 설치',
     ctaFeatures: '핵심 기능 보기',
-    highlightsTitle: 'Antigravity 개발자를 위한 5가지 핵심 워크플로우',
+    highlightsTitle: 'Antigravity 개발자를 위한 핵심 워크플로우',
     boundariesTitle: '할 수 있는 것과 하지 않는 것 (명확한 경계)',
     boundaries: [
       ['바이너리 패치 제로 · 1커맨드 원복', '로컬 CDP와 네이티브 설정 연동만 사용하며 서명된 앱 바이너리를 건드리지 않습니다. uninstall 명령 하나로 언제든 원래 상태로 복구할 수 있습니다.'],
@@ -63,18 +63,124 @@ export const jaKoHome = {
 
 export const jaKoDirectory = {
   ja: {
-    title: 'Google Antigravity 拡張機能一覧｜外部モデル・クォータ・会話フォーク・SkillDex',
+    title: 'Google Antigravity 拡張機能一覧｜Tab 予測入力・API キー切替・外部モデル・クォータ・会話フォーク',
     headline: '日々の開発ボトルネックを解消する、実戦向けワークフロー機能。',
-    description: 'Google Antigravity 向けオープンソース拡張の主要機能ガイド：外部モデル Orchestrator、クォータ HUD、会話フォーク、SkillDex、UI アセットライブラリ。'
+    description: 'Google Antigravity 向けオープンソース拡張の主要機能ガイド：Claude Code 風 Tab プロンプト予測入力、サブスク ⇄ API キー切替、外部モデル Orchestrator、クォータ HUD、会話フォーク、SkillDex、UI アセットライブラリ。'
   },
   ko: {
-    title: 'Google Antigravity 확장 기능 목록｜외부 모델·쿼터·대화 포크·SkillDex',
+    title: 'Google Antigravity 확장 기능 목록｜Tab 예측 입력·API 키 전환·외부 모델·쿼터·대화 포크',
     headline: '실제 프로젝트 작업의 병목을 줄이는 핵심 워크플로우 기능.',
-    description: 'Google Antigravity 오픈소스 확장 기능 가이드: 외부 모델 Orchestrator, 쿼터 HUD, 대화 포크, SkillDex, UI 에셋 라이브러리.'
+    description: 'Google Antigravity 오픈소스 확장 기능 가이드: Claude Code 스타일 Tab 프롬프트 예측 입력, 구독 ⇄ API 키 원클릭 전환, 외부 모델 Orchestrator, 쿼터 HUD, 대화 포크, SkillDex, UI 에셋 라이브러리.'
   }
 };
 
 export const jaKoFeaturePages = {
+  'features/prompt-suggestions': {
+    ja: {
+      title: 'Google Antigravity に Claude Code 風の Tab プロンプト予測入力（Ghost Text）を追加する方法',
+      description: 'Google Antigravity の入力欄に Claude Code / Codex スタイルの次プロンプト予測（Ghost Text）を追加。Tab または → キーで即座に下書きへ挿入でき、日本語 IME フォーカスや 200 ターン超の長い会話でもちらつきゼロ。',
+      eyebrow: 'Prompt Suggestions & Tab 補完',
+      headline: 'Claude Code のような Tab 次の指示予測を、Antigravity でもちらつきゼロで。',
+      answer: '一般公開版の Google Antigravity には、ユーザー向けの「次のプロンプト予測入力（Ghost Text）」UI が標準搭載されていません。antigravity-isdou-theme を導入すると、AI の応答が完了した直後に文脈に合った次の簡潔な指示が入力欄へゴースト表示され、Tab キーまたは右矢印キー（→）で即座に下書きへ挿入できます。',
+      problem: 'テスト実行・修正確認・リリース作業のループでは、次に打つ指示の多くが直前の応答から自然に決まります。しかし単純な DOM 監視型の予測表示では、長い会話の仮想スクロールや macOS 日本語／中国語 IME のフォーカス時に予測文字が消えたり点滅したりする問題が起きがちです。',
+      imageAlt: 'Antigravity 入力欄の Claude Code 風ゴーストプロンプト予測と Tab バッジ',
+      steps: [
+        ['設定 → isdou Theme で予測入力をオンにする', 'スイート導入後、ネイティブ設定内の isdou Theme（⌥⇧M / Alt+Shift+M）から Prompt Suggestions を有効化します。公式バイナリは一切改変しません。'],
+        ['応答完了ごとに軽量 Flash モデルで 1 回だけ予測', 'ターン完了後の安定ウィンドウを経て、軽量な Flash モデルで 1 文だけ次の指示を予測し、Redux の stepCount をキーとする TurnStore に固定保存します。'],
+        ['Tab または → で下書き挿入（自動送信はしません）', 'Tab キー、右矢印キー（→）、または Tab バッジのクリックで入力欄にテキストが入ります。勝手に送信されることはないため、編集や @ファイル追加を行ってから Enter で送信できます。'],
+        ['IME フォーカスや長尺スクロールでも 0ms 維持', '表示可否は「現在実文字や添付があるか」だけで純粋派生されるため、外部パネルから入力欄をクリックした瞬間や空の IME 開始イベント、別チャットからの復帰でも一切点滅せず即座に表示されます。']
+      ],
+      facts: [
+        ['採用キー', 'Tab / 右矢印（→）/ Tab バッジクリック（下書き挿入のみ・自動送信なし）'],
+        ['解除とメニュー優先', '入力欄フォーカス中の Esc で当ターンのみ非表示・@ や / メニュー展開時は自動譲歩'],
+        ['ちらつき防止設計', 'AgentInputBox Fiber ＆ Redux stepCount TurnStore 直結（仮想スクロール・空 IME 耐性）'],
+        ['クォータ規律', 'オプトイン方式・1 ターン最大 1 回の軽量 Flash リクエストのみ']
+      ],
+      faqs: [
+        ['Google Antigravity 標準機能に Claude Code のような Tab 予測入力はありますか？', '一般公開ビルドではユーザー向けに開放されていません。本スイートがネイティブ Lexical 入力欄の上に安全かつ可逆なゴースト予測レイヤーを追加します。'],
+        ['Tab を押すとそのまま送信されてしまいますか？', 'いいえ。入力欄に下書きとして挿入されるだけなので、内容を確認・追記してから Enter で送信できます。'],
+        ['入力欄をクリックした瞬間や日本語 IME 使用時に予測が消えたり点滅しませんか？', 'v1.2.7 で Claude Code と同じ TurnStore＋派生表示アーキテクチャを採用しており、実文字が入力されるまで空の IME ハンドシェイクやスクロールで消えることはありません。']
+      ]
+    },
+    ko: {
+      title: 'Google Antigravity에 Claude Code 스타일 Tab 프롬프트 예측 입력(Ghost Text) 추가하기',
+      description: 'Google Antigravity 입력창에 Claude Code 및 Codex 스타일의 다음 프롬프트 고스트 예측 입력을 추가하세요. Tab 또는 → 키로 초안에 즉시 채우며, 200턴 이상의 긴 대화와 macOS 한국어/중국어 IME 포커스에서도 깜빡임 없이 유지됩니다.',
+      eyebrow: 'Prompt Suggestions & Tab 자동완성',
+      headline: 'Claude Code처럼 한 번 생성되면 흔들리지 않는 Tab 다음 프롬프트 예측.',
+      answer: '공개 버전의 Google Antigravity는 기본적으로 다음 프롬프트 고스트 예측 UI를 외부 사용자에게 제공하지 않습니다. antigravity-isdou-theme은 AI 응답이 끝난 뒤 맥락에 맞는 다음 지시문을 은은한 고스트 텍스트로 보여주며, Tab 또는 오른쪽 화살표(→) 키로 즉시 초안에 채울 수 있게 해줍니다.',
+      problem: '디버깅, 테스트 검증, 패키징을 반복할 때 다음 프롬프트는 이전 답변에서 자연스럽게 이어지는 경우가 많습니다. 하지만 가상 스크롤 DOM이나 단순 입력 이벤트에 의존하는 예측 오버레이는 긴 대화를 스크롤하거나 입력창을 클릭해 포커스할 때마다 예측 문구가 사라지거나 깜빡이기 쉽습니다.',
+      imageAlt: 'Antigravity 입력창의 Claude Code 스타일 고스트 프롬프트 예측 및 Tab 배지',
+      steps: [
+        ['설정 → isdou Theme에서 프롬프트 예측 켜기', '설치 후 네이티브 설정의 isdou Theme(⌥⇧M / Alt+Shift+M)에서 Prompt Suggestions 모듈을 켭니다. 공식 앱 바이너리는 수정하지 않습니다.'],
+        ['턴 종료 후 경량 Flash 모델로 단 1회 예측 생성', '어시스턴트 응답이 완료되고 안정화되면 경량 Flash 모델로 짧은 후속 지시 1개를 생성해 호스트 Redux stepCount 기반 TurnStore에 고정합니다.'],
+        ['Tab 또는 → 키로 초안 채우기 (즉시 전송 아님)', 'Tab, 오른쪽 화살표(→), 또는 Tab 배지 클릭 시 입력창 초안으로만 삽입됩니다. 바로 전송되지 않으므로 내용을 수정하거나 @멘션을 덧붙인 뒤 Enter를 누르세요.'],
+        ['포커스 이동·IME·가상 스크롤에서도 0ms 무깜빡임', '실제 입력 문자나 첨부 파일 유무로만 표시 상태를 파생하므로, 외부 패널에서 입력창을 클릭하거나 빈 IME 핸드셰이크가 발생할 때, 다른 대화에 다녀올 때도 0ms로 즉시 유지됩니다.']
+      ],
+      facts: [
+        ['수락 단축키', 'Tab, 오른쪽 화살표(→), 또는 Tab 배지 클릭 (초안 삽입만 수행, 자동 전송 안 함)'],
+        ['닫기 및 메뉴 양보', '입력창 포커스 상태에서 Esc로 해당 턴 닫기 · @ 및 / 팝업 메뉴 열림 시 자동 양보'],
+        ['턴 고정 아키텍처', 'AgentInputBox Fiber & Redux stepCount TurnStore 기반 (가상 스크롤·IME 깜빡임 면역)'],
+        ['쿼터 절약 원칙', '옵트인 전용 · 완료된 턴당 최대 1회 경량 Flash 호출 및 로컬 캐시']
+      ],
+      faqs: [
+        ['Google Antigravity 순정 버전에 Claude Code 같은 Tab 예측 입력이 있나요?', '공개 빌드에는 일반 사용자용 다음 프롬프트 예측 오버레이가 노출되어 있지 않습니다. 본 스위트가 네이티브 Lexical 입력창 위에 선택적·가역적 고스트 레이어를 추가합니다.'],
+        ['Tab을 누르면 메시지가 바로 전송되나요?', '아니요. 입력창에 편집 가능한 초안 텍스트로만 채워지므로 검토·수정한 뒤 직접 Enter로 전송할 수 있습니다.'],
+        ['마우스로 입력창을 클릭할 때 잠깐 사라졌다가 다시 나타나는 현상이 없나요?', 'v1.2.7부터 Claude Code 방식의 TurnStore 및 순수 파생 가시성 구조를 적용해, 빈 IME compositionstart나 백그라운드 슬라이스 로딩으로 인해 깜빡이거나 사라지지 않습니다.']
+      ]
+    }
+  },
+  'features/api-key-switcher': {
+    ja: {
+      title: 'Google Antigravity でサブスク枠と Gemini API キーをキー削除・再起動なしで 1 秒切替する方法',
+      description: 'Google Antigravity の Google アカウント定期購読クォータ（Pro/Ultra）と Google AI Studio の Gemini API キーを、キー削除やアプリ再起動なしで約 1 秒で切り替えるローカル 0600 金庫スイッチ。',
+      eyebrow: '課金チャネル 1 秒切替 ＆ 0600 ローカルキー金庫',
+      headline: 'サブスク枠 ⇄ Gemini API キーを、キー削除もアプリ再起動もなしで即座に切替。',
+      answer: '標準の Google Antigravity では、一度 Google AI Studio の Gemini API キーを登録すると、Google アカウントのサブスクリプション枠に戻るためにキーを手動削除してアプリ全体を再起動する必要があります。antigravity-isdou-theme は 0600 権限で隔離されたローカルキー金庫とワンクリックスイッチを「設定 → モデル」および左下アカウントポップオーバーに追加し、約 1 秒で課金モードを往復切替できます。',
+      problem: 'サブスクの 5 時間枠を温存したい時や API 従量課金と使い分けたい時、毎回キーを消してメモ帳から貼り直し IDE ごと再起動するのは大きなストレスであり、クリップボードへの平文キー残留リスクも招きます。',
+      imageAlt: 'Antigravity 設定 → モデル内の外部モデル Orchestrator と課金チャネルワンクリック切替 UI',
+      steps: [
+        ['Gemini API キーを 1 度だけ登録', '「設定 → モデル → API キー」にキーを入力すると、ローカルデーモンが 0600 権限のローカル金庫へ自動退避し、画面上には末尾 2 文字（例: ••Pg）のみをマスク表示します。'],
+        ['「アカウント枠 / API キー」をワンクリック選択', '「設定 → モデル → API キー」上部のセグメントスイッチ、または左下のアカウントメニューから使いたいチャネルをクリックします。'],
+        ['バックグラウンド language_server のみ約 1 秒で再読込', 'Antigravity のウィンドウや開いている会話を閉じずに、裏側の language_server プロセスだけをホットリロードして約 1 秒で切り替えます。'],
+        ['いつでも完全消去・アンインストール可能', 'キー金庫はローカル端末内（0600）のみに存在し、外部サーバーへ送信されることは一切ありません。']
+      ],
+      facts: [
+        ['切替場所', '設定 → モデル → API キー欄 ＆ 左下サイドバーのアカウントメニュー'],
+        ['鍵の保管', 'ローカル専用の 0600 権限ファイル（UI には末尾 2 文字のみマスク表示）'],
+        ['切替時間', '約 1 秒（バックグラウンド language_server のみ再読込・アプリ再起動不要）'],
+        ['チャネル分離', '現在アクティブな Stable / Insiders チャネルのみを正確に制御']
+      ],
+      faqs: [
+        ['なぜ標準の Antigravity ではサブスクに戻るのに API キー削除と再起動が必要なのですか？', '認証スロットに Gemini API キーが存在する限り、本体の language_server が API キー課金を優先し続ける仕様のためです。本スイートはその退避・復元と language_server 単体の再読込をローカルで自動化します。'],
+        ['API キーが外部サーバーに送信されたり DOM に平文露出することはありますか？', '一切ありません。0600 権限のローカルファイルにのみ保管され、フロントエンドはマスク済み末尾と状態フラグしか受け取りません。']
+      ]
+    },
+    ko: {
+      title: 'Google Antigravity 구독 쿼터 ⇄ Gemini API 키 1초 전환 (키 삭제·앱 재시작 불필요)',
+      description: 'Google Antigravity에서 Google 계정 구독 쿼터(Pro/Ultra)와 Google AI Studio Gemini API 키를 키 삭제나 앱 종료 없이 약 1초 만에 전환하는 로컬 0600 키 금고 스위치.',
+      eyebrow: '과금 채널 원클릭 전환 & 0600 로컬 키 금고',
+      headline: '구독 플랜 쿼터와 Gemini API 키 사이를 키 삭제·재시작 없이 1초 만에 전환하세요.',
+      answer: '순정 Google Antigravity에서는 Google AI Studio Gemini API 키를 한 번 입력하면 다시 Google 계정 구독 쿼터로 돌아가기 위해 키를 삭제하고 앱 전체를 재시작해야 합니다. antigravity-isdou-theme은 로컬 0600 권한으로 격리된 키 금고와 원클릭 토글을「설정 → 모델」및 좌측 하단 계정 팝오버에 추가하여, 키를 잃어버리거나 창을 닫지 않고 약 1초 만에 과금 채널을 오갈 수 있게 해줍니다.',
+      problem: '5시간 구독 한도가 부족할 때만 API 키로 넘어가고 리셋 후 다시 구독 쿼터로 돌아오고 싶어도, 매번 키를 지우고 다시 붙여넣으며 IDE를 재시작하면 작업 흐름이 끊기고 클립보드에 평문 키가 남게 됩니다.',
+      imageAlt: 'Antigravity 설정 → 모델 카드에 통합된 외부 모델 Orchestrator 및 과금 채널 전환 스위치',
+      steps: [
+        ['Gemini API 키 한 번만 입력해 금고에 보관', '「설정 → 모델 → API 키」에 키를 입력하면 로컬 데몬이 0600 권한 금고에 안전하게 보관하며, 화면에는 끝 두 글자(예: ••Pg)만 마스킹해 표시합니다.'],
+        ['설정 또는 좌측 하단 계정 메뉴에서 원클릭 전환', '「설정 → 모델 → API 키」상단 토글이나 사이드바 하단 계정 팝오버에서「계정 구독 쿼터 | API 키」를 클릭합니다.'],
+        ['창 종료 없이 백그라운드 language_server만 ~1초 리로드', '열려 있는 대화창과 패널은 그대로 둔 채 로컬 language_server 자식 프로세스만 재로드해 약 1초 만에 과금 모드가 전환됩니다.'],
+        ['언제든 완전 삭제 및 원복 가능', '키 데이터는 오직 내 컴퓨터의 0600 파일에만 저장되며 외부 서버로 절대 전송되지 않습니다.']
+      ],
+      facts: [
+        ['전환 위치', '설정 → 모델 → API 키 카드 상단 & 좌측 하단 계정 팝오버'],
+        ['보안 저장소', '로컬 전용 0600 권한 격리 파일 (UI에는 끝 2자리 마스킹만 노출)'],
+        ['전환 속도', '약 1초 (앱 재시작 없이 백그라운드 language_server만 리로드)'],
+        ['채널 격리', '현재 실행 중인 Stable / Insiders 채널만 정확히 타겟팅']
+      ],
+      faqs: [
+        ['왜 순정 Antigravity는 구독 계정으로 돌아갈 때 API 키를 지우고 재시작해야 하나요?', '활성 자격 증명 슬롯에 Gemini API 키가 들어 있으면 호스트 language_server가 항상 API 키 과금을 우선 적용하기 때문입니다. 스위트는 로컬 금고에서 이 슬롯을 안전하게 비우거나 복원한 뒤 백그라운드 language_server만 빠르게 다시 띄웁니다.'],
+        ['내 Gemini API 키가 외부 서버로 전송되거나 웹뷰 DOM에 노출되나요?', '절대 노출되지 않습니다. 오직 로컬 0600 권한 파일에만 보관되며 렌더러 UI는 마스킹된 끝 두 글자와 상태만 전달받습니다.']
+      ]
+    }
+  },
   'features/model-subagents': {
     ja: {
       title: 'Google Antigravity で外部モデル Orchestrator と Claude Code / Codex を連携する方法',

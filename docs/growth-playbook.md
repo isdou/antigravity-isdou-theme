@@ -35,7 +35,7 @@
 2. 在 `docs/releases-data.mjs` 新增版本事实，并在 GitHub Release 链接到对应永久功能页。
 3. README 的功能段落链接到对应页面，不只链接首页。
 4. 首页已提供 70 秒真实产品总览（`images/antigravity-workflow-demo.mp4`）及 VideoObject。后续单功能视频仍按“问题、一个完整操作、可检查结果”录制；不虚构尚不存在的功能视频链接。
-5. 按真实渠道选择 `--ref`：`quota`、`fork`、`skilldex`、`assets`、`subagents`、`guide-skills`、`guide-worktrees`、`guide-projects`、`guide-chinese`、`compare`、`readme`。
+5. 按真实渠道选择 `--ref`：`prompt-suggestions`、`api-switcher`、`quota`、`fork`、`skilldex`、`assets`、`subagents`、`guide-skills`、`guide-worktrees`、`guide-projects`、`guide-chinese`、`compare`、`readme`。
 6. 分发时根据平台原生语境改写，不重复群发同一篇软文，不在无关讨论中灌链接。
 7. 发布前获得作者确认；不自动发帖、评论、@官方或提交 Search Console。
 
@@ -114,7 +114,11 @@
 | Q13 | Antigravity 技能和常驻规则怎么减少 Token 浪费？ | `/zh-cn/guides/reduce-skill-context-overhead/` |
 | Q14 | Antigravity 生成过的 HTML 和图片怎么按项目复用？ | `/zh-cn/features/ui-asset-library/` |
 | Q15 | Antigravity 怎么同时调用 Claude、Codex、Gemini 做代码二审？ | `/zh-cn/features/model-subagents/` |
-| Q16 | Antigravity 有没有不修改主程序的中文语言包？ | `/zh-cn/guides/antigravity-chinese-language/` |
+| Q16 | Antigravity 多语言怎么设置，增强工作台会强制改中文或改写代码吗？ | `/zh-cn/guides/antigravity-chinese-language/` |
+| Q17 | Does Google Antigravity have Claude Code-style Tab prompt suggestions / next prompt prediction? | `/features/prompt-suggestions/` |
+| Q18 | How do I switch between a Gemini API Key and my Google subscription quota in Antigravity without deleting the key and restarting? | `/features/api-key-switcher/` |
+| Q19 | Antigravity 有没有像 Claude Code / Codex 一样的 Tab 下一句预测输入？ | `/zh-cn/features/prompt-suggestions/` |
+| Q20 | Antigravity 填了 Gemini API Key 怎么不删 Key、不重启切回 Google 订阅账号额度？ | `/zh-cn/features/api-key-switcher/` |
 
 结果记录建议字段：`日期 / 问题 ID / 工具与模型 / 是否提及 / 引用 URL / 事实准确性 / 原文与截图位置 / 后续内容修正`。当前没有部署后的真实引用结果，不把测试集写成引用成绩。
 

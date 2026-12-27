@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Antigravity Workflow Suite: Quota, Claude Code, Codex & Multi-Project Tools</title>
-  <meta name="description" content="Open-source Google Antigravity workflow suite: manage multiple projects, see 5-hour and weekly quota, fork conversations, reuse UI assets, audit skills, clean AI Git worktrees, and ask Claude Code, Codex or Gemini for a second opinion." />
+  <title>Antigravity Workflow Suite: Tab Prompt Suggestions, API Key Switcher, Claude/Codex & Quota HUD</title>
+  <meta name="description" content="Open-source Google Antigravity workflow suite: Claude Code-style Tab prompt suggestions, 1-click Account Quota ⇄ Gemini API Key switcher, inline External Model Orchestrator (Claude Code, Codex, Ollama, Magpie), 5-hour/weekly quota HUD, Conversation Fork, UI assets, SkillDex, and AI Git worktree cleanup." />
   <link rel="icon" type="image/png" href="./images/logo.png" />
   <link rel="canonical" href="https://theme.isdou.dev/" />
   <link rel="alternate" hreflang="en" href="https://theme.isdou.dev/" />
@@ -30,7 +30,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://theme.isdou.dev/#software",
       "name": "antigravity-isdou-theme",
-      "description": "Open-source power-user & multi-model workflow suite for Google Antigravity: External Model Orchestrator, @Subagent routing, dual 5h/weekly quota HUD, Conversation Fork, UI asset library, and SkillDex with zero binary patches.",
+      "description": "Open-source power-user & multi-model workflow suite for Google Antigravity: Claude Code-style Tab prompt suggestions, 1-click subscription quota ⇄ Gemini API key vault switcher, inline External Model Orchestrator, @Subagent routing, dual 5h/weekly quota HUD, Conversation Fork, UI asset library, and SkillDex with zero binary patches.",
       "url": "https://theme.isdou.dev/",
       "downloadUrl": "https://github.com/isdou/antigravity-isdou-theme/releases",
       "applicationCategory": "DeveloperApplication",
@@ -41,7 +41,7 @@
       "publisher": { "@type": "Organization", "@id": "https://isdou.com/#isdou", "name": "isdou", "url": "https://isdou.com/" },
       "sameAs": ["https://github.com/isdou/antigravity-isdou-theme"],
       "isAccessibleForFree": true,
-      "featureList": "Dual 5-hour and weekly quota HUD, account snapshots and task resume; Conversation Fork; SkillDex local skill usage and always-on context audits; project UI Asset Library with @@ mentions; external model subagents; project board; safe Git worktree cleanup; official language packs; reversible modular installation",
+      "featureList": "Claude Code-style Tab next-prompt ghost suggestions; 1-click Google account subscription quota ⇄ Gemini API key switcher with 0600 local vault; inline Settings → Models External Model Orchestrator and @Subagent routing; Dual 5-hour and weekly quota HUD, account snapshots and task resume; Dual Icon Rail 3-column workspace shell; Conversation Fork; SkillDex local skill usage and always-on context audits; project UI Asset Library with @@ mentions; safe Git worktree cleanup; live 5-language UI localization; reversible modular installation",
       "softwareHelp": "https://theme.isdou.dev/guides/",
       "releaseNotes": "https://theme.isdou.dev/changelog/"
     }
@@ -288,13 +288,14 @@
 
     <section class="documentation" id="documentation">
       <h2 data-i18n="docsTitle">Go deeper into the workflow.</h2>
-      <nav class="docs-links" aria-label="Feature documentation"><a href="/features/model-subagents/" data-i18n="docs1">Claude Code, Codex & Gemini</a><a href="/features/skilldex/" data-i18n="docs2">SkillDex context audits</a><a href="/features/worktree-cleaner/" data-i18n="docs3">Worktree Cleaner</a><a href="/features/official-language-packs/" data-i18n="docs4">Official language packs</a><a href="/features/xiaodou-companion/" data-i18n="docs5">Xiaodou companion</a><a href="/guides/" data-i18n="docs6">All practical guides</a></nav>
+      <nav class="docs-links" aria-label="Feature documentation"><a href="/features/prompt-suggestions/" data-i18n="docs0a">Tab prompt suggestions</a><a href="/features/api-key-switcher/" data-i18n="docs0b">API Key ⇄ subscription switch</a><a href="/features/model-subagents/" data-i18n="docs1">Claude Code, Codex & Gemini</a><a href="/features/skilldex/" data-i18n="docs2">SkillDex context audits</a><a href="/features/worktree-cleaner/" data-i18n="docs3">Worktree Cleaner</a><a href="/features/official-language-packs/" data-i18n="docs4">5-language native sync</a><a href="/features/xiaodou-companion/" data-i18n="docs5">Xiaodou companion</a><a href="/guides/" data-i18n="docs6">All practical guides</a></nav>
     </section>
 
     <section class="faq" id="faq">
       <h2 data-i18n="faqTitle">A few clear boundaries</h2>
       <details><summary data-i18n="faq1q">Is antigravity-isdou-theme an official Google product?</summary><p data-i18n="faq1a">No. It is an independent open-source project by isdou. Antigravity remains the host application and agent runtime.</p></details>
-      <details><summary data-i18n="faq2q">Is this only a visual theme?</summary><p data-i18n="faq2a">No. Themes and official language packs are part of a broader, optional workflow suite covering projects, quota, assets, skills, conversation forks, worktrees, and external model review.</p></details>
+      <details><summary data-i18n="faq2q">Is this only a visual theme?</summary><p data-i18n="faq2a">No. Alongside Daylight/Obsidian glass presets and Dual Icon Rail layout, it adds Claude Code-style Tab prompt suggestions, 1-click Account Quota ⇄ Gemini API Key switching, inline External Model Orchestrator, 5h/weekly quota HUD, Conversation Fork, UI assets, SkillDex, and Worktree Cleaner.</p></details>
+      <details><summary data-i18n="faq5q">Does it add Claude Code-style Tab prompt suggestions and fast API Key switching?</summary><p data-i18n="faq5a">Yes. Optional modules add turn-pinned ghost prompt suggestions (accept with Tab or →) to the composer and a 0600 local Gemini API Key Vault that switches between Google subscription quota and API Key billing in ~1 second without deleting keys or quitting.</p></details>
       <details><summary data-i18n="faq3q">Can it increase model quota or bypass limits?</summary><p data-i18n="faq3a">No. It surfaces available quota information and recovery workflows; it does not increase allowances or bypass provider limits.</p></details>
       <details><summary data-i18n="faq4q">Can I install only the features I need?</summary><p data-i18n="faq4a">Yes. Major modules can be independently toggled in the native settings integration. The installer documents a reversible uninstall path that preserves personal configuration and project data.</p></details>
     </section>
@@ -347,10 +348,11 @@
         videoTitle: 'A working session, in 70 seconds', videoDuration: 'Real product overview',
         principlesTitle: 'Add only what helps.<br>Remove it cleanly.', principlesBody: 'Every major module can be toggled independently in Antigravity settings. Use just the companion, the language packs or the complete workspace. No binary patches; no new agent engine. Your current conversations and permissions remain in Antigravity.',
         trust1: 'Independent modules', trust2: 'Local-first', trust3: 'Optional anonymous stats', trust4: 'Clean restore',
-        docsTitle: 'Go deeper into the workflow.', docs1: 'Claude Code, Codex & Gemini', docs2: 'SkillDex context audits', docs3: 'Worktree Cleaner', docs4: 'Official language packs', docs5: 'Xiaodou companion', docs6: 'All practical guides',
+        docsTitle: 'Go deeper into the workflow.', docs0a: 'Tab prompt suggestions', docs0b: 'API Key ⇄ subscription switch', docs1: 'Claude Code, Codex & Gemini', docs2: 'SkillDex context audits', docs3: 'Worktree Cleaner', docs4: '5-language native sync', docs5: 'Xiaodou companion', docs6: 'All practical guides',
         faqTitle: 'A few clear boundaries',
         faq1q: 'Is antigravity-isdou-theme an official Google product?', faq1a: 'No. It is an independent open-source project by isdou. Antigravity remains the host application and agent runtime.',
-        faq2q: 'Is this only a visual theme?', faq2a: 'No. Themes and official language packs are part of a broader, optional workflow suite covering projects, quota, assets, skills, conversation forks, worktrees, and external model review.',
+        faq2q: 'Is this only a visual theme?', faq2a: 'No. Alongside Daylight/Obsidian glass presets and Dual Icon Rail layout, it adds Claude Code-style Tab prompt suggestions, 1-click Account Quota ⇄ Gemini API Key switching, inline External Model Orchestrator, 5h/weekly quota HUD, Conversation Fork, UI assets, SkillDex, and Worktree Cleaner.',
+        faq5q: 'Does it add Claude Code-style Tab prompt suggestions and fast API Key switching?', faq5a: 'Yes. Optional modules add turn-pinned ghost prompt suggestions (accept with Tab or →) to the composer and a 0600 local Gemini API Key Vault that switches between Google subscription quota and API Key billing in ~1 second without deleting keys or quitting.',
         faq3q: 'Can it increase model quota or bypass limits?', faq3a: 'No. It surfaces available quota information and recovery workflows; it does not increase allowances or bypass provider limits.',
         faq4q: 'Can I install only the features I need?', faq4a: 'Yes. Major modules can be independently toggled in the native settings integration. The installer documents a reversible uninstall path that preserves personal configuration and project data.',
         closingTitle: 'Keep the work moving.', closingBody: 'Open source. Local-first. Built to fit the way you already work in Antigravity.', closingCta: 'Install the suite', unofficial: 'Independent project; not affiliated with Google.'
@@ -383,10 +385,11 @@
         videoTitle: '70 秒，看完一次真实工作过程', videoDuration: '实机产品总览',
         principlesTitle: '只增加有用的部分。<br>也能干净地还原。', principlesBody: '主要模块都能在 Antigravity 设置里独立开关。可以只用小豆、官方语言包或完整工作台。不修改签名主程序，不新增 Agent 引擎；当前对话与权限仍由 Antigravity 负责。',
         trust1: '独立模块', trust2: '本地优先', trust3: '匿名统计可关闭', trust4: '随时无损还原',
-        docsTitle: '继续了解具体工作流。', docs1: 'Claude Code、Codex 与 Gemini', docs2: 'SkillDex 上下文审计', docs3: 'Worktree 安全清理', docs4: '官方语言包', docs5: '小豆工作台伴侣', docs6: '全部实用指南',
+        docsTitle: '继续了解具体工作流。', docs0a: 'Tab 下一句预测输入', docs0b: '订阅额度 ⇄ API Key 秒切', docs1: 'Claude Code、Codex 与 Gemini', docs2: 'SkillDex 上下文审计', docs3: 'Worktree 安全清理', docs4: '5 语种实时跟随', docs5: '小豆工作台伴侣', docs6: '全部实用指南',
         faqTitle: '几条清楚的能力边界',
         faq1q: 'antigravity-isdou-theme 是 Google 官方产品吗？', faq1a: '不是。这是由 isdou 开发的独立开源项目；Antigravity 仍是宿主应用和 Agent 运行环境。',
-        faq2q: '它只是一个视觉主题吗？', faq2a: '不是。主题与官方语言包只是其中一部分，套件还提供可选的项目、额度、素材、技能、对话分叉、Worktree 和外部模型审阅工作流。',
+        faq2q: '它只是一个视觉主题吗？', faq2a: '不是。除玻璃态主题与双层图标轨外，套件还提供 Claude Code 同款 Tab 预测输入、订阅额度 ⇄ Gemini API Key 免删秒切、原生设置同卡外部模型编排、双窗口额度 HUD、对话分叉、UI 资产库、SkillDex 与 Worktree 清理。',
+        faq5q: '支持类似 Claude Code 的 Tab 预测输入和 API Key 免删切换吗？', faq5a: '支持。可选模块为原生输入框提供基于 Redux stepCount 轮次锁定不闪烁的幽灵预测输入（按 Tab 或 → 填入草稿），并提供本机 0600 密钥保险箱，无需删 Key 或退出窗口即可在约 1 秒内来回切换 Google 订阅额度与 Gemini API Key。',
         faq3q: '能增加模型额度或绕过限制吗？', faq3a: '不能。它展示可用额度信息和恢复流程，不会增加额度，也不绕过服务商限制。',
         faq4q: '可以只安装需要的功能吗？', faq4a: '可以。主要模块在原生设置集成中独立开关；安装器提供可逆卸载路径，保留个人配置与项目数据。',
         closingTitle: '让工作继续向前。', closingBody: '开源、本地优先，按照你已经在 Antigravity 里的工作方式自然融入。', closingCta: '安装增强套件', unofficial: '独立开源项目，与 Google 没有隶属关系。'

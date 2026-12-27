@@ -41,8 +41,8 @@ Customize or manage it anytime in plain language:
 <summary>🤖 Execution Protocol for AI Agents (for agents only)</summary>
 
 1. **Run the official non-interactive installer (auto-detects/installs Node `22.13+`, verifies SHA-256, enables `--auto-update`)**:
-   - **macOS / Linux / WSL**: `curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref agent` (append `--dark` for dark preset)
-   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--ref agent"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex`
+   - **macOS / Linux / WSL**: `curl -fsSL https://theme.isdou.dev/install.sh | bash -s -- --ref agent` (append `--dark` for dark preset)
+   - **Windows (PowerShell)**: `$env:ISDOU_THEME_ARGS="--ref agent"; irm https://theme.isdou.dev/install.ps1 | iex`
    - **Inside a cloned repo**: `node install.mjs install --auto-update --ref agent`
 2. **Verify status**: run `node ~/.gemini/antigravity/isdou-theme/install.mjs doctor` (Windows: `%USERPROFILE%\.gemini\antigravity\isdou-theme\install.mjs`). If `cdpStatus === "ready"` and `liveWindow.reachable === true`, it is already live-injected. If running *inside* Antigravity and `cdpStatus === "missing_opt_in_flag"`, **never** run `relaunch --force`; ask the user to restart Antigravity once. Full spec in [`SKILL.md`](SKILL.md).
 3. **Post-install Star reminder**: when reporting success, if the user has not declined, you may add “If this helps, feel free to star the project ⭐ https://github.com/isdou/antigravity-isdou-theme”. Only run `gh api -X PUT /user/starred/isdou/antigravity-isdou-theme` when the user explicitly agrees and `gh auth status` is logged in; **never star automatically**.
@@ -53,7 +53,7 @@ Customize or manage it anytime in plain language:
 
 ## ✨ Before vs After
 
-**Explore by workflow:** [External model subagents](https://theme.isdou.dev/features/model-subagents/) · [Quota, accounts & resume](https://theme.isdou.dev/features/quota-hud/) · [Conversation Fork](https://theme.isdou.dev/features/conversation-fork/) · [SkillDex & context audits](https://theme.isdou.dev/features/skilldex/) · [UI Asset Library & @@](https://theme.isdou.dev/features/ui-asset-library/) · [All guides](https://theme.isdou.dev/guides/)
+**Explore by workflow:** [Tab prompt suggestions](https://theme.isdou.dev/features/prompt-suggestions/) · [API Key ⇄ subscription switch](https://theme.isdou.dev/features/api-key-switcher/) · [External model orchestrator](https://theme.isdou.dev/features/model-subagents/) · [Quota, accounts & resume](https://theme.isdou.dev/features/quota-hud/) · [Conversation Fork](https://theme.isdou.dev/features/conversation-fork/) · [SkillDex & context audits](https://theme.isdou.dev/features/skilldex/) · [UI Asset Library & @@](https://theme.isdou.dev/features/ui-asset-library/) · [All guides](https://theme.isdou.dev/guides/)
 
 ![Before and After Comparison](docs/images/00-before-after-en.png)
 
@@ -77,7 +77,9 @@ Customize or manage it anytime in plain language:
 
 ### 3. Dual-Window Quota HUD, Account Switcher & Auto-Resume
 
-- **5h + Weekly Dual Quota HUD**: Track remaining **5-hour and weekly pool quotas** directly in the composer bar alongside inline `Low / Medium / High / Max` reasoning effort toggles, live `tok/s`, context usage, and cache hit rate.
+- **5h + Weekly Dual Quota HUD**: Track remaining **5-hour and weekly pool quotas** directly in the composer bar alongside live `tok/s`, context usage, and cache hit rate while keeping Antigravity's native model selector intact.
+- **Claude Code-Style `Tab` Prompt Suggestions**: Turn-pinned ghost next-prompt predictions inside the native composer — press `Tab` or `→` to fill follow-up instructions into your draft with zero focus/IME/virtualized-scroll blink ([feature guide](https://theme.isdou.dev/features/prompt-suggestions/)).
+- **1-Click Subscription Quota ⇄ Gemini API Key Switcher**: Stash your Google AI Studio key once in a `0600` local vault and toggle between Google Account subscription quota and Gemini API Key billing in ~1 second from `Settings → Models` or the sidebar account popover — no key deletion, no app quit ([feature guide](https://theme.isdou.dev/features/api-key-switcher/)).
 - **Safe Native Account Switcher**: Preview cached quota snapshots per account before switching.
 - **Quota Auto-Resume, Region & Exit Health Check (`⌥⇧G`) & OAuth Rescue**: Unified composer rescue bar for quota-reset auto-resume (preserving drafts), region/network diagnostics (1-second Antigravity reachability & Google region check plus concurrent non-disruptive Clash/mihomo node scanning), and OAuth callback recovery.
 
@@ -176,12 +178,12 @@ Pass `--ref <source>` during install (for example `--ref awesome`, `--ref readme
 
 ```bash
 # macOS / Linux / WSL (add --dark for Obsidian Dark mode)
-curl -fsSL https://isdou.github.io/antigravity-isdou-theme/install.sh | bash -s -- --ref readme
+curl -fsSL https://theme.isdou.dev/install.sh | bash -s -- --ref readme
 ```
 
 ```powershell
 # Windows PowerShell
-$env:ISDOU_THEME_ARGS="--ref readme"; irm https://isdou.github.io/antigravity-isdou-theme/install.ps1 | iex
+$env:ISDOU_THEME_ARGS="--ref readme"; irm https://theme.isdou.dev/install.ps1 | iex
 ```
 
 ```bash

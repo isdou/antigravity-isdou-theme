@@ -156,13 +156,13 @@ function renderDirectory(kind, lang) {
   const isFeature = kind === 'features';
   const list = isFeature ? pages : guides;
   const t = lang === 'zh' ? {
-    title: isFeature ? 'Antigravity 功能增强：额度、对话、技能、素材与多模型' : 'Antigravity 实用指南：从具体问题到可验证操作',
+    title: isFeature ? 'Antigravity 功能增强：Tab 预测输入、API Key 秒切、多模型编排与双额度' : 'Antigravity 实用指南：从具体问题到可验证操作',
     headline: isFeature ? '每个增强，都解决一个具体的工作问题。' : '先回答问题，再介绍工具。',
-    description: isFeature ? 'Google Antigravity 开源增强功能文档：双额度与续跑、对话分叉、SkillDex、UI 资产库和外部模型 Subagent。' : 'Antigravity 中文与英文实践指南：技能上下文、Worktree 清理、多项目管理和官方中文语言包。'
+    description: isFeature ? 'Google Antigravity 开源增强功能文档：Claude Code 同款 Tab 预测输入、订阅额度与 Gemini API Key 免删秒切、外部模型编排、5 小时/本周双额度、对话分叉、SkillDex 与 UI 资产库。' : 'Antigravity 中文与英文实践指南：多模型二审、技能上下文瘦身、Worktree 安全清理、多项目管理与多语言跟随。'
   } : {
-    title: isFeature ? 'Antigravity Workflow Features, Documented with Real Boundaries' : 'Practical Google Antigravity Guides',
+    title: isFeature ? 'Antigravity Workflow Features: Tab Prompt Suggestions, API Key Switcher & Orchestrator' : 'Practical Google Antigravity Guides',
     headline: isFeature ? 'Specific improvements for real project work.' : 'Answers before product pitches.',
-    description: isFeature ? 'Detailed guides to Antigravity quota, conversation forks, SkillDex, reusable UI assets and external model subagents.' : 'Practical Antigravity guides for skill context, worktree cleanup, multiple projects and official language packs.'
+    description: isFeature ? 'Detailed guides to Claude Code-style Tab prompt suggestions, 1-click Account Quota ⇄ Gemini API Key switching, inline External Model Orchestrator, 5h/weekly quota HUD, conversation forks, SkillDex, and reusable UI assets.' : 'Practical Antigravity guides for cross-model review, skill context overhead, safe worktree cleanup, multi-project management, and multi-language sync.'
   };
   const body = `<header class="hero"><p class="eyebrow">${labels[lang][kind]}</p><h1>${esc(t.headline)}</h1><p class="answer">${esc(t.description)}</p></header><section class="directory">${list.map(p => `<article><h2><a href="${urlFor(p.path, lang)}">${esc(p[lang].title)}</a></h2><p>${esc(p[lang].answer)}</p><a href="${urlFor(p.path, lang)}">${esc(p[lang].headline)}</a></article>`).join('')}</section>`;
   return layout({ path: kind }, lang, t, body, { article: false });
@@ -210,8 +210,8 @@ function renderChineseHome() {
   let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   html = html.replace('<html lang="en">', '<html lang="zh-CN">')
     .replace('<link rel="canonical" href="https://theme.isdou.dev/" />', '<link rel="canonical" href="https://theme.isdou.dev/zh-cn/" />')
-    .replace(/<title>[^<]+<\/title>/, '<title>Antigravity 效率工作台：多项目、Claude Code、Codex 与额度管理</title>')
-    .replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="开源 Antigravity 中文工作台：多项目后台提醒、双额度与续跑、对话分叉、UI 素材复用、SkillDex、Claude Code / Codex / Gemini 多模型二审和 AI Worktree 清理。" />')
+    .replace(/<title>[^<]+<\/title>/, '<title>Antigravity 效率工作台：Tab 预测输入、API Key 秒切、外部模型编排与双额度管理</title>')
+    .replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="开源 Google Antigravity 中文效率工作台：Claude Code 同款 Tab 下一句预测输入、订阅额度与 Gemini API Key 免删秒切、原生设置直嵌外部模型编排（Claude Code / Codex / Magpie）、5h/本周双额度与续跑、对话分叉、UI 素材库、SkillDex 与 Worktree 清理。" />')
     .replace(/(<h1 data-i18n="heroTitle">)[^<]+/, '$1项目多起来，Antigravity 也该有个工作台。')
     .replace(/(<p class="subtitle" data-i18n="heroSub">)[\s\S]*?(<\/p>)/, '$1把后台任务、模型额度、可复用素材，以及 Claude Code、Codex 或 Gemini CLI 的第二意见放在同一个本地优先工作区。开源、模块化、随时可逆。$2')
     .replace(/(<div class="pill" data-i18n="pill">)[^<]+/, '$1开源 · 本地优先 · 随时可逆')
@@ -225,9 +225,10 @@ function renderChineseHome() {
     .replace(/let lang = 'en';/, 'let lang = \'zh\';');
   const zhFaq = { '@type': 'FAQPage', mainEntity: [
     ['antigravity-isdou-theme 是 Google 官方产品吗？', '不是。这是由 isdou 开发的独立开源项目；Antigravity 仍是宿主应用和 Agent 运行环境。'],
-    ['它只是一个视觉主题吗？', '不是。主题与官方语言包只是其中一部分，套件还提供可选的项目、额度、素材、技能、对话分叉、Worktree 和外部模型审阅工作流。'],
+    ['Antigravity 支持类似 Claude Code / Codex 的 Tab 下一句预测输入吗？', '公开版客户端默认未开放该界面。安装套件并开启预测输入后，每轮回复结束会在输入框生成轮次锁定不闪烁的后续指令灰字预览，按 Tab 或 → 即可填入草稿。'],
+    ['绑定 Gemini API Key 后怎样不删 Key、不重启切回 Google 订阅账号额度？', '套件提供本机 0600 权限隔离的密钥保险箱，在「设置 → 模型 → API 密钥」与左下角账号浮窗一键点击即可在约 1 秒内热重载后台 language_server 切换计费通道。'],
     ['能增加模型额度或绕过限制吗？', '不能。它展示可用额度信息和恢复流程，不会增加额度，也不绕过服务商限制。'],
-    ['可以只安装需要的功能吗？', '可以。主要模块在原生设置集成中独立开关；安装器提供可逆卸载路径，保留个人配置与项目数据。']
+    ['可以只安装需要的功能吗？', '可以。全部 24 个模块可在原生设置面板独立热开关；安装器提供一行无损卸载路径，保留个人配置与项目数据。']
   ].map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) };
   html = html.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(zhFaq).replace(/</g, '\\u003c')}</script>\n</head>`);
   fs.writeFileSync(file, html);

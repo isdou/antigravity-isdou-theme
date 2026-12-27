@@ -146,11 +146,17 @@ test('llms summary and full reference have distinct, linked scopes', () => {
   const short = fs.readFileSync(path.join(root, 'llms.txt'), 'utf8');
   const full = fs.readFileSync(path.join(root, 'llms-full.txt'), 'utf8');
   assert.ok(full.length > short.length * 2);
+  for (const slug of ['features/prompt-suggestions', 'features/api-key-switcher', 'features/model-subagents']) {
+    assert.ok(short.includes(`${site}/${slug}/`), `llms.txt missing ${slug}`);
+    assert.ok(short.includes(`${site}/zh-cn/${slug}/`), `llms.txt missing zh-cn ${slug}`);
+    assert.ok(short.includes(`${site}/ja/${slug}/`), `llms.txt missing ja ${slug}`);
+    assert.ok(short.includes(`${site}/ko/${slug}/`), `llms.txt missing ko ${slug}`);
+  }
   for (const page of pages) assert.ok(full.includes(`${site}/${page.path}/`), page.path);
-  for (const doc of ['README.md', 'README.en.md', 'package.json']) {
+  for (const doc of ['README.md', 'README.en.md', 'README.zh-CN.md', 'package.json']) {
     const text = fs.readFileSync(path.join(root, '..', doc), 'utf8');
     assert.ok(text.includes('https://theme.isdou.dev/'), doc);
-    assert.ok(!text.includes('https://isdou.github.io/antigravity-isdou-theme/"><strong>'), doc);
+    assert.ok(!text.includes('https://isdou.github.io/antigravity-isdou-theme/'), doc);
   }
 });
 

@@ -2,9 +2,121 @@ import { additionalFeatures } from './features-extra.mjs';
 
 export const site = 'https://theme.isdou.dev';
 export const repository = 'https://github.com/isdou/antigravity-isdou-theme';
-export const contentDate = '2026-12-24';
+export const contentDate = '2026-12-27';
 
 export const pages = [
+  {
+    path: 'features/prompt-suggestions', ref: 'prompt-suggestions', image: null,
+    en: {
+      title: 'Claude Code-Style Tab Prompt Suggestions for Google Antigravity',
+      description: 'Add Claude Code and Codex-style ghost text next-prompt predictions to Google Antigravity. Accept follow-up instructions with Tab or Right Arrow, with turn-pinned zero-blink stability across long chats and IMEs.',
+      eyebrow: 'Prompt Suggestions & Tab Autocomplete',
+      headline: 'Next-prompt ghost suggestions in Antigravity, pinned to the turn like Claude Code.',
+      answer: 'Public builds of Google Antigravity do not expose a user-facing next-prompt prediction overlay out of the box. antigravity-isdou-theme adds Claude Code and Codex-style ghost prompt suggestions directly inside Antigravity’s Lexical composer: once an assistant reply settles, one context-aware follow-up prompt appears as subtle ghost text with a Tab keycap. Press Tab or Right Arrow (→) to fill it into the draft, press Escape while focused to dismiss it for that turn, or type your own prompt normally without focus flicker.',
+      problem: 'During iterative debugging, verification, and release workflows, the most natural follow-up step—"run the test suite and verify," "commit and package the patch," or "check the remaining edge cases"—is predictable from the turn that just ended. Re-typing routine follow-up instructions every turn adds friction, while naive DOM-scraped ghost text blinks or vanishes whenever virtualized chat history scrolls or an input method attaches on focus.',
+      imageAlt: 'Claude Code-style ghost prompt suggestion and Tab badge in the Antigravity composer',
+      steps: [
+        ['Enable Prompt Suggestions in theme settings', 'Install the suite and opt in to Prompt Suggestions in Settings → isdou Theme (⌥⇧M / Alt+Shift+M). The module runs locally via CDP without patching the Antigravity binary.'],
+        ['Let the assistant turn finish and settle', 'After a reply completes and passes a brief quiet window, the suite requests at most one concise follow-up suggestion for that turn using a lightweight Flash model (such as gemini-3.8-flash-low when available) and pins it to the conversation’s stepCount in a persistent TurnStore.'],
+        ['Press Tab or → to fill—never blind-send', 'Press Tab, press Right Arrow (→), or click the inline Tab badge to insert the suggestion into the composer as an editable draft. Review or refine the text before pressing Enter to send.'],
+        ['Type, focus, or switch panes without blink', 'Visibility is derived purely from whether the composer currently has visible user text or attachments. Clicking into the input box, macOS Chinese/Japanese/Korean IME focus handshakes, scrolling 200+-step virtualized chats, or switching sessions and returning restores the turn’s suggestion in 0ms without re-requesting quota.']
+      ],
+      facts: [
+        ['Accept keys', 'Tab, Right Arrow (→), or click the Tab badge (fills draft; does not auto-send)'],
+        ['Dismissal & menus', 'Focused Escape dismisses for the turn; yields automatically to open @ and / menus'],
+        ['Turn stability', 'Keyed to AgentInputBox & Redux stepCount TurnStore—immune to virtualized scroll & empty IME focus'],
+        ['Quota discipline', 'Opt-in; at most 1 lightweight Flash request per completed turn, cached locally per turn']
+      ],
+      faqs: [
+        ['Does Google Antigravity include Claude Code-style prompt suggestions natively?', 'External releases of Antigravity do not expose a next-prompt ghost suggestion UI to end users by default. antigravity-isdou-theme adds an optional, reversible Claude Code / Codex-style ghost overlay on top of the native Lexical composer.'],
+        ['Does pressing Tab immediately submit the message to the agent?', 'No. Pressing Tab or Right Arrow only inserts the predicted text into the composer as a normal draft so you can inspect, edit, or append @mentions before pressing Enter.'],
+        ['Why does the suggestion stay rock-solid when I click the input box or use a macOS IME?', 'Following Claude Code’s turn-scoped architecture, the prediction is stored against the host’s authoritative Redux stepCount rather than virtualized DOM message bubbles, and overlay visibility only hides when real characters or attachments exist—ignoring empty IME compositionstart handshakes and background slice-loading pulses.'],
+        ['How much quota does it use, and can I disable it?', 'It is strictly opt-in, selects a low-cost Flash model when available, fires at most once per completed assistant turn (never regenerating on focus or DOM mutations), and can be toggled off instantly in Settings → isdou Theme.']
+      ]
+    },
+    zh: {
+      title: 'Antigravity 预测输入：Claude Code / Codex 同款 Tab 下一句提示补全',
+      description: '为 Google Antigravity 增加 Claude Code 与 Codex 同款下一句幽灵预测输入（Prompt Suggestions）：按 Tab 或 → 一键填入后续指令，基于 Redux stepCount 轮次锁定，长对话滚动与中文输入法聚焦零闪烁。',
+      eyebrow: '下一句预测输入（Prompt Suggestions）',
+      headline: '在 Antigravity 获得 Claude Code 同款 Tab 预测输入，生成即稳驻。',
+      answer: 'Google Antigravity 公开版本默认未对外部用户开放类似 Claude Code 或 Codex 的下一句预测输入界面。antigravity-isdou-theme 为 Antigravity 原生输入框补齐了幽灵预测输入（Prompt Suggestions）：每轮 AI 回复稳定结束后，自动在空输入框内生成一句贴合上下文的简短后续指令与 Tab 角标；按 Tab 或右方向键（→）即可一键填入草稿，聚焦输入框按 Esc 关闭本轮提示，直接打字时自动退让。',
+      problem: '在连续调试、跑单测、核对边界与打包发版的循环里，下一句指令往往顺理成章，反复手敲既打断节奏又费手；而早期依赖爬 DOM 气泡或监听输入事件的预测浮层，一旦遇到 200+ 步长对话虚拟列表卸载、右侧面板切换或 macOS 中文输入法点击聚焦空握手，就会秒没或闪烁重出。',
+      imageAlt: 'Antigravity 原生输入框内的 Claude Code 同款幽灵预测输入与 Tab 键帽',
+      steps: [
+        ['在主题设置开启「预测输入」模块', '安装套件后，在「设置 → isdou 主题」（⌥⇧M / Alt+Shift+M）开启预测输入。全程通过本地 CDP 热注入，零修改官方签名主程序。'],
+        ['等待当轮回复完成并自动生成唯一预测', 'AI 回复结束并度过短暂稳定窗口后，自动选用低开销 Flash 模型（可用时优先 gemini-3.8-flash-low）为本轮生成至多 1 句后续指令，并以会话 Redux stepCount 为键写入轮次持久仓（TurnStore）。'],
+        ['按 Tab 或 → 一键填入草稿（绝不盲发）', '按 Tab、右方向键（→）或点击句尾 Tab 角标，预测文本会直接填入原生 Lexical 输入框成为可编辑草稿，方便你补充细节或 @文件后再按回车发送。'],
+        ['跨聚焦、中文输入法与长对话 0ms 稳驻不闪', '显隐完全由「输入框当前是否存在真实可见字符或附件」纯函数派生：从外部点击聚焦输入框、macOS 中文输入法空 compositionstart 握手、200+ 步虚拟列表上下滚动、乃至切去其他会话再切回来，均在首帧 0ms 原样直出，绝不闪烁或重复消耗额度。']
+      ],
+      facts: [
+        ['采纳按键', 'Tab、右方向键（→）或点击 Tab 角标（仅填入草稿，不自动发送）'],
+        ['退让与关闭', '聚焦输入框按 Esc 关闭本轮；打开 @ / 斜杠菜单时自动让出按键'],
+        ['防闪烁架构', '直连 AgentInputBox Fiber 与 Redux stepCount TurnStore，免疫虚拟滚动与空输入法握手'],
+        ['额度纪律', '显式开启生效；每轮回复至多请求 1 次轻量 Flash 模型并按轮次缓存']
+      ],
+      faqs: [
+        ['Google Antigravity 原生自带类似 Claude Code 的 Tab 预测输入吗？', 'Antigravity 外部公开版目前没有向普通用户开放下一句预测输入浮层（内部接口受限于内部标记）。antigravity-isdou-theme 在不改动宿主执行逻辑的前提下，为原生输入框补齐了可选、可逆的 Claude Code / Codex 同款幽灵预测体验。'],
+        ['按 Tab 采纳后会直接把消息发出去吗？', '不会。按 Tab 或 → 只会把预测句子写入输入框草稿，你可以自由增删修改或追加 @上下文，确认无误后再按 Enter 发送。'],
+        ['为什么光标从外面点进输入框、或者用 macOS 中文输入法时不会再闪烁消失？', 'v1.2.7 对齐了 Claude Code 的轮次锁定 + 纯派生显隐架构：轮次身份锚定在宿主 Redux trajectorySummaries.stepCount 而非虚拟列表气泡，且仅在 DOM 出现真实预编辑字符或草稿时才隐藏浮层，彻底消除了空 compositionstart 握手闪烁和 isConvoLoading 分片刷新导致的黑屏等待。'],
+        ['预测输入会消耗很多模型额度吗？可以随时关掉吗？', '每轮 AI 回复结束后最多只触发 1 次轻量 Flash 请求（同一轮点击聚焦、DOM 变化或切回会话全部走内存 TurnStore 零请求），你也可以随时在「设置 → isdou 主题」一键关闭该模块。']
+      ]
+    }
+  },
+  {
+    path: 'features/api-key-switcher', ref: 'api-switcher', image: 'workspace/models-orchestrator-api-switcher.webp',
+    en: {
+      title: 'Switch Antigravity Between Google Account Quota and Gemini API Key in 1 Click',
+      description: 'Switch Google Antigravity between Google One AI Pro/Ultra subscription quota and a Google AI Studio Gemini API Key in ~1 second—without deleting your API key or restarting the app.',
+      eyebrow: 'Billing Channel Switcher & 0600 Local Key Vault',
+      headline: 'Toggle between subscription quota and Gemini API Key without deleting keys or quitting.',
+      answer: 'In native Google Antigravity, once you enter a Google AI Studio Gemini API Key, the only built-in way to return to your Google account subscription quota is to delete the key and restart the application. antigravity-isdou-theme adds a local 0600-isolated Gemini API Key Vault and an inline billing-mode toggle in both Settings → Models and the sidebar account popover—letting you switch between Account Plan Quota and API Key mode in ~1 second without losing your key or closing your workspace.',
+      problem: 'Developers who combine a Google AI Pro/Ultra subscription with pay-as-you-go Google AI Studio API keys frequently switch channels when a 5-hour subscription pool runs low or when testing API-priced Gemini runs. Deleting and re-pasting plaintext keys across full app restarts interrupts active windows and encourages keeping plaintext keys in clipboards or sticky notes.',
+      imageAlt: 'Settings → Models showing inline External Model Orchestrator and 1-click Account Plan Quota vs Gemini API Key switcher',
+      steps: [
+        ['Save your Gemini API Key once', 'Enter your Google AI Studio key in Settings → Models → API Key. The local daemon automatically stashes an encrypted-permission (0600) copy in your local Gemini Key Vault and displays only a masked suffix (such as ••Pg) in the UI.'],
+        ['Click Account Plan Quota or API Key', 'Use the segmented billing-channel switch at the top of Settings → Models → API Key—or directly inside the bottom-left sidebar account popover—to switch active billing channels with one click.'],
+        ['Seamless ~1-second background reload', 'Instead of forcing a full Electron app quit, the daemon updates the active channel state and hot-reloads only the local Antigravity language_server process in ~1 second while your open editor windows stay in place.'],
+        ['Clear the vault anytime', 'If you intentionally click the trash icon to remove a key permanently or run uninstall, you retain full control over your local 0600 vault file.']
+      ],
+      facts: [
+        ['Where to switch', 'Settings → Models → API Key card & bottom-left sidebar account popover'],
+        ['Key storage', 'Local-only 0600-permission vault file; UI only receives masked suffix (••XX)'],
+        ['Switch speed', '~1 second via targeted local language_server reload (no app restart)'],
+        ['Channel isolation', 'Targets only the active Antigravity channel (Stable vs Insiders)']
+      ],
+      faqs: [
+        ['Why does native Antigravity make me delete my API key and restart to use my subscription again?', 'When a Gemini API key is present in Antigravity’s active credential slot, the host language_server prioritizes API-key billing and hides native subscription-only controls until the key is removed and the language server restarts. The suite automates stashing/restoring that slot locally and reloads only the background language_server.'],
+        ['Is my Gemini API key ever sent to isdou servers or exposed in the webview DOM?', 'Never. The key stays strictly on your machine inside a 0600-permission file managed by the local daemon and is only written back to Antigravity’s own local credential store when you toggle API Key mode on. The renderer UI only sees a masked two-character tail.'],
+        ['Does switching channels close my open conversations or browser tabs?', 'No. Only the background language_server process reloads (~1 second), keeping your Antigravity window, open files, and conversation history intact.']
+      ]
+    },
+    zh: {
+      title: 'Antigravity 订阅账号额度与 Gemini API Key 一键秒切（免删 Key、免重启）',
+      description: '在 Google Antigravity 中免删密钥、免退出客户端，1 秒来回切换 Google 订阅套餐额度与 Google AI Studio Gemini API Key 计费通道，内置本机 0600 权限密钥保险箱。',
+      eyebrow: '计费通道秒切与本机 0600 密钥保险箱',
+      headline: '订阅额度与 Gemini API Key 随意秒切，不再删 Key 重启。',
+      answer: '在原生 Google Antigravity 中，一旦填入了 Google AI Studio 的 Gemini API 密钥，想切回 Google 账号自身的 Pro / Ultra 订阅套餐额度，唯一的原生做法是手动点垃圾桶删掉 Key 再彻底重启客户端。antigravity-isdou-theme 新增本机 0600 权限隔离的 Gemini 密钥保险箱，并在「设置 → 模型 → API 密钥」与左下角账号浮窗同步提供「账号套餐额度 | API 密钥」分段开关，只需保存一次密钥，即可在约 1 秒内无损来回切换计费通道。',
+      problem: '同时拥有 Google 订阅账号和按量付费 Gemini API Key 的重度用户，经常需要在 5 小时订阅池告急时切到 API 顶上、额度恢复后再切回订阅白嫖套餐。每次被迫删 Key、翻备忘录重新粘贴、再关掉整个 IDE 重启，既打断多窗口心流，又容易让明文 Key 留在剪贴板里。',
+      imageAlt: 'Antigravity 原生设置 → 模型页面中的同卡外部模型编排与计费通道快捷切换开关',
+      steps: [
+        ['首次填入自动暂存至本机保险箱', '在「设置 → 模型 → API 密钥」正常填入一次 Gemini API Key，本地守护进程会自动将其暂存进 0600 权限隔离的本机保险箱，前端界面仅展示脱敏尾号（如 ••Pg）。'],
+        ['双入口一键切换计费通道', '无论在「设置 → 模型 → API 密钥」卡片首行，还是左下角侧栏账号浮窗，直接点击「账号套餐额度」或「API 密钥」即可切换当前通道。'],
+        ['后台 language_server ~1 秒无感热重载', '无需退出或重启 Antigravity 窗口：守护进程仅针对当前活跃渠道（正式版 / Insiders 互不串台）热重载后台 language_server 子进程，约 1 秒即完成计费模式切换。'],
+        ['随时可彻底清除或无损卸载', '保险箱文件完全保存在本机用户目录（0600 权限），不经过任何第三方服务器，你随时可主动清空或卸载还原。']
+      ],
+      facts: [
+        ['切换入口', '设置 → 模型 → API 密钥首行 & 左下角侧栏账号浮窗'],
+        ['密钥安全', '本机 0600 权限隔离存储，前端 DOM 仅显示后两位脱敏尾号'],
+        ['切换耗时', '约 1 秒（仅热重载后台 language_server，免关窗口重启）'],
+        ['渠道隔离', '精准识别并仅作用于当前活跃的正式版或 Insiders 进程']
+      ],
+      faqs: [
+        ['为什么原生 Antigravity 绑了 API Key 后想切回订阅账号必须删 Key 重启？', '因为原生客户端只要检测到活跃配置槽位里存有 Gemini API Key，后台 language_server 就会强制锁定按 API 计费并隐藏部分订阅态专属项，必须清空槽位并重启服务才会回退到 OAuth 订阅额度。套件通过本机保险箱自动托管暂存与回填，并只热重启后台 language_server 子进程。'],
+        ['我的 Gemini API Key 会被上传到外部服务器或暴露在网页 DOM 里吗？', '绝不会。密钥仅保存在你本机 0600 权限的隔离文件中，且只在你切回「API 密钥」模式时写回 Antigravity 本地官方配置；前端界面只接收布尔状态和两位脱敏尾号。'],
+        ['切换通道会关掉我正在看的对话或右侧面板吗？', '不会。整个切换只重启后台 language_server 子进程（约 1 秒），当前打开的窗口、对话上下文与文件面板全部原位保留。']
+      ]
+    }
+  },
   {
     path: 'features/quota-hud', ref: 'quota', image: 'workspace/quota-detail.webp',
     en: {
@@ -189,45 +301,45 @@ export const pages = [
     path: 'features/model-subagents', ref: 'subagents', image: null,
     en: {
       title: 'External Model Orchestrator & Claude/Codex Subagents for Google Antigravity',
-      description: 'Pair Google Antigravity with an External Model Orchestrator and @Subagent routing across Magpie, Ollama, OpenAI-compatible gateways, Codex CLI, and Claude Code CLI — with separate external token tracking.',
+      description: 'Configure External Model Orchestrator inline inside Antigravity Settings → Models or toggle it from the model menu. Route subtasks and reviews to Magpie, Ollama, OpenAI-compatible gateways, Codex CLI, and Claude Code CLI with separate live external token tracking.',
       eyebrow: 'External Model Orchestrator & Subagents',
-      headline: 'Orchestrate external models without leaving Antigravity.',
-      answer: 'antigravity-isdou-theme adds both an External Model Orchestrator and an @Subagent Studio to Google Antigravity. Pair your active primary chat model with external Executor and optional Reviewer models via Magpie, Ollama, OpenAI-compatible gateways, or local official Codex, Claude Code, and Gemini CLIs. Toggle External Orchestrator directly from the native model menu, mention any assistant with @name, and inspect external token usage separately from your primary Antigravity quota.',
-      problem: 'A second model is useful when it receives a bounded task and relevant project evidence—not when it becomes another disconnected chat. Keeping External Orchestrator and @Subagent delegation inside Antigravity lets you route heavy drafting, code review, or second opinions to faster or specialized external models while keeping every response verifiable against your workspace.',
+      headline: 'Orchestrate external models right inside native Settings → Models.',
+      answer: 'antigravity-isdou-theme adds both an inline External Model Orchestrator and an @Subagent Studio to Google Antigravity. Select your external Executor and optional Reviewer models directly inside Antigravity’s native Settings → Models → Orchestrator card (or toggle from the composer model menu) across Magpie, Ollama, OpenAI-compatible gateways, or local official Codex, Claude Code, and Gemini CLIs—complete with SSE streaming, 85s async background handoff for slow reasoning models, and a live external token ledger separate from your primary Antigravity quota.',
+      problem: 'A second model is useful when it receives a bounded task and relevant project evidence—not when it becomes another disconnected chat. Embedding External Orchestrator directly inside Settings → Models and the composer lets you route heavy drafting, code review, or second opinions to faster or specialized external models while keeping every response verifiable against your workspace.',
       imageAlt: 'External Model Orchestrator and Subagent configuration for Google Antigravity',
       steps: [
-        ['Configure an Executor or Reviewer model', 'Press ⌥⇧S (or Alt+Shift+S) or click the gear next to External Orchestrator in the model menu. Pick any model from local Magpie / Ollama / OpenAI-compatible gateways or installed Codex / Claude Code / Gemini CLIs.'],
-        ['Toggle External Orchestrator in the model menu', 'Click External Orchestrator right beneath the native Orchestrator entry in the model dropdown to switch on (✓). A live status pill appears beside the composer model selector with a 1-click × exit back to single-model mode.'],
-        ['Delegate directly with @name or parallel review', 'Type @ in the composer (or click the robot icon) to pick or create a custom subagent inline, then delegate scoped reviews, debugging, or parallel second opinions within workspace file boundaries.'],
-        ['Verify outputs and separate token usage', 'Every external call reports input/output/cached tokens and tok/s separately from your primary Antigravity quota. Always verify important claims against your source and tests before applying changes.']
+        ['Pick Executor & Reviewer inline in Settings → Models', 'Open native Settings → Models → Orchestrator (or press ⌥⇧S / Alt+Shift+S) to select any model from local Magpie / Ollama / OpenAI-compatible gateways or installed Codex / Claude Code / Gemini CLIs—even when custom API Key mode hides the native Orchestrator rows.'],
+        ['Toggle External Orchestrator in 1 click', 'Select an external model in Settings → Models or click External Orchestrator right beneath the native Orchestrator entry in the composer model dropdown (✓). A live status pill with an amber external token counter (↗ XX.Xk) appears in the composer bar with a 1-click × exit.'],
+        ['Delegate directly with @name or parallel review', 'Type @ in the composer (or click the robot icon) to pick or create a custom subagent inline, then delegate scoped reviews, debugging, or parallel second opinions. Slow reasoning models stream via SSE and automatically hand off after 85s to pollable background jobs up to 600s so MCP calls never time out.'],
+        ['Inspect the glass token breakdown & verify code', 'Click the amber ↗ XX.Xk counter in the composer pill to open a per-model input/output/cache token and tok/s ledger clearly separated from your primary Antigravity quota. Always verify claims against your source and tests.']
       ],
-      facts: [['Orchestrator mode', 'Primary chat model + external Executor & optional Reviewer'], ['HTTP & CLI engines', 'Magpie, Ollama, OpenAI-compatible APIs + Codex / Claude / Gemini CLI'], ['Token transparency', 'Per-call input/output/cache tokens & tok/s tracked separately from primary quota'], ['Safety guardrails', 'Automatic antigravity/* loopback block, 0600 local secrets, read-only CLI defaults']],
+      facts: [['Native settings UI', 'Embedded directly inside Settings → Models → Orchestrator + composer dropdown'], ['HTTP & CLI engines', 'Magpie, Ollama, OpenAI-compatible SSE APIs + Codex / Claude / Gemini CLI'], ['Token transparency', 'Live ↗ XX.Xk composer badge & per-model ledger separate from primary quota'], ['Safety & reliability', '600s SSE async jobs, antigravity/* loopback block, 0600 secrets, read-only CLI defaults']],
       faqs: [
-        ['How do I switch External Model Orchestrator on or off?', 'Open the native model selector in the composer and click External Orchestrator right below the native Orchestrator row to toggle it on (✓) or off, or click × on the active status pill beside the model selector.'],
+        ['Where do I configure or toggle External Model Orchestrator?', 'Configure it directly inside Antigravity’s native Settings → Models → Orchestrator card (or Subagent Studio via ⌥⇧S / Alt+Shift+S), and toggle it anytime from the composer model dropdown or by clicking × on the composer status pill.'],
         ['Does external subagent usage consume my Antigravity primary quota?', 'External model execution is billed through the external gateway or CLI account you configured, not your Antigravity model pool. The main Antigravity model only handles orchestration and integration turns.'],
-        ['Do I need every external CLI installed?', 'No. Configure only the gateways or CLIs you already use. Availability depends on your local gateway, CLI installation, or API credentials.'],
+        ['Do slow thinking models time out on complex code reviews?', 'HTTP gateways use SSE streaming (capturing reasoning_content and content chunks) with an automatic 85-second background job handoff (up to 600s total) via poll_model_subagent, avoiding 3-minute MCP host timeouts.'],
         ['Does the suite provide model credentials?', 'No. You supply your own local gateways, CLI logins, or API keys. Secrets are stored locally with 0600 permissions where supported.']
       ]
     },
     zh: {
       title: 'Antigravity 外部模型编排（Orchestrator）与多模型 @Subagent',
-      description: '把 Magpie、Ollama、OpenAI 兼容网关与 Codex、Claude Code、Gemini 官方 CLI 接入 Google Antigravity：模型菜单一键切换外部编排、@助手直呼与外部 Token 透明账单。',
+      description: '在 Antigravity 原生「设置 → 模型」同卡直配外部模型编排，或在模型菜单一键切换：接入 Magpie、Ollama、OpenAI 兼容网关与 Codex / Claude Code / Gemini 官方 CLI，带底栏实时外部 Token 微徽标。',
       eyebrow: '外部模型编排与 @Subagent 工坊',
-      headline: '不必离开项目，就能用外部模型协同编排与二审。',
-      answer: 'antigravity-isdou-theme 为 Google Antigravity 提供原生级「外部模型编排（External Orchestrator）」与「@子Agent 工坊」。将当前对话主模型与 Magpie、Ollama、OpenAI 兼容网关或本机 Codex、Claude Code、Gemini CLI 搭配为执行器与可选审核模型；在官方模型菜单一键勾选切换，或用 @助手名 直接委派任务，并独立展示外部模型 Token 消耗。',
-      problem: '第二模型只有在拿到明确任务和项目证据时才有价值，而不是变成另一个与项目脱节的聊天窗口。在 Antigravity 内置外部编排与 @委派，既能把重排查、起草和代码二审分流到外部模型以节省主额度，又能让每条结论留在当前工作区核验。',
-      imageAlt: 'Antigravity 外部模型编排与 Subagent 配置界面',
+      headline: '在原生「设置 → 模型」卡片里，直接编排外部模型与二审。',
+      answer: 'antigravity-isdou-theme 为 Google Antigravity 提供同卡直嵌的「外部模型编排（External Orchestrator）」与「@子Agent 工坊」。直接在 Antigravity 原生「设置 → 模型 → Orchestrator 设置」卡片内下拉选择 Magpie、Ollama、OpenAI 兼容网关或本机 Codex、Claude Code、Gemini CLI 作为执行器与可选审核模型（API Key 模式下自动原位兜底）；支持模型菜单一键勾选、@助手名直呼、慢思考模型 SSE 流式防超时，以及底栏独立琥珀色外部 Token 账单（↗ XX.Xk）。',
+      problem: '第二模型只有在拿到明确任务和项目证据时才有价值，而不是变成另一个与项目脱节的聊天窗口。把外部模型编排直接嵌进原生模型设置卡与输入框底栏，既能把重排查、起草和代码二审分流到外部模型以节省主额度，又能让每条结论留在当前工作区核验。',
+      imageAlt: 'Antigravity 原生设置中的外部模型编排与 Subagent 配置界面',
       steps: [
-        ['配置执行器或审核模型', '按 ⌥⇧S（Windows/Linux 按 Alt+Shift+S）或点模型菜单里的配置齿轮，直接选择本机 Magpie / Ollama 网关模型或已安装的 Codex / Claude Code / Gemini CLI。'],
-        ['在模型菜单一键切换外部编排', '在原生 Orchestrator 正下方点击「外部模型编排」即可勾选启用（✓），输入框底栏会同步亮出运行态胶囊，点 × 随时切回单模型。'],
-        ['聊天里直接 @助手名 或并发二审', '输入 @ 或点左下角小机器人图标即可点选或新建外部助手，Tab 上屏 @名字 直接发起定向分析或并发二审。'],
-        ['核对外部 Token 账单并验真', '每次调用均透明展示输入/输出/缓存 Token 与 tok/s，并明确与主模型额度隔离；关键修改前仍需结合源码与测试核验。']
+        ['在原生「设置 → 模型」直接下拉选模型', '打开原生「设置 → 模型 → Orchestrator 设置」（或按 ⌥⇧S / Alt+Shift+S），在同一张圆角卡片内直选 Magpie / Ollama 网关模型或本机 Codex / Claude Code / Gemini CLI；即使自带 API Key 隐藏了原生框也会自动原位展示。'],
+        ['模型菜单一键切换与底栏实时账单', '在输入框模型菜单原生 Orchestrator 正下方点击「外部模型编排」即可勾选启用（✓）；底栏胶囊实时显示琥珀色外部累计消耗微徽标（↗ XX.Xk），点击可查看分模型账单，点 × 随时退回单模型。'],
+        ['聊天里直接 @助手名 或慢思考异步二审', '输入 @ 或点左下角小机器人图标即可点选或新建外部助手。HTTP 引擎支持 SSE 流式接收并在 85 秒自动转后台异步任务（上限 600 秒），彻底告别慢思考推理模型 3 分钟超时断连。'],
+        ['对照源码与测试完成最终验真', '所有外部调用的输入/输出/缓存 Token 与 tok/s 均与 Antigravity 主模型额度严格隔离统计；采纳关键修改前仍需结合项目源码与测试核验。']
       ],
-      facts: [['编排模式', '主模型规划 + 外部执行器与可选审核模型'], ['支持引擎', 'Magpie / Ollama / OpenAI 兼容网关 + Codex / Claude / Gemini CLI'], ['用量透明', '单次与累计 Token、tok/s 独立统计，不计入主模型额度'], ['安全边界', '拦截 antigravity/* 回环、0600 密钥隔离、CLI 默认只读沙箱']],
+      facts: [['原生集成位置', '直嵌原生「设置 → 模型 → Orchestrator」卡片 + 底栏模型菜单'], ['支持引擎', 'Magpie / Ollama / OpenAI 兼容 SSE 网关 + Codex / Claude / Gemini CLI'], ['用量透明', '底栏 ↗ XX.Xk 实时微徽标与毛玻璃分模型账单，不占主模型额度'], ['安全与防超时', '600s SSE 异步防超时、拦截 antigravity/* 回环、0600 密钥隔离、CLI 默认只读']],
       faqs: [
-        ['怎么一键开启或退出外部模型编排？', '点输入框左下角模型下拉菜单，紧挨着原生 Orchestrator 下方点击「外部模型编排」即可勾选切换（✓）；开启后也可直接点底栏「编排」胶囊上的 × 切回单模型。'],
+        ['在哪里配置和开关外部模型编排？', '可直接在 Antigravity 原生「设置 → 模型 → Orchestrator 设置」卡片内下拉选择（或按 ⌥⇧S 打开工坊），日常在输入框左下角模型菜单点击「外部模型编排」或点底栏胶囊 × 即可秒开秒关。'],
         ['外部子 Agent 会消耗我的 Antigravity 主模型额度吗？', '外部执行器与子 Agent 的推理走你自己配置的外部网关或 CLI 账号，独立计费统计，不计入 Antigravity 主模型池；主模型只负责规划与整合。'],
-        ['需要安装所有外部 CLI 吗？', '不需要。只配置你实际使用的引擎；可用性取决于本机 CLI、账号或 HTTP 服务。'],
+        ['调用 DeepSeek R1 / Kimi / GPT 等慢思考模型做大文件二审会超时吗？', '套件已支持 SSE 流式分片接收与 85 秒自动转后台任务（最长 600 秒，通过 poll_model_subagent 轮询取回），绕开了 MCP 单次调用 3 分钟硬超时限制。'],
         ['套件会提供模型凭据吗？', '不会。你配置自己的接口、账号和凭据；支持的平台上，密钥以 0600 权限保存在本地。']
       ]
     }
@@ -256,17 +368,17 @@ export const guides = [
     zh: { title: '如何管理多个 Antigravity 项目与后台对话', headline: '先找到需要你的任务，而不是只找到最新项目。', description: '通过全局活跃时间流、后台审批条、本地项目看板、项目隐藏与图标、文件夹拖放，管理多个 Antigravity 项目。', answer: '管理多个 Antigravity 项目时，可组合使用全局活跃时间流、后台审批控制和本地项目看板。闲置项目可隐藏而不删除，项目图标便于识别，把文件夹拖入窗口即可作为项目打开。', sections: [['把活跃状态与项目层级分开', '全局时间流按最近活跃排序对话，标记运行、完成与等待状态，避免逐个展开项目寻找。'], ['带着上下文处理审批', '后台审批条在信息完整时展示真实命令；详情缺失或问题必须回到原会话时，选择跳转处理，不盲批。'], ['管理项目，而不只是聊天', '本地看板记录想法中、开发中、测试中、已上线、已暂停状态，以及下一步、Git 分支和产品资料。'], ['减少侧栏阻力', '可逆隐藏闲置项目、设置识别图标，并从 Finder 或资源管理器拖入文件夹直接打开。']], faqs: [['隐藏项目会删除文件吗？', '不会。隐藏后可以恢复，本地文件不会因隐藏而删除。'], ['项目看板能替代 Git 吗？', '不能。它增加项目状态与笔记，同时展示部分 Git 信息。']] }
   },
   {
-    path: 'guides/antigravity-chinese-language', ref: 'guide-chinese', related: null,
-    en: { title: 'How to Enable Chinese or Other Official Languages in Antigravity', headline: 'Use the built-in language catalogs without translating your code.', description: 'Enable Antigravity built-in Simplified Chinese and other official language catalogs, unlock the native language picker, or keep the English interface.', answer: 'antigravity-isdou-theme activates the official language catalogs already bundled with Antigravity and unlocks the native Settings → Appearance → Language picker. It does not translate source code, terminal content, Markdown documents, or user input by rewriting DOM text. Use --without i18n to keep English.', sections: [['Install with localization enabled', 'The standard installation enables Simplified Chinese by default. Other bundled official languages can be selected in the native appearance settings.'], ['Keep code and content separate', 'This is host-provided interface localization, not a dictionary-based rewrite of conversation or code text.'], ['Return to English', 'Choose English in the native language picker, or install with --without i18n to leave localization disabled.'], ['Check host-version compatibility', 'Available languages and interface behavior depend on the installed Antigravity version. Report missing upstream strings instead of treating them as translated product content.']], faqs: [['Is this an unofficial Chinese dictionary?', 'No. It activates language catalogs bundled with Antigravity and exposes the native picker.'], ['How do I keep the English UI?', 'Install with --without i18n or select English in Settings → Appearance → Language.']] },
-    zh: { title: 'Antigravity 中文汉化：启用官方语言包，不改写代码', headline: '界面可以中文，代码和输入保持原样。', description: '启用 Antigravity 自带简体中文及其他官方语言包，解锁原生语言选择器；需要时随时保留或切回英文。', answer: 'antigravity-isdou-theme 启用 Antigravity 客户端自带的官方语言目录，并解锁「设置 → 外观 → 语言」原生选择器。它不通过改写 DOM 文本来翻译源码、终端、Markdown 文档或用户输入。使用 --without i18n 可保留英文。', sections: [['安装时启用语言包', '标准安装默认启用简体中文，也可在原生外观设置中选择客户端内置的其他官方语言。'], ['把界面与代码内容分开', '这是宿主提供的界面本地化，不是用自研词典重写对话或代码文本。'], ['切回英文', '在原生语言选择器选择 English，或安装时添加 --without i18n 关闭本地化。'], ['检查宿主版本兼容性', '可用语言和界面行为取决于安装的 Antigravity 版本；上游尚未翻译的字符串应作为兼容问题反馈。']], faqs: [['这是第三方自研中文词典吗？', '不是。它启用 Antigravity 内置语言目录并开放原生选择器。'], ['怎样保留英文界面？', '安装时添加 --without i18n，或在「设置 → 外观 → 语言」中选择 English。']] }
+    path: 'guides/antigravity-chinese-language', ref: 'guide-chinese', related: 'features/official-language-packs',
+    en: { title: 'How Multi-Language UI Works in Antigravity and the isdou Suite', headline: 'Native Antigravity language settings, with matching 5-locale workbench UI.', description: 'Use Google Antigravity’s native language picker while antigravity-isdou-theme automatically follows your active locale across English, Simplified/Traditional Chinese, Japanese, and Korean—without rewriting code or chat text.', answer: 'Current Google Antigravity releases ship native multi-language UI support under Settings → Appearance → Language. antigravity-isdou-theme respects your active OS and Antigravity language out of the box (never forcing Chinese on English, Japanese, or Korean setups) and includes a live 5-locale UI localization layer (en, zh-CN, zh-TW, ja, ko) for its own settings and workbenches—without rewriting source code, terminal output, Markdown, or user prompts.', sections: [['Native language stays in charge', 'Select your preferred interface language in Antigravity’s native Settings → Appearance → Language. The suite follows the document locale in real time instead of overriding the host with a third-party DOM dictionary.'], ['5-locale workbench localization', 'All theme settings, module toggles, quota HUD tooltips, External Orchestrator controls, and local workbenches automatically render in Simplified Chinese, Traditional Chinese, English, Japanese, or Korean (falling back to English for other locales).'], ['Code and chat content stay untouched', 'Neither native localization nor the suite’s own UI layer rewrites your code blocks, terminal logs, file paths, Markdown prose, or composer drafts.'], ['Clean opt-out at any time', 'Switch languages in native Antigravity settings anytime, or run the documented uninstall command to restore unmodified Antigravity.']], faqs: [['Will installing the suite force my English, Japanese, or Korean Antigravity into Chinese?', 'No. The suite detects and follows your active Antigravity / OS locale automatically, defaulting to English whenever a locale is outside its 5 supported workbench languages.'], ['Does it rewrite DOM text inside code or chat messages?', 'No. Legacy DOM-dictionary localization was retired once Antigravity shipped native multi-language support; only the suite’s own UI controls are localized across 5 languages.']] },
+    zh: { title: 'Antigravity 多语言与中文界面指南：原生语言跟随与 5 语种工作台', headline: '原生语言归宿主，增强界面实时跟随，代码与对话保持原样。', description: '了解 Google Antigravity 原生多语言设置与 antigravity-isdou-theme 的 5 语种（简中/繁中/英/日/韩）实时跟随机制，不改写代码、终端与聊天内容。', answer: '新版 Google Antigravity 已在「设置 → 外观 → 语言」原生支持简体中文等多国语言。antigravity-isdou-theme 默认严格尊重并实时跟随你当前的系统与 Antigravity 语言（绝不在英文、日文或韩文环境下强行改中文），同时内置轻量 5 语种界面本地化引擎（简中 / 繁中 / 英 / 日 / 韩）用于套件自身的设置与效率工作台，全程零侵入源码、终端输出与聊天正文。', sections: [['由原生语言选择器主导', '直接在 Antigravity 原生「设置 → 外观 → 语言」选择简体中文、English、日本語或한국어；套件已于 v1.2.1 下线早期独立汉化词典模块，完全交由宿主原生语言驱动。'], ['增强套件 5 语种毫秒级实时跟随', '当你切换 Antigravity 原生语言时，主题设置、24 个模块面板、配额 HUD、外部模型编排与各本地工作台会自动同步为简中、繁中、英、日或韩文（其他语种平滑回退英文）。'], ['代码与聊天内容零改写', '本地化仅作用于套件自身 UI 控件，绝不扫描或改写代码块、终端日志、文件路径、Markdown 正文或输入框草稿。'], ['随时切回英文或无损卸载', '在原生外观设置切回 English 即可全量切换英文界面，也可随时运行 uninstall 一行恢复原生客户端。']], faqs: [['在英文、日文或韩文系统上安装会被强制变成中文吗？', '不会。套件默认读取并跟随 Antigravity 当前界面语言，非中/日/韩环境默认显示英文。'], ['套件会用第三方词典替换聊天或代码里的英文单词吗？', '不会。早期汉化模块已在官方原生支持全语言后正式下线，现有 05-ui-locales.js 仅翻译套件自身新增的功能界面。']] }
   }
 ];
 
 export const comparisons = [
   {
     path: 'compare/antigravity-workspace', ref: 'compare', related: null,
-    en: { title: 'Google Antigravity vs isdou Enhancement Suite: What Changes?', headline: 'The same Antigravity runtime, with more of the project in view.', description: 'A factual comparison of native Antigravity responsibilities and optional isdou enhancements for quota, project triage, assets, skills, worktrees and model review.', answer: 'antigravity-isdou-theme is an unofficial, open-source enhancement suite for Google Antigravity, not a replacement IDE or agent engine. The host still supplies conversations, model access, and permissions. The suite adds optional local-first interfaces for project organization, quota visibility, asset reuse, skill audits, safe worktree cleanup, conversation forks, and external model second opinions.', sections: [['What stays native', 'Antigravity remains the application and execution environment. Accounts, conversations, model access, permission prompts, and project navigation continue to belong to the host.'], ['What the suite adds', 'Optional modules surface background status and quota, manage project information, make generated artifacts reusable, audit local skill overhead, and support conversation forks and external model delegation.'], ['What it does not claim', 'It is not affiliated with Google, does not increase model quotas, and does not make external model answers automatically correct. Feature availability can depend on the Antigravity version.'], ['Why reversibility matters', 'Modules can be independently toggled, and the installer provides a documented uninstall path that preserves personal configuration and project data. Review the source and current documentation before installation.']], faqs: [['Is this an official Google product?', 'No. It is an independent open-source project by isdou.'], ['Do I have to enable every module?', 'No. Major modules can be toggled independently in the native settings integration.']] },
-    zh: { title: 'Antigravity 原生版与 isdou 增强套件：到底改变了什么？', headline: '还是 Antigravity，只是更多项目状态触手可及。', description: '客观对比 Antigravity 宿主能力与 isdou 可选增强：额度、多项目、素材、技能、Worktree、对话分叉与多模型审阅。', answer: 'antigravity-isdou-theme 是第三方开源 Google Antigravity 增强套件，不是替代 IDE 或独立 Agent 引擎。宿主仍负责对话、模型访问和权限；套件增加本地优先的项目管理、额度显示、素材复用、技能审计、Worktree 安全清理、对话分叉与外部模型二审。', sections: [['哪些保持原生', 'Antigravity 仍是应用与执行环境。账号、对话、模型访问、权限提示和项目导航继续由宿主负责。'], ['套件增加什么', '可选模块展示后台状态与额度、管理项目资料、复用生成产物、审计本地技能开销，并支持对话分叉与外部模型委派。'], ['不作哪些承诺', '它不是 Google 官方产品，不会增加模型额度，也不会让外部模型回答自动变正确；功能可用性可能受 Antigravity 版本影响。'], ['为什么强调可逆', '主要模块可以独立开关，安装器提供保留个人配置与项目数据的卸载路径。安装前应查看源码与当前文档。']], faqs: [['这是 Google 官方产品吗？', '不是。它是由 isdou 开发的独立开源项目。'], ['必须开启所有模块吗？', '不必。主要模块可以在原生设置集成中独立开关。']] }
+    en: { title: 'Google Antigravity vs isdou Enhancement Suite: What Changes?', headline: 'The same Antigravity runtime, with missing power-user workflows filled in.', description: 'A factual comparison of native Google Antigravity and optional isdou enhancements: Claude Code-style Tab prompt suggestions, 1-click API Key vs subscription switching, inline External Model Orchestrator, quota HUD, forks, SkillDex, and worktree cleanup.', answer: 'antigravity-isdou-theme is an unofficial, open-source enhancement suite for Google Antigravity, not a replacement IDE or separate agent runtime. Antigravity still owns conversations, primary model execution, and permissions; the suite fills in high-demand local workflows missing from public builds—including Claude Code-style Tab prompt suggestions, 1-click Account Quota ⇄ Gemini API Key switching without deleting keys or restarting, inline External Model Orchestrator in Settings → Models, 5-hour/weekly quota HUD, conversation forks, Dual Icon Rail navigation, SkillDex audits, and safe Git worktree cleanup.', sections: [['What stays native', 'Antigravity remains the application and execution environment. Primary accounts, conversations, tool execution, permission prompts, and native multi-language catalogs continue to belong to the host without binary modification.'], ['High-demand gaps the suite fills in', 'Public Antigravity builds lack end-user next-prompt ghost suggestions, require deleting your Gemini API key and restarting just to switch back to subscription quota, and limit Orchestrator to built-in model slots. The suite adds turn-pinned Tab prompt suggestions, a 0600 local Gemini API Key Vault with ~1s channel switching, inline External Model Orchestrator (Magpie / Ollama / Codex / Claude / Gemini CLI) inside Settings → Models, dual 5h/weekly quota HUD, Dual Icon Rail layout, Conversation Fork, UI Asset Library (@@), SkillDex, and Worktree Cleaner.'], ['What it does not claim', 'It is not affiliated with Google, does not increase model quotas or bypass provider limits, never uploads your API keys to third-party servers, and does not make external model answers automatically correct.'], ['Modular & 1-command reversible', 'All 24 modules can be toggled live in Settings → isdou Theme, and the installer provides a documented 1-command uninstall that restores unmodified Antigravity while preserving personal configuration and project data.']], faqs: [['Is this an official Google product?', 'No. It is an independent MIT-licensed open-source project by isdou (Chaselyn).'], ['Do I have to enable every module?', 'No. All 24 modules—including Prompt Suggestions, External Orchestrator, Companion, and Dual Icon Rail—can be toggled independently in Settings → isdou Theme.'], ['Does it patch or modify the signed Antigravity binary?', 'No. It operates through local CDP hot-injection and standard native plugin directories, and can be cleanly reverted anytime with install.mjs uninstall.']] },
+    zh: { title: 'Antigravity 原生版与 isdou 增强套件对比：补齐了哪些高频痛点？', headline: '还是原生 Antigravity 内核，把呼声最高的高频痛点一次补齐。', description: '客观对比 Google Antigravity 原生版与 isdou 开源增强套件：Claude Code 同款 Tab 预测输入、订阅额度与 Gemini API Key 免删 Key 秒切、原生设置直嵌外部模型编排、双配额 HUD、对话分叉与双层图标轨。', answer: 'antigravity-isdou-theme 是第三方开源 Google Antigravity 增强套件，不是替代 IDE 或独立 Agent 引擎。宿主继续负责对话、主模型推理与权限确认；套件在不修改官方签名主程序的前提下，补齐了公开版长期缺失的高频刚需——包括 Claude Code / Codex 同款 Tab 下一句预测输入、订阅套餐额度 ⇄ Gemini API Key 免删 Key 1 秒切换、原生「设置 → 模型」同卡直嵌外部模型编排、5 小时/本周双配额 HUD、双层图标轨三列壳体、历史对话分叉、UI 资产库（@@）、SkillDex 审计与 Worktree 安全清理。', sections: [['哪些完全保持原生', 'Antigravity 仍是宿主应用与执行引擎。主账号鉴权、对话流、工具调用权限确认及官方内置多语言均由宿主原生负责，零二进制篡改。'], ['套件重点补齐了哪些官方痛点', '公开版 Antigravity 没有向外部用户开放下一句预测输入浮层，绑了 Gemini API Key 后切回订阅账号必须删 Key 重启，且原生编排无法接入外部网关或 CLI。套件补上了基于 Redux stepCount 轮次锁定不闪烁的 Tab 预测输入、本机 0600 保险箱 ~1 秒切计费通道、原生「设置 → 模型」同卡外部模型编排（支持 Magpie / Ollama / Codex / Claude / Gemini CLI 与独立外部 Token 账单）、双窗口额度 HUD、双层图标轨、对话 Fork、SkillDex 与 Worktree 清理台。'], ['明确不作哪些承诺', '它不是 Google 官方产品，不会凭空增加模型额度或绕过服务商限制，绝不上传任何 API 密钥，也不会让外部模型的回答自动免于源码核验。'], ['24 模块热开关与一行无损卸载', '全部 24 个功能模块均可在「设置 → isdou 主题」实时独立开关；随时可通过 install.mjs uninstall 一行还原纯净客户端并保留个人数据。']], faqs: [['这是 Google 官方产品吗？', '不是。它是由 isdou（Chaselyn）以 MIT 协议维护的独立开源项目。'], ['必须开启全部 24 个模块吗？', '不必。预测输入、外部模型编排、小豆伴侣、双层图标轨等全部模块均支持在原生设置面板按需单独开关。'], ['会破坏 Antigravity 官方客户端签名吗？', '不会。套件通过本地 CDP 动态热注入与官方插件目录协作，不触碰签名二进制文件，卸载即可无损还原。']] }
   }
 ];
 
