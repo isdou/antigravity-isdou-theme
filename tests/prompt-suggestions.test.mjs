@@ -657,21 +657,39 @@ test('focusing side-question, an inline edit, or another control preserves the m
   h.cleanup();
 });
 
-test('only committed input dismisses a prediction and clearing the draft does not resurrect it', () => {
+test('Claude Code derived visibility: committed input hides prediction while non-empty, restores it when cleared back to empty, and Escape permanently dismisses for the turn', () => {
   for (const [type, data] of [['insertText', ' '], ['insertFromPaste', '粘贴'], ['insertCompositionText', '字']]) {
     const h = predictedComposer();
+    // macOS 中文输入法在点击聚焦空输入框时常先触发空 compositionstart（无任何预编辑字符），此时绝不能闪烁消失
     h.dispatchDoc('compositionstart', { target: h.editor });
+    assertVisible(h);
+    // 一旦真实敲入预编辑拼音字符，立即隐藏浮层防重叠
+    h.editor.textContent = 'n';
+    h.dispatchDoc('input', { target: h.editor, inputType: 'insertCompositionText', data: 'n', isComposing: true });
+    assert.equal(h.overlayEl?.hidden ?? true, true, '存在真实 IME 预编辑字符时立即隐藏浮层防重叠');
+    h.editor.textContent = '';
     h.dispatchDoc('compositionend', { target: h.editor, data: '' });
     h.dispatchDoc('beforeinput', { target: h.editor, inputType: type, data, defaultPrevented: true });
     h.dispatchDoc('input', { target: h.editor, inputType: 'deleteContentBackward', data: null });
     assertVisible(h);
+
+    // 输入草稿期间隐藏浮层且不拦截 Tab
     h.editor.textContent = data;
     h.dispatchDoc('input', { target: h.editor, inputType: type, data });
     assert.equal(h.overlayEl?.hidden ?? true, true);
+    assert.equal(h.pressKey().defaultPrevented, false);
+
+    // 清空草稿回到空输入框后，同轮预测提示立即派生恢复，且绝不触发第二次请求（与 Claude Code al(e) 一致）
     h.editor.textContent = '';
     h.dispatchDoc('input', { target: h.editor, inputType: 'deleteContentBackward', data: null });
     h.triggerMutation();
     h.advanceTime(500);
+    assertVisible(h);
+    assert.equal(h.requestLog.length, 1);
+
+    // 在聚焦输入框内主动按 Escape 后，本轮才彻底关闭预测
+    h.editor.focus();
+    h.pressKey({ key: 'Escape', code: 'Escape' });
     assert.equal(h.overlayEl?.hidden ?? true, true);
     assert.equal(h.pressKey().defaultPrevented, false);
     assert.equal(h.requestLog.length, 1);
@@ -679,20 +697,29 @@ test('only committed input dismisses a prediction and clearing the draft does no
   }
 });
 
-test('Escape, typing then deleting, or changing route defeats a late manual reply', () => {
-  for (const action of ['escape', 'type', 'route']) {
+test('Escape, typing, or changing route defeats late manual Tab auto-insertion', () => {
+  for (const action of ['escape', 'type-keep', 'type-clear', 'route']) {
     const h = createPromptSuggestionsHarness();
     h.pressKey();
     if (action === 'escape') h.pressKey({ key: 'Escape', code: 'Escape' });
-    if (action === 'type') {
+    if (action === 'type-keep') {
+      h.editor.textContent = '自';
+      h.dispatchDoc('input', { target: h.editor, inputType: 'insertText', data: '自' });
+    }
+    if (action === 'type-clear') {
       h.editor.textContent = '自';
       h.dispatchDoc('input', { target: h.editor, inputType: 'insertText', data: '自' });
       h.editor.textContent = '';
+      h.dispatchDoc('input', { target: h.editor, inputType: 'deleteContentBackward', data: null });
     }
     if (action === 'route') h.loc.pathname = '/c/another';
     h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, { ok: true, suggestion: prediction });
-    assert.equal(h.getInsertedText(), '', action);
-    assert.equal(h.overlayEl?.hidden ?? true, true, action);
+    assert.equal(h.getInsertedText(), '', `${action}: 迟到响应绝不得擅自写入编辑器`);
+    if (action === 'type-clear') {
+      assertVisible(h);
+    } else {
+      assert.equal(h.overlayEl?.hidden ?? true, true, action);
+    }
     h.cleanup();
   }
 });
@@ -712,7 +739,7 @@ test('a new posted user message invalidates the old prediction even if the stop 
   h.cleanup();
 });
 
-test('Lexical commits can type and erase between scans without a DOM input event', () => {
+test('Lexical commits derive overlay visibility synchronously across transient nodes without permanently killing the turn suggestion', () => {
   const h = predictedComposer();
   const commit = (children) => {
     h.editor.serializedChildren = children;
@@ -721,9 +748,11 @@ test('Lexical commits can type and erase between scans without a DOM input event
   commit([{ type: 'ghost-text', text: 'native' }]);
   assertVisible(h);
   commit([{ type: 'mention', data: { id: 'file' } }]);
+  assert.equal(h.overlayEl?.hidden ?? true, true);
   commit([]);
   h.advanceTime(300);
-  assert.equal(h.overlayEl?.hidden ?? true, true);
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
   h.cleanup();
   assert.equal(h.editor.onLexicalUpdate, null);
 });
@@ -1007,5 +1036,130 @@ test('virtualized scrollback with duplicate short user messages without data-ste
   h.advanceTime(300);
   assertVisible(h);
   assert.equal(h.requestLog.length, 1);
+  h.cleanup();
+});
+
+test('214-step virtualized conversation with AgentInputBox Fiber + Redux trajectorySummaries survives scroll-to-bottom mount, unfocused Escape, IME flicker, and cursor focus into composer', () => {
+  const h = createPromptSuggestionsHarness();
+  let reduxState = {
+    trajectorySummaries: {
+      summaries: {
+        'test-session': { stepCount: 214, status: 1, notFullyIdle: false }
+      }
+    }
+  };
+  const fiberProps = {
+    cascadeId: 'test-session',
+    isRunning: false,
+    isCanceling: false,
+    isConvoLoading: false,
+    canSendWithoutText: false,
+    predictionStepCount: 214,
+    predictionTurnToken: 'turn-214'
+  };
+  h.editor.__reactFiber$test = {
+    memoizedProps: {},
+    return: {
+      memoizedProps: fiberProps,
+      dependencies: {
+        firstContext: {
+          memoizedValue: { store: { getState: () => reduxState } },
+          next: null
+        }
+      },
+      return: null
+    }
+  };
+
+  // 1. 生成完成时用户正停留在略靠上的位置（视口仅挂载倒数第二条用户气泡 U_211，最底部 U_213 尚未挂载）
+  const u211 = h.userMessage('先梳理 2027 Q1 重点');
+  const u213 = h.userMessage('确定最终优先级并准备新版');
+  const a214 = h.userMessage('已为你整理好 2027 年核心项目优先级清单。');
+  h.setUserNodes([u211]);
+  h.setAssistantNodes([a214]);
+  h.doc.activeElement = h.doc.body;
+
+  h.advanceTime(450);
+  assert.equal(h.requestLog.length, 1);
+  h.win.__ag_on_prompt_suggestion(h.requestLog[0].reqId, {
+    ok: true,
+    suggestion: prediction,
+    transient: false
+  });
+  assertVisible(h);
+
+  // 2. 光标在输入框外部时按 Escape（如关闭弹窗/取消选区），绝不能在全局捕获阶段误杀未聚焦输入框的预测提示
+  h.pressKey({ key: 'Escape', code: 'Escape' });
+  assertVisible(h);
+
+  // 3. 用户滚到底部并把鼠标移入点击输入框：虚拟列表同时挂载 [u211, u213]，且触发 focusin + 空 compositionstart（macOS 输入法附着）+ isConvoLoading/notFullyIdle 脉冲
+  h.setUserNodes([u211, u213]);
+  fiberProps.isConvoLoading = true;
+  reduxState.trajectorySummaries.summaries['test-session'].notFullyIdle = true;
+  h.triggerMutation();
+  h.editor.focus();
+  h.dispatchDoc('focusin', { target: h.editor });
+  h.dispatchDoc('compositionstart', { target: h.editor });
+  // 点击聚焦当帧（甚至在 compositionend 之前）绝不能消失哪怕 1 帧！
+  assertVisible(h);
+  h.dispatchDoc('compositionend', { target: h.editor, data: '' });
+  fiberProps.isConvoLoading = false;
+  reduxState.trajectorySummaries.summaries['test-session'].notFullyIdle = false;
+  h.advanceTime(400);
+
+  // stepCount 仍为 214，预测输入全程 0 帧隐藏，绝不发生“先消失、过 650ms 一会儿才出现”
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
+
+  // 3b. 模拟切换到别的会话再切回本会话（或悬浮输入框折叠再展开挂载新 editor）：TurnStore 在首帧 0ms 同步直出，无需等待定时器
+  h.loc.pathname = '/c/other-session';
+  fiberProps.cascadeId = 'other-session';
+  reduxState.trajectorySummaries.summaries['other-session'] = { stepCount: 12, status: 1, notFullyIdle: false };
+  h.dispatchWin('popstate');
+  assert.equal(h.overlayEl.hidden, true);
+
+  h.loc.pathname = '/c/test-session';
+  fiberProps.cascadeId = 'test-session';
+  h.triggerMutation();
+  // 0ms（advanceTime(0) 之前）立即恢复同一轮已生成预测词！
+  assertVisible(h);
+  assert.equal(h.requestLog.length, 1);
+
+  // 4. 当附件存在（canSendWithoutText = true）时隐藏浮层，移除附件后自动恢复
+  fiberProps.canSendWithoutText = true;
+  h.triggerMutation();
+  h.advanceTime(300);
+  assert.equal(h.overlayEl.hidden, true);
+  fiberProps.canSendWithoutText = false;
+  h.triggerMutation();
+  h.advanceTime(300);
+  assertVisible(h);
+
+  // 5. 用户输入自己的新消息并按 Enter 提交：立即收起旧预测，绝不回闪上一轮提示词，待 stepCount 推进到 216 后再生成新一轮
+  h.editor.textContent = '开始执行第一项';
+  h.dispatchDoc('input', { target: h.editor, inputType: 'insertText', data: '项' });
+  assert.equal(h.overlayEl.hidden, true);
+  h.pressKey({ key: 'Enter', code: 'Enter' });
+  // Lexical 提交后先清空草稿，此时即便 Redux 尚未在同帧翻转 isRunning，旧预测也已被消费不会回闪
+  h.editor.textContent = '';
+  h.dispatchDoc('input', { target: h.editor, inputType: 'deleteContentBackward', data: null });
+  assert.equal(h.overlayEl.hidden, true);
+
+  // Redux 进入运行态并在 stepCount: 216 结束新一轮回复
+  fiberProps.isRunning = true;
+  reduxState.trajectorySummaries.summaries['test-session'] = { stepCount: 215, status: 2, notFullyIdle: true };
+  h.triggerMutation();
+  h.advanceTime(300);
+
+  fiberProps.isRunning = false;
+  fiberProps.predictionStepCount = 216;
+  fiberProps.predictionTurnToken = 'turn-216';
+  reduxState.trajectorySummaries.summaries['test-session'] = { stepCount: 216, status: 1, notFullyIdle: false };
+  h.setAssistantNodes([h.userMessage('第一项已执行完毕。')]);
+  h.triggerMutation();
+  h.advanceTime(300);
+  h.advanceTime(750);
+  assert.equal(h.requestLog.length, 2, 'stepCount 推进并稳定后正常生成下一轮预测');
+
   h.cleanup();
 });

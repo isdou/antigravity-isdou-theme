@@ -5,7 +5,10 @@
 }
 
 [data-ag-has-suggestion="true"] > :is([data-lexical-placeholder], p.pointer-events-none),
-[data-ag-has-suggestion="true"] > [data-lexical-editor="true"] [data-lexical-decorator="true"] {
+[data-ag-has-suggestion="true"] > [data-lexical-editor="true"] [data-lexical-decorator="true"],
+[data-testid="suggested-input-tab-badge"]:has(~ [data-ag-has-suggestion="true"]),
+[data-testid="suggested-input-tab-badge"]:has(~ * [data-ag-has-suggestion="true"]),
+[data-testid="aux-pane-floating-composer"]:has([data-ag-has-suggestion="true"]) [aria-hidden="true"].pointer-events-none.whitespace-nowrap {
   visibility: hidden !important;
 }
 

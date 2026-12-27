@@ -1,5 +1,14 @@
 export const releases = [
   {
+    version: '1.2.7', date: '2026-12-27', status: 'published',
+    en: [
+      ['Claude Code-style turn-pinned prompt suggestions with zero focus/IME blink', 'Re-architected 70-prompt-suggestions.js around a turn-scoped persistent TurnStore keyed by AgentInputBox React Fiber and Redux trajectorySummaries stepCount plus pure derived visibility—eliminating virtualized-scroll turn false-resets in 200+-step chats, empty macOS IME compositionstart focus blinks, isConvoLoading/notFullyIdle 650ms blackouts, unfocused global Escape dismissals, and 260ms remount gaps across floating-composer expand/collapse or session switches.']
+    ],
+    zh: [
+      ['Claude Code 同款轮次锁定与纯派生预测输入（零聚焦闪烁、零虚拟滚动误清空）', '重构 70-prompt-suggestions.js 预测输入生命周期：直连宿主 AgentInputBox Fiber 与 Redux trajectorySummaries.stepCount 建立轮次持久仓（TurnStore）与纯派生显隐机制，彻底根治 200+ 步长对话虚拟列表滚动误清空、macOS 中文输入法点击空握手闪烁、isConvoLoading 分片刷新触发 650ms 黑屏重出、未聚焦时按 Esc 误杀以及悬浮输入框展开/跨会话切回的 0ms 瞬时直出。']
+    ]
+  },
+  {
     version: '1.2.6', date: '2026-12-27', status: 'published',
     en: [
       ['Unified 3-column Dual Icon Rail shell & browser-hole topbar fix', 'Unified the Dual Icon Rail, Conversation Drawer, and 40px macOS titlebar onto a single continuous matte shell surface (--isdou-shell-bg) from top: 0 with only the main content pane floating as a 14px rounded card. Eliminated the white top-strip cutoff when embedded browser webviews activate data-has-browser-hole, aligned header/card sightlines across all three columns, and unified drawer header action buttons and active pills.'],
