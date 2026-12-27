@@ -15,6 +15,7 @@ const TAG_RE = /^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const VERSION_RE = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const CID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const REF_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
+const LANG_RE = /^[a-z]{2,3}$/;
 const ALLOWED_OS = new Set(['darwin', 'win32', 'linux']);
 const ALLOWED_ARCH = new Set(['arm64', 'x64', 'ia32', 'arm']);
 const ALLOWED_CHANNEL = new Set(['auto', 'stable', 'insiders']);
@@ -92,6 +93,7 @@ function parseClientMeta(request, url) {
   const rawChannel = (url.searchParams.get('ch') || request.headers.get('x-theme-channel') || '').trim().toLowerCase();
   const rawCid = (url.searchParams.get('cid') || request.headers.get('x-theme-client') || '').trim();
   const rawRef = (url.searchParams.get('ref') || request.headers.get('x-theme-ref') || '').trim().toLowerCase();
+  const rawLang = (url.searchParams.get('lang') || request.headers.get('x-theme-lang') || '').trim().toLowerCase();
 
   return {
     version: VERSION_RE.test(rawVersion) ? rawVersion : 'unknown',
@@ -99,7 +101,8 @@ function parseClientMeta(request, url) {
     arch: ALLOWED_ARCH.has(rawArch) ? rawArch : 'unknown',
     channel: ALLOWED_CHANNEL.has(rawChannel) ? rawChannel : 'auto',
     cid: CID_RE.test(rawCid) ? rawCid : null,
-    ref: REF_RE.test(rawRef) ? rawRef : 'direct'
+    ref: REF_RE.test(rawRef) ? rawRef : 'direct',
+    lang: LANG_RE.test(rawLang) ? rawLang : 'unknown'
   };
 }
 
@@ -126,24 +129,25 @@ async function recordClientHeartbeat(env, request, url) {
 
     const statements = [
       env.STATS_DB.prepare(
-        `INSERT INTO daily_clients (day, client_hash, id_source, version, os, arch, channel, ref, hits, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+        `INSERT INTO daily_clients (day, client_hash, id_source, version, os, arch, channel, ref, lang, hits, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
          ON CONFLICT(day, client_hash) DO UPDATE SET
            version = CASE WHEN excluded.version != 'unknown' THEN excluded.version ELSE daily_clients.version END,
            os = CASE WHEN excluded.os != 'unknown' THEN excluded.os ELSE daily_clients.os END,
            arch = CASE WHEN excluded.arch != 'unknown' THEN excluded.arch ELSE daily_clients.arch END,
            channel = excluded.channel,
            ref = CASE WHEN excluded.ref != 'direct' THEN excluded.ref ELSE daily_clients.ref END,
+           lang = CASE WHEN excluded.lang != 'unknown' THEN excluded.lang ELSE daily_clients.lang END,
            hits = daily_clients.hits + 1,
            last_seen_at = excluded.last_seen_at`
-      ).bind(day, clientHash, idSource, meta.version, meta.os, meta.arch, meta.channel, meta.ref, nowIso, nowIso)
+      ).bind(day, clientHash, idSource, meta.version, meta.os, meta.arch, meta.channel, meta.ref, meta.lang, nowIso, nowIso)
     ];
 
     if (idSource === 'cid') {
       statements.push(
         env.STATS_DB.prepare(
-          `INSERT INTO client_registry (client_hash, first_day, last_day, version, os, arch, channel, ref, total_hits, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+          `INSERT INTO client_registry (client_hash, first_day, last_day, version, os, arch, channel, ref, lang, total_hits, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
            ON CONFLICT(client_hash) DO UPDATE SET
              last_day = excluded.last_day,
              version = CASE WHEN excluded.version != 'unknown' THEN excluded.version ELSE client_registry.version END,
@@ -151,9 +155,10 @@ async function recordClientHeartbeat(env, request, url) {
              arch = CASE WHEN excluded.arch != 'unknown' THEN excluded.arch ELSE client_registry.arch END,
              channel = excluded.channel,
              ref = CASE WHEN client_registry.ref = 'direct' AND excluded.ref != 'direct' THEN excluded.ref ELSE client_registry.ref END,
+             lang = CASE WHEN excluded.lang != 'unknown' THEN excluded.lang ELSE client_registry.lang END,
              total_hits = client_registry.total_hits + 1,
              updated_at = excluded.updated_at`
-        ).bind(clientHash, day, day, meta.version, meta.os, meta.arch, meta.channel, meta.ref, nowIso)
+        ).bind(clientHash, day, day, meta.version, meta.os, meta.arch, meta.channel, meta.ref, meta.lang, nowIso)
       );
     }
 
@@ -465,6 +470,10 @@ function renderStatsHtml(stats) {
     .map((s) => `<tr><td>${escapeHtml(s.ref)}</td><td class="num">${s.clients}</td></tr>`)
     .join('') || '<tr><td colspan="2" class="muted">暂无数据</td></tr>';
 
+  const languageRows = (stats.languages || [])
+    .map((l) => `<tr><td>${escapeHtml(l.lang)}</td><td class="num">${l.clients}</td></tr>`)
+    .join('') || '<tr><td colspan="2" class="muted">暂无数据</td></tr>';
+
   const dlRows = stats.downloads
     .map(
       (d) =>
@@ -528,9 +537,15 @@ function renderStatsHtml(stats) {
       <table><thead><tr><th>系统 / 架构</th><th class="num">活跃设备</th></tr></thead><tbody>${osRows}</tbody></table>
     </div>
   </div>
-  <div class="card" style="margin-bottom:20px;">
-    <h2>安装来源分布（累计安装）</h2>
-    <table><thead><tr><th>来源 ref</th><th class="num">安装数</th></tr></thead><tbody>${sourceRows}</tbody></table>
+  <div class="two">
+    <div class="card">
+      <h2>安装来源分布（累计安装）</h2>
+      <table><thead><tr><th>来源 ref</th><th class="num">安装数</th></tr></thead><tbody>${sourceRows}</tbody></table>
+    </div>
+    <div class="card">
+      <h2>语言分布（累计安装）</h2>
+      <table><thead><tr><th>语言 lang</th><th class="num">安装数</th></tr></thead><tbody>${languageRows}</tbody></table>
+    </div>
   </div>
   <div class="card">
     <h2>下载与一键安装脚本统计（累计）</h2>
@@ -575,6 +590,7 @@ async function handleStats(request, env, url) {
     versionsRes,
     platformsRes,
     sourcesRes,
+    languagesRes,
     downloadsRes
   ] = await Promise.all([
     env.STATS_DB.prepare('SELECT COUNT(*) AS cnt FROM client_registry').first(),
@@ -614,6 +630,12 @@ async function handleStats(request, env, url) {
        FROM client_registry
        GROUP BY ref
        ORDER BY clients DESC, ref ASC`
+    ).all(),
+    env.STATS_DB.prepare(
+      `SELECT lang, COUNT(*) AS clients
+       FROM client_registry
+       GROUP BY lang
+       ORDER BY clients DESC, lang ASC`
     ).all(),
     env.STATS_DB.prepare(
       `SELECT event_type AS eventType, tag, asset_name AS assetName, SUM(count) AS total
@@ -658,6 +680,10 @@ async function handleStats(request, env, url) {
     })),
     sources: (sourcesRes.results || []).map((r) => ({
       ref: r.ref || 'direct',
+      clients: Number(r.clients || 0)
+    })),
+    languages: (languagesRes.results || []).map((r) => ({
+      lang: r.lang || 'unknown',
       clients: Number(r.clients || 0)
     })),
     downloads: (downloadsRes.results || []).map((r) => ({

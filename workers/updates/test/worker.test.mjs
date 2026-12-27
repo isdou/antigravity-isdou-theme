@@ -168,7 +168,7 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
   {
     const ctx = createCtx();
     const req1 = new Request(
-      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001&ref=awesome'
+      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001&ref=awesome&lang=en'
     );
     const res1 = await worker.fetch(req1, env, ctx);
     await ctx.flush();
@@ -183,13 +183,13 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
 
     // 同一个客户端当日二次检查应去重（DAU 仍为 1）
     const req2 = new Request(
-      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001&ref=awesome'
+      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.3.0&os=darwin&arch=arm64&cid=client-alpha-0001&ref=awesome&lang=en'
     );
     await worker.fetch(req2, env, ctx);
 
     // 第二个 Windows 客户端
     const req3 = new Request(
-      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.2.0&os=win32&arch=x64&cid=client-beta-0002&ref=github'
+      'https://updates.isdou.dev/antigravity-theme/latest.json?v=0.2.0&os=win32&arch=x64&cid=client-beta-0002&ref=github&lang=zh'
     );
     await worker.fetch(req3, env, ctx);
     await ctx.flush();
@@ -264,6 +264,10 @@ test('updates.isdou.dev Worker 端到端测试（缓存、资产流式透传、�
     assert.deepEqual(stats.sources, [
       { ref: 'awesome', clients: 1 },
       { ref: 'github', clients: 1 }
+    ]);
+    assert.deepEqual(stats.languages, [
+      { lang: 'en', clients: 1 },
+      { lang: 'zh', clients: 1 }
     ]);
 
     const htmlRes = await worker.fetch(

@@ -186,14 +186,14 @@ function renderChangelog(lang) {
 function renderPrivacy(lang) {
   const t = lang === 'zh' ? { title: '隐私、安装归因与衡量方式', headline: '能知道哪个渠道有效，不必知道你是谁。', description: '了解匿名安装统计、ref 渠道标识、网站无第三方分析脚本，以及 SEO/GEO 的衡量边界。' } : { title: 'Privacy, Install Attribution and Measurement', headline: 'Measure which channel helps, not who you are.', description: 'Anonymous install statistics, ref channel tags, no third-party website analytics, and the boundaries of SEO/GEO measurement.' };
   const sections = lang === 'zh' ? [
-    ['客户端匿名安装统计', '更新检查默认经过 updates.isdou.dev，上报当前版本、操作系统、CPU 架构、随机本地安装 ID 和安装来源。服务端保存加盐哈希与聚合计数，不采集账号、邮箱、对话内容、文件路径或明文 IP。可在「设置 → isdou 主题 → 更新、守护与扩展」关闭匿名安装统计。'],
+    ['客户端匿名安装统计', '更新检查默认经过 updates.isdou.dev，上报当前版本、操作系统、CPU 架构、系统语言主代码（如 zh/en/ja/ko）、随机本地安装 ID 和安装来源。服务端保存加盐哈希与聚合计数，不采集账号、邮箱、对话内容、文件路径或明文 IP。可在「设置 → isdou 主题 → 更新、守护与扩展」关闭匿名安装统计。'],
     ['ref 渠道标识', '安装链接可带 --ref 来源，例如 quota、fork、skilldex、assets、subagents、guide-projects 和 readme。它只标识渠道，用于安装来源分布，不包含个人身份。'],
     ['这个网站不运行第三方分析脚本', '页面没有 Google Analytics、广告像素或行为录屏。静态托管平台仍可能按自身机制处理基础请求日志。Search Console 的搜索展示与点击来自搜索引擎，不依赖在本站植入追踪。'],
     ['哪些指标能验证', '可在 Search Console / Bing Webmaster Tools 查看收录、展示和点击；通过匿名安装统计查看 ref 对应的安装；通过 GitHub Release、源码和实机截图核验功能。'],
     ['哪些不能由此推断', '本站无法仅靠这些资料得到完整页面访问漏斗、模块启用率或 7 日留存。不将 Star、搜索展示或引用次数冒称为实际安装和留存。'],
     ['GEO 引用如何检查', '每月用同一组真实问题在主流 AI 搜索入口检查答案，记录日期、问题、是否提及、引用 URL、事实准确性和截图。AI 回答具有波动性，单次结果不是稳定排名。']
   ] : [
-    ['Anonymous install statistics', 'Update checks use updates.isdou.dev by default and send the current version, OS, CPU architecture, a random local install ID, and an install source. The server stores salted hashes and aggregates. It does not collect accounts, emails, conversations, file paths, or plaintext IPs. Disable anonymous install statistics in Settings → isdou theme → Updates, guards & extensions.'],
+    ['Anonymous install statistics', 'Update checks use updates.isdou.dev by default and send the current version, OS, CPU architecture, primary system language code (e.g. zh/en/ja/ko), a random local install ID, and an install source. The server stores salted hashes and aggregates. It does not collect accounts, emails, conversations, file paths, or plaintext IPs. Disable anonymous install statistics in Settings → isdou theme → Updates, guards & extensions.'],
     ['ref channel identifiers', 'Install links can carry --ref values such as quota, fork, skilldex, assets, subagents, guide-projects, and readme. This identifies a channel for aggregate attribution, not a person.'],
     ['No third-party analytics on this website', 'These pages contain no Google Analytics, advertising pixels, or session recording. The static host may still process basic request logs under its own policies. Search Console impressions and clicks come from the search engine and require no on-site tracker.'],
     ['What can be verified', 'Use Search Console and Bing Webmaster Tools for indexing, impressions, and clicks; anonymous installation aggregates for ref-based installs; GitHub releases, source, and real screenshots for feature claims.'],

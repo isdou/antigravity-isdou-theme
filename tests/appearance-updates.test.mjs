@@ -267,6 +267,7 @@ test('anonymous heartbeat reports installRef and defaults to direct', async t =>
   assert.equal(seen.length, 1);
   assert.match(seen[0], /^https:\/\/updates\.isdou\.dev\/antigravity-theme\/latest\.json\?/);
   assert.match(seen[0], /[?&]ref=awesome_list(&|$)/);
+  assert.match(seen[0], /[?&]lang=(?:[a-z]{2,3}|unknown)(&|$)/);
 
   const second = installation(t);
   const seenDefault = [];

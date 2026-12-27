@@ -115,7 +115,7 @@
 
 ## 🔐 隐私与匿名安装统计
 
-更新检查默认经 `updates.isdou.dev` 边缘代理，仅上报：当前版本、操作系统、CPU 架构及随机本地安装 ID，不采集账号、邮箱、对话内容、文件路径或明文 IP。可在「设置 → isdou 主题 → 更新、守护与扩展」随时关闭「匿名安装统计」，或在 `user/config.json` 写入 `"anonymousStats": false`。
+更新检查默认经 `updates.isdou.dev` 边缘代理，仅上报：当前版本、操作系统、CPU 架构、系统语言主代码（如 zh/en/ja/ko）及随机本地安装 ID，不采集账号、邮箱、对话内容、文件路径或明文 IP。可在「设置 → isdou 主题 → 更新、守护与扩展」随时关闭「匿名安装统计」，或在 `user/config.json` 写入 `"anonymousStats": false`。
 
 [完整隐私与可验证指标说明](https://theme.isdou.dev/zh-cn/privacy/) · [版本永久说明页](https://theme.isdou.dev/zh-cn/changelog/)
 

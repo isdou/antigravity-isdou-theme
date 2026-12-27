@@ -162,7 +162,7 @@ Customize or manage it anytime in plain language:
 
 ## 🔐 Privacy & Anonymous Install Stats
 
-Update checks go through the `updates.isdou.dev` edge proxy and report only the current version, OS, CPU architecture, and a random local install ID. The server stores salted hashes and aggregate counts to estimate active installs and version/platform distribution. It **never collects** accounts, emails, conversation content, file paths, or plaintext IPs.
+Update checks go through the `updates.isdou.dev` edge proxy and report only the current version, OS, CPU architecture, primary system language code (e.g. zh/en/ja/ko), and a random local install ID. The server stores salted hashes and aggregate counts to estimate active installs and version/platform/language distribution. It **never collects** accounts, emails, conversation content, file paths, or plaintext IPs.
 
 You can turn off "Anonymous install stats" under **Settings → isdou theme → Updates, guards & extensions**, or set `"anonymousStats": false` in `user/config.json`. With it off, update checks go straight to the GitHub API and send no heartbeat.
 

@@ -48,6 +48,20 @@ function installRef(root) {
   return INSTALL_REF_RE.test(value) ? value : 'direct';
 }
 
+function systemLanguage() {
+  const candidates = [
+    process.env.LC_ALL,
+    process.env.LC_MESSAGES,
+    process.env.LANG,
+    typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().locale : ''
+  ];
+  for (const raw of candidates) {
+    const m = String(raw || '').trim().toLowerCase().match(/^([a-z]{2,3})(?:[-_.]|$)/);
+    if (m && m[1] !== 'c' && m[1] !== 'posix') return m[1];
+  }
+  return 'unknown';
+}
+
 function ensureClientId(root) {
   const file = path.join(root, 'user', '.client-id');
   try {
@@ -196,7 +210,8 @@ async function fetchLatestRelease(root, program, request) {
         arch: process.arch,
         ch: 'auto',
         cid: ensureClientId(root),
-        ref: installRef(root)
+        ref: installRef(root),
+        lang: systemLanguage()
       });
       const res = await request(`${EDGE_BASE}/antigravity-theme/latest.json?${qs}`, opts);
       if (res.ok) {
