@@ -48,7 +48,24 @@ function installRef(root) {
   return INSTALL_REF_RE.test(value) ? value : 'direct';
 }
 
-function systemLanguage() {
+export function detectSystemLanguage() {
+  const pick = (raw) => {
+    const m = String(raw || '').trim().toLowerCase().match(/^([a-z]{2,3})(?:[-_.]|$)/);
+    return m && m[1] !== 'c' && m[1] !== 'posix' ? m[1] : '';
+  };
+  if (process.platform === 'darwin') {
+    try {
+      const out = execFileSync('defaults', ['read', '-g', 'AppleLanguages'], {
+        encoding: 'utf8',
+        timeout: 1500,
+        stdio: ['ignore', 'pipe', 'ignore']
+      });
+      for (const raw of out.match(/"[^"]+"/g) || []) {
+        const lang = pick(raw.slice(1, -1));
+        if (lang) return lang;
+      }
+    } catch {}
+  }
   const candidates = [
     process.env.LC_ALL,
     process.env.LC_MESSAGES,
@@ -56,8 +73,8 @@ function systemLanguage() {
     typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().locale : ''
   ];
   for (const raw of candidates) {
-    const m = String(raw || '').trim().toLowerCase().match(/^([a-z]{2,3})(?:[-_.]|$)/);
-    if (m && m[1] !== 'c' && m[1] !== 'posix') return m[1];
+    const lang = pick(raw);
+    if (lang) return lang;
   }
   return 'unknown';
 }
@@ -211,7 +228,7 @@ async function fetchLatestRelease(root, program, request) {
         ch: 'auto',
         cid: ensureClientId(root),
         ref: installRef(root),
-        lang: systemLanguage()
+        lang: detectSystemLanguage()
       });
       const res = await request(`${EDGE_BASE}/antigravity-theme/latest.json?${qs}`, opts);
       if (res.ok) {

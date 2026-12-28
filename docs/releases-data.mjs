@@ -1,5 +1,14 @@
 export const releases = [
   {
+    version: '1.2.8', date: '2026-12-28', status: 'source',
+    en: [
+      ['Fix macOS system language detection in anonymous stats', 'On macOS, language detection now reads the system AppleLanguages preference before falling back to shell locale and Intl, which could default to en-US when LANG was unset. Chinese macOS users previously reported as en will correct to zh after updating; Windows and Linux behavior is unchanged.']
+    ],
+    zh: [
+      ['修复 macOS 匿名统计的系统语言识别', 'macOS 上改为优先读取系统 AppleLanguages 偏好，再回退到环境变量与 Intl；此前在 LANG 未设置时 Intl 可能默认返回 en-US，导致中文系统被误记为 en。升级到 1.2.8 后中文 macOS 用户会纠正为 zh；Windows 与 Linux 行为不变。']
+    ]
+  },
+  {
     version: '1.2.7', date: '2026-12-27', status: 'published',
     en: [
       ['Claude Code-style turn-pinned prompt suggestions with zero focus/IME blink', 'Re-architected 70-prompt-suggestions.js around a turn-scoped persistent TurnStore keyed by AgentInputBox React Fiber and Redux trajectorySummaries stepCount plus pure derived visibility—eliminating virtualized-scroll turn false-resets in 200+-step chats, empty macOS IME compositionstart focus blinks, isConvoLoading/notFullyIdle 650ms blackouts, unfocused global Escape dismissals, and 260ms remount gaps across floating-composer expand/collapse or session switches.']

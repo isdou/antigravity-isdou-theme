@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildDistZip, buildManifest, verifyCoreIntegrity } from '../core/installer/manifest.mjs';
 import {
@@ -14,7 +15,8 @@ import {
   readPresentation,
   rollbackPresentation,
   writePresentationAsset,
-  autoUpgradeProgram
+  autoUpgradeProgram,
+  detectSystemLanguage
 } from '../core/installer/updates.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -328,4 +330,17 @@ test('autoUpgradeProgram prepares, verifies and spawns the detached installer on
   });
   assert.equal(skipped.ok, false);
   assert.equal(skipped.status, 'missing-archive');
+});
+
+
+test('detectSystemLanguage returns a coarse language prefix', () => {
+  const lang = detectSystemLanguage();
+  assert.match(lang, /^(?:[a-z]{2,3}|unknown)$/);
+  if (process.platform === 'darwin') {
+    try {
+      const out = execFileSync('defaults', ['read', '-g', 'AppleLanguages'], { encoding: 'utf8' });
+      const first = out.match(/"([a-zA-Z]{2,3})/);
+      if (first) assert.equal(lang, first[1].toLowerCase());
+    } catch {}
+  }
 });
